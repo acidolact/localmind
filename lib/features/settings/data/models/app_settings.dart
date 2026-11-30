@@ -157,7 +157,8 @@ class AppSettings {
     this.imageCompressionEnabled = false,
     this.readImagesOnDevice = true,
     this.webSearchEnabled = false,
-    this.webSearchProvider = 'searxng',
+    // Mind: Exa is the default search provider.
+    this.webSearchProvider = 'exa',
     this.webSearchSearxngUrl = '',
     this.pictureTagsEnabled = false,
     this.pictureTagServerId = '',
@@ -464,7 +465,8 @@ class AppSettings {
       imageCompressionEnabled: map['imageCompressionEnabled'] ?? false,
       readImagesOnDevice: map['readImagesOnDevice'] as bool? ?? true,
       webSearchEnabled: map['webSearchEnabled'] as bool? ?? false,
-      webSearchProvider: map['webSearchProvider'] as String? ?? 'searxng',
+      // Mind: Exa is the default search provider.
+      webSearchProvider: map['webSearchProvider'] as String? ?? 'exa',
       webSearchSearxngUrl: map['webSearchSearxngUrl'] as String? ?? '',
       pictureTagsEnabled: map['pictureTagsEnabled'] as bool? ?? false,
       pictureTagServerId: map['pictureTagServerId'] as String? ?? '',
