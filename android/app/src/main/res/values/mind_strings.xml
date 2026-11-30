@@ -2,4 +2,5 @@
 <resources>
     <string name="mind_panel_title">Mind panel (draft)</string>
     <string name="mind_panel_close">Close</string>
+    <string name="mind_panel_copy_report">Copy report</string>
 </resources>

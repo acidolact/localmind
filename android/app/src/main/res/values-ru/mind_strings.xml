@@ -2,4 +2,5 @@
 <resources>
     <string name="mind_panel_title">Панель Mind (черновик)</string>
     <string name="mind_panel_close">Закрыть</string>
+    <string name="mind_panel_copy_report">Скопировать отчет</string>
 </resources>
