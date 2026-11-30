@@ -1,7 +1,16 @@
 import 'package:dio/dio.dart';
 
+// Mind: the Exa client returns pages as the reader's WebPage.
+import 'web_page_fetcher.dart';
+
+// Mind: the Exa client has its own file and uses the private helpers below.
+part 'mind_exa_search_client.dart';
+
 /// Where built-in web search sends queries.
 enum WebSearchProviderKind {
+  // Mind: Exa comes first and is the default.
+  exa,
+
   /// A SearXNG instance, usually self-hosted. Needs `json` in its
   /// `search.formats` setting.
   searxng,
@@ -13,7 +22,8 @@ enum WebSearchProviderKind {
   static WebSearchProviderKind parse(Object? raw) =>
       WebSearchProviderKind.values.firstWhere(
         (kind) => kind.name == raw,
-        orElse: () => WebSearchProviderKind.searxng,
+        // Mind: unknown or missing values mean Exa.
+        orElse: () => WebSearchProviderKind.exa,
       );
 }
 
