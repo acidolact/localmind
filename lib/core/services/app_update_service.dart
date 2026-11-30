@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:in_app_update/in_app_update.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -44,8 +42,9 @@ abstract class AppUpdateClient {
 }
 
 class PlayAppUpdateClient implements AppUpdateClient {
+  // This fork isn't published on Google Play, so there is nothing to ask it.
   @override
-  bool get isSupported => Platform.isAndroid;
+  bool get isSupported => false;
 
   @override
   Future<AppUpdateSnapshot> check() async {

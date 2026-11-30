@@ -1,0 +1,152 @@
+name: Android
+
+# Builds the arm64 release APK for every push to main, task/** and check/** and
+# for runs started by hand. The APK is signed with the key from the
+# MIND_ANDROID_CI_KEYSTORE_* secrets, so that a new build installs over the
+# previous one, or with a throwaway key when they aren't set
+# (tasks/github-build.md). Nothing is released or published.
+#
+# The key never reaches the runner that built the APK: third-party build code
+# runs there. A separate job on a fresh runner signs with Android's own tools.
+
+on:
+  push:
+    branches: [main, "task/**", "check/**"]
+    paths-ignore: ["docs/**", "tasks/**", "mockup/**", "README.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.44.2
+  FLUTTER_COMMIT: c9a6c484230f8b5e408ec57be1ef71dee1e77020
+
+jobs:
+  apk:
+    name: APK
+    runs-on: ubuntu-latest
+    outputs:
+      unsigned-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_COMMIT" \
+            || { echo "::error::The Flutter tag $FLUTTER_VERSION points at an unexpected commit"; exit 1; }
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      # The project asks Gradle for 8 GB, more than a private repository's runner has.
+      - name: Limit Gradle memory
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=512m" >> ~/.gradle/gradle.properties
+
+      - name: Get the packages
+        run: flutter pub get --enforce-lockfile
+
+      # Without key.properties the build signs with the runner's debug key; the
+      # sign job replaces that signature.
+      - name: Build
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: Take the APK
+        run: |
+          mkdir -p unsigned
+          cp build/app/outputs/flutter-apk/app-release.apk unsigned/Mind-unsigned.apk
+          ls -la unsigned
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        id: unsigned
+        with:
+          name: Mind-Android-unsigned-${{ github.sha }}
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+          path: unsigned/Mind-unsigned.apk
+
+  sign:
+    name: Sign the APK
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Mind-Android-unsigned-${{ github.sha }}
+          path: unsigned
+      # Only Android's own build tools see the key, and it's gone again right after.
+      - name: Sign
+        env:
+          KEYSTORE: ${{ secrets.MIND_ANDROID_CI_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.MIND_ANDROID_CI_KEYSTORE_PASSWORD }}
+        run: |
+          apk=unsigned/Mind-unsigned.apk
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          keystore="$RUNNER_TEMP/mind-android.p12"
+          trap 'rm -f "$keystore"' EXIT
+          if [ -n "$KEYSTORE" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE" | tr -d '[:space:]' | base64 -d > "$keystore"
+            note="Постоянный ключ из секретов репозитория: сборка ставится поверх прежней с тем же ключом."
+          elif [ -n "$KEYSTORE" ] || [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Set both MIND_ANDROID_CI_KEYSTORE_BASE64 and MIND_ANDROID_CI_KEYSTORE_PASSWORD, or neither"
+            exit 1
+          else
+            echo "::notice::No MIND_ANDROID_CI_KEYSTORE_BASE64 secret: signing with a throwaway key."
+            KEYSTORE_PASSWORD="$(openssl rand -hex 16)"
+            export KEYSTORE_PASSWORD
+            "${JAVA_HOME:+$JAVA_HOME/bin/}keytool" -genkeypair -keystore "$keystore" -storetype PKCS12 -alias mind -keyalg RSA -keysize 3072 \
+              -validity 3650 -dname "CN=Mind CI build" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD"
+            note="ВРЕМЕННАЯ подпись: секретов с ключом нет. Эта сборка не ставится поверх другой, прежнюю придется удалить вместе с данными."
+          fi
+          mkdir -p out
+          "$tools/zipalign" -f -P 16 4 "$apk" "$RUNNER_TEMP/aligned.apk"
+          signed="out/Mind-${GITHUB_SHA::7}.apk"
+          "$tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias mind \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$signed" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --print-certs "$signed" > "$RUNNER_TEMP/certs.txt"
+          {
+            echo "### Подпись APK"
+            echo
+            echo "$note"
+            echo
+            echo '```'
+            grep -i "certificate SHA-256 digest" "$RUNNER_TEMP/certs.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          ls -la out
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Mind-Android-${{ github.sha }}
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
+          path: out/*.apk
+
+  # Free artifact storage is small: the unsigned APK is deleted as soon as signing is over.
+  # Only this job may delete artifacts, and it runs apart from the one that sees the key.
+  cleanup:
+    name: Delete the unsigned APK
+    needs: [apk, sign]
+    if: always() && needs.apk.outputs.unsigned-artifact-id != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Delete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.apk.outputs.unsigned-artifact-id }}
+        run: gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID"
