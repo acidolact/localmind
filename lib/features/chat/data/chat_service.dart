@@ -804,16 +804,7 @@ class OpenAICompatibleChatService implements ChatService {
 
       try {
         await for (final chunk in stream) {
-          // Check if timeout was triggered
-          if (timeoutTriggered && lastContentReceived == null) {
-            yield const ChatResponse(
-              type: ChatResponseType.timeoutError,
-              content:
-                  'Model is taking too long to respond. This may happen with free tier models.',
-            );
-            return;
-          }
-
+          // Mind: the timeout check moved below, after the chunk is parsed.
           buffer += chunk;
           final lines = buffer.split('\n');
           buffer = lines.removeLast();
@@ -869,6 +860,12 @@ class OpenAICompatibleChatService implements ChatService {
                 final delta = firstChoice['delta'];
                 if (delta == null || delta is! Map<String, dynamic>) continue;
 
+                // Mind: a tool call is a reply, so it must not time out.
+                final toolCalls = delta['tool_calls'];
+                if (toolCalls is List && toolCalls.isNotEmpty) {
+                  lastContentReceived = DateTime.now();
+                }
+
                 final content = (delta['content'] ?? delta['text']) as String?;
                 final reasoning =
                     (delta['reasoning'] ?? delta['reasoning_content'])
@@ -916,6 +913,20 @@ class OpenAICompatibleChatService implements ChatService {
                 Log.error('OpenAICompatible parsing error: $e');
               }
             }
+          }
+          // Mind: checked after parsing, so a late chunk with a reply counts.
+          // LM Studio (`mindAdjustBody` set) has no timeout: a local model may
+          // take long to read the prompt, and its native route has none.
+          if (mindAdjustBody == null &&
+              lines.isNotEmpty &&
+              timeoutTriggered &&
+              lastContentReceived == null) {
+            yield const ChatResponse(
+              type: ChatResponseType.timeoutError,
+              content:
+                  'Model is taking too long to respond. This may happen with free tier models.',
+            );
+            return;
           }
         }
       } finally {

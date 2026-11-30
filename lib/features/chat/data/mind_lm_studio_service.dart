@@ -15,8 +15,9 @@ import 'tools/tool_definition.dart';
 ///
 /// The native `/api/v1/chat` does not accept client `tools`, and LM Studio
 /// plugins work nowhere else. A request that offers tools, or whose history
-/// holds tool calls or results, goes to `/v1/chat/completions` unless a plugin
-/// integration is enabled. Everything else stays on the native endpoint.
+/// holds calls the app ran or their results, goes to `/v1/chat/completions`
+/// unless a plugin integration is enabled. Everything else stays on the native
+/// endpoint.
 class MindLmStudioChatService implements ChatService {
   MindLmStudioChatService(
     Dio dio, {
@@ -92,12 +93,27 @@ bool mindUsesOpenAiRoute({
       integrations?.any((i) => i.type == McpIntegrationType.plugin) ?? false;
   if (hasPlugin) return false;
   if (tools != null && tools.isNotEmpty) return true;
+  // Calls LM Studio ran itself (a plugin, a server-side MCP) are no reason to
+  // leave the native route, so the follow-up of such a turn stays there.
+  final serverRunIds = <String?>{
+    for (final m in messages)
+      if (_ranByLmStudio(m))
+        for (final call in m.toolCalls ?? const []) call.id,
+  };
   return messages.any(
     (m) =>
-        m.role == MessageRole.tool ||
+        (m.role == MessageRole.tool && !serverRunIds.contains(m.toolCallId)) ||
         (m.role == MessageRole.assistant &&
-            (m.toolCalls?.isNotEmpty ?? false)),
+            (m.toolCalls?.isNotEmpty ?? false) &&
+            !_ranByLmStudio(m)),
   );
+}
+
+/// Whether every tool event of [message] comes from LM Studio itself.
+bool _ranByLmStudio(Message message) {
+  final events = message.toolEvents ?? const [];
+  return events.isNotEmpty &&
+      events.every((e) => e.providerType == ToolProviderType.lmStudioServer);
 }
 
 /// [server] addressed through its OpenAI-compatible API, under the same root

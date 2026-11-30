@@ -32,6 +32,8 @@ import 'package:localmind/features/settings/data/models/app_settings.dart';
 import 'package:localmind/features/servers/providers/server_providers.dart';
 import 'package:localmind/objectbox.g.dart';
 import '../data/chat_service.dart';
+// Mind: which tools a turn offers and which calls are run.
+import '../data/mind_tool_policy.dart';
 import '../data/image_generation_service.dart';
 import '../utils/picture_tags.dart';
 import '../data/models/live_generation.dart';
@@ -311,14 +313,42 @@ class ChatNotifier extends Notifier<ChatState> {
   /// Tools offered to the model this turn. Waits briefly for MCP servers that
   /// are still connecting (e.g. right after launch) so their tools are not
   /// silently missing from the first message.
-  Future<List<ToolDefinition>> _toolsForTurn(bool mcpEnabled) async {
-    if (!mcpEnabled) return const [];
-    await ref
-        .read(chatMcpConfigProvider.notifier)
-        .connectionsReady
-        .timeout(const Duration(seconds: 10), onTimeout: () {});
+  // Mind: the server and the model matter too: some get web tools with MCP off.
+  Future<List<ToolDefinition>> _toolsForTurn(
+    bool mcpEnabled,
+    Server server,
+    ModelInfo? model,
+  ) async {
+    final toolModel = model?.supportsToolUse ?? false;
+    final mayOfferWeb = mindMayOfferWebTools(
+      serverType: server.type,
+      modelSupportsToolUse: toolModel,
+    );
+    if (!mcpEnabled && !mayOfferWeb) return const [];
+    if (mcpEnabled) {
+      await ref
+          .read(chatMcpConfigProvider.notifier)
+          .connectionsReady
+          .timeout(const Duration(seconds: 10), onTimeout: () {});
+    }
     if (!ref.mounted) return const [];
-    return ref.read(toolRegistryProvider).listTools();
+    final List<ToolDefinition> all;
+    try {
+      all = await ref.read(toolRegistryProvider).listTools();
+    } catch (e) {
+      if (mcpEnabled) rethrow;
+      // A broken key store must not stop an ordinary chat message.
+      Log.warning('Web tools are unavailable: ${e.runtimeType}');
+      return const [];
+    }
+    if (!ref.mounted) return const [];
+    return mindSelectTools(
+      all,
+      mcpEnabled: mcpEnabled,
+      serverType: server.type,
+      modelSupportsToolUse: toolModel,
+      integrations: ref.read(chatMcpConfigProvider).integrations,
+    );
   }
 
   /// Whether the open chat's reply may keep streaming after the user leaves
@@ -1487,7 +1517,12 @@ class ChatNotifier extends Notifier<ChatState> {
             ? activeIntegrations
             : null;
 
-        final tools = await _toolsForTurn(mcpConfig.enabled);
+        // Mind: the server and the model take part in the choice.
+        final tools = await _toolsForTurn(
+          mcpConfig.enabled,
+          server,
+          selectedModel,
+        );
         final requestMessages = await _readImagesIfNeeded(
           server,
           messagesForApi,
@@ -1645,7 +1680,14 @@ class ChatNotifier extends Notifier<ChatState> {
                     );
                     break;
                   case ChatResponseType.toolCall:
-                    if (response.toolCall != null) {
+                    // Mind: only calls the app may act on are collected.
+                    if (response.toolCall != null &&
+                        mindKeepsToolCall(
+                          response.toolCall!,
+                          serverType: server.type,
+                          mcpEnabled: mcpConfig.enabled,
+                          offered: tools,
+                        )) {
                       collectedToolCalls.add(response.toolCall!);
                     }
                     break;
@@ -1677,9 +1719,10 @@ class ChatNotifier extends Notifier<ChatState> {
                 final streamConvId = assistantMessage.conversationId;
                 final isCurrentContext = _activeConversationId == streamConvId;
                 final streamingMessage = streamingAssistantMessage;
+                // Mind: collected calls count with or without MCP.
                 final hasContent =
                     _hasReplyContent(streamingMessage) ||
-                    (mcpConfig.enabled && collectedToolCalls.isNotEmpty);
+                    collectedToolCalls.isNotEmpty;
 
                 if (!hasContent) {
                   final errorMessage = streamingMessage.copyWith(
@@ -1711,7 +1754,8 @@ class ChatNotifier extends Notifier<ChatState> {
                     session: session,
                   );
 
-                  if (mcpConfig.enabled && collectedToolCalls.isNotEmpty) {
+                  // Mind: collected calls run with or without MCP.
+                  if (collectedToolCalls.isNotEmpty) {
                     final toolReply = await _finishToolTurn(
                       session,
                       finalMessage,
@@ -2770,6 +2814,9 @@ class ChatNotifier extends Notifier<ChatState> {
           registry: ref.read(toolRegistryProvider),
           onRequestApproval: (call) async {
             if (!ref.mounted || session.cancelled) return false;
+            // Mind: never ask in another chat. With MCP off a reply keeps
+            // running in the background and may still call a web tool.
+            if (_activeConversationId != session.conversationId) return false;
             final approval = PendingToolApproval(
               toolCall: call,
               completer: Completer<bool>(),
@@ -3015,7 +3062,11 @@ class ChatNotifier extends Notifier<ChatState> {
           ? activeIntegrations
           : null;
 
-      final tools = await _toolsForTurn(toolsEnabled);
+      // Mind: follow-ups get no tools. Other requests may get web tools with
+      // MCP off, so `toolsEnabled` does not decide here.
+      final tools = isToolFollowup
+          ? const <ToolDefinition>[]
+          : await _toolsForTurn(mcpConfig.enabled, server, selectedModel);
       final collectedToolCalls = <ToolCallData>[];
 
       bool stateNeedsUpdate = false;
@@ -3158,7 +3209,14 @@ class ChatNotifier extends Notifier<ChatState> {
                   }
                   break;
                 case ChatResponseType.toolCall:
-                  if (response.toolCall case final call?) {
+                  // Mind: only calls the app may act on are collected.
+                  if (response.toolCall case final call?
+                      when mindKeepsToolCall(
+                        call,
+                        serverType: server.type,
+                        mcpEnabled: toolsEnabled,
+                        offered: tools,
+                      )) {
                     collectedToolCalls.add(call);
                   }
                   break;
@@ -3183,7 +3241,8 @@ class ChatNotifier extends Notifier<ChatState> {
               final isCurrentContext = _activeConversationId == streamConvId;
 
               final hasReply = _hasReplyContent(streamingAssistantMessage);
-              final hasCalls = toolsEnabled && collectedToolCalls.isNotEmpty;
+              // Mind: rests on the calls kept above, not on the MCP switch.
+              final hasCalls = collectedToolCalls.isNotEmpty;
               final completed = hasReply || hasCalls;
               var finalMessage = _finalizeStreamMessage(
                 streamingAssistantMessage.copyWith(
