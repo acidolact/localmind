@@ -69,6 +69,8 @@ class WebSearchService {
     switch (kind) {
       case WebSearchProviderKind.searxng:
         client = SearxngSearchClient(searxngUrl, dio: _dio);
+      // Mind: Exa needs a key like the other hosted providers.
+      case WebSearchProviderKind.exa:
       case WebSearchProviderKind.brave:
       case WebSearchProviderKind.tavily:
         final key = await _keyStore.read(kind);
@@ -77,9 +79,12 @@ class WebSearchService {
             'No API key is set for ${providerLabel(kind)}.',
           );
         }
-        client = kind == WebSearchProviderKind.brave
-            ? BraveSearchClient(key, dio: _dio)
-            : TavilySearchClient(key, dio: _dio);
+        // Mind: pick the client for the keyed providers.
+        client = switch (kind) {
+          WebSearchProviderKind.exa => ExaSearchClient(key, dio: _dio),
+          WebSearchProviderKind.brave => BraveSearchClient(key, dio: _dio),
+          _ => TavilySearchClient(key, dio: _dio),
+        };
     }
     return _client = client;
   }
@@ -150,6 +155,8 @@ class WebSearchService {
   }
 
   static String providerLabel(WebSearchProviderKind kind) => switch (kind) {
+    // Mind: Exa label.
+    WebSearchProviderKind.exa => 'Exa',
     WebSearchProviderKind.searxng => 'SearXNG',
     WebSearchProviderKind.brave => 'Brave Search',
     WebSearchProviderKind.tavily => 'Tavily',
