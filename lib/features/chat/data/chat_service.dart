@@ -24,6 +24,8 @@ import 'tools/adapters/ollama_tool_adapter.dart';
 import 'chat_api_error.dart';
 import 'chat_error_formatter.dart';
 import '../providers/chat_reasoning_providers.dart';
+// Mind: LM Studio route selection and the reasoning retry.
+import 'mind_lm_studio_service.dart';
 
 abstract class ChatService {
   Stream<ChatResponse> sendMessage({
@@ -47,7 +49,8 @@ abstract class ChatService {
   }) {
     switch (type) {
       case ServerType.lmStudio:
-        return LMStudioChatService(
+        // Mind: client tools only work on the OpenAI-compatible route.
+        return MindLmStudioChatService(
           dio,
           imageCompressionEnabled: imageCompressionEnabled,
           imageCompressionLevel: imageCompressionLevel,
@@ -696,10 +699,16 @@ class OpenAICompatibleChatService implements ChatService {
   CancelToken? _cancelToken;
   Timer? _timeoutTimer;
 
+  // Mind: lets LM Studio rewrite the request body. When set, a request with
+  // `reasoning_effort` answered by HTTP 400 is sent once more without it.
+  final void Function(Map<String, dynamic> body, ChatParameters params)?
+  mindAdjustBody;
+
   OpenAICompatibleChatService(
     this._dio, {
     this.imageCompressionEnabled = true,
     this.imageCompressionLevel = ImageCompressionLevel.medium,
+    this.mindAdjustBody,
   });
 
   @override
@@ -740,6 +749,8 @@ class OpenAICompatibleChatService implements ChatService {
       'stream': true,
     };
     _applyOpenAICompatibleReasoningControl(body, params);
+    // Mind: per-server body changes, after the shared reasoning control.
+    mindAdjustBody?.call(body, params);
 
     if (integrations != null && integrations.isNotEmpty) {
       body['integrations'] = integrations.map((i) => i.toApiJson()).toList();
@@ -757,7 +768,8 @@ class OpenAICompatibleChatService implements ChatService {
     );
 
     try {
-      final response = await _dio.post<ResponseBody>(
+      // Mind: the request is a closure so it can be repeated once.
+      Future<Response<ResponseBody>> post() => _dio.post<ResponseBody>(
         server.chatEndpoint,
         data: body,
         options: Options(
@@ -768,6 +780,10 @@ class OpenAICompatibleChatService implements ChatService {
           },
         ),
         cancelToken: _cancelToken,
+      );
+      final response = await mindPostWithReasoningFallback(
+        post,
+        body: mindAdjustBody == null ? null : body,
       );
 
       final stream = response.data!.stream.cast<List<int>>().transform(
