@@ -46,6 +46,13 @@ class _NoKeys extends WebSearchKeyStore {
   Future<String?> read(WebSearchProviderKind kind) async => null;
 }
 
+// Mind: Exa test key store.
+class _ExaKey extends WebSearchKeyStore {
+  @override
+  Future<String?> read(WebSearchProviderKind kind) async =>
+      kind == WebSearchProviderKind.exa ? 'key-2' : null;
+}
+
 class _FakeClient implements WebSearchClient {
   _FakeClient(this.results);
 
@@ -196,6 +203,125 @@ void main() {
         dio: _dio(_CannedAdapter('{}', status: 401)),
       );
       expect(client.search('q'), throwsA(isA<WebSearchException>()));
+    });
+
+    // Mind: Exa tests.
+    test('Exa sends the key in a header and asks for highlights', () async {
+      final adapter = _CannedAdapter(jsonEncode({'results': <Object>[]}));
+      await ExaSearchClient(
+        'key-1',
+        dio: _dio(adapter),
+      ).search('dart lang', count: 3);
+      expect(adapter.last!.method, 'POST');
+      expect(adapter.last!.uri.toString(), 'https://api.exa.ai/search');
+      expect(adapter.last!.headers['x-api-key'], 'key-1');
+      expect(adapter.last!.followRedirects, isFalse);
+      expect(adapter.last!.data, {
+        'query': 'dart lang',
+        'type': 'auto',
+        'numResults': 3,
+        'contents': {
+          'highlights': {'maxCharacters': 1200},
+        },
+      });
+    });
+
+    test('Exa reads results with and without highlights', () async {
+      final adapter = _CannedAdapter(
+        jsonEncode({
+          'requestId': 'r1',
+          'results': [
+            {
+              'title': 'Dated',
+              'url': 'https://a.test',
+              'publishedDate': '2026-11-20T10:00:00.000Z',
+              'highlights': ['First  part', '', 'Second\npart'],
+            },
+            {'title': 'Plain', 'url': 'https://b.test'},
+            {'url': 'https://c.test', 'publishedDate': '2026-11-21'},
+            {
+              'title': 'Undated',
+              'url': 'http://d.test',
+              'highlights': ['Only text'],
+            },
+            {'title': 'No link'},
+            {'title': 'Not a web link', 'url': 'ftp://e.test'},
+          ],
+        }),
+      );
+      final results = await ExaSearchClient(
+        'key-1',
+        dio: _dio(adapter),
+      ).search('q', count: 10);
+      expect(results.map((r) => r.url), [
+        'https://a.test',
+        'https://b.test',
+        'https://c.test',
+        'http://d.test',
+      ]);
+      expect(results[0].title, 'Dated');
+      expect(results[0].snippet, '2026-11-20: First part … Second part');
+      expect(results[1].snippet, isEmpty);
+      expect(results[2].title, 'https://c.test');
+      expect(results[2].snippet, '2026-11-21');
+      expect(results[3].snippet, 'Only text');
+    });
+
+    for (final (status, text) in [
+      (401, 'rejected the API key'),
+      (402, 'Exa: no credits left.'),
+      (429, 'rate limit'),
+    ]) {
+      test('Exa explains HTTP $status', () async {
+        final client = ExaSearchClient(
+          'key-1',
+          dio: _dio(_CannedAdapter('{}', status: status)),
+        );
+        await expectLater(
+          client.search('q'),
+          throwsA(
+            isA<WebSearchException>().having(
+              (e) => e.message,
+              'message',
+              contains(text),
+            ),
+          ),
+        );
+      });
+    }
+
+    test('Exa does not send or repeat a malformed key', () async {
+      final adapter = _CannedAdapter('{}');
+      await expectLater(
+        ExaSearchClient('secret\nvalue', dio: _dio(adapter)).search('q'),
+        throwsA(
+          isA<WebSearchException>().having(
+            (e) => e.message,
+            'message',
+            isNot(contains('secret')),
+          ),
+        ),
+      );
+      expect(adapter.last, isNull);
+    });
+
+    test('the service searches Exa with the saved key', () async {
+      final adapter = _CannedAdapter(jsonEncode({'results': <Object>[]}));
+      final exa = WebSearchService(
+        kind: WebSearchProviderKind.exa,
+        searxngUrl: '',
+        keyStore: _ExaKey(),
+        dio: _dio(adapter),
+      );
+      expect(await exa.isConfigured(), isTrue);
+      await exa.search('q');
+      expect(adapter.last!.uri.host, 'api.exa.ai');
+      expect(adapter.last!.uri.path, '/search');
+      expect(adapter.last!.headers['x-api-key'], 'key-2');
+      expect(
+        WebSearchService.providerLabel(WebSearchProviderKind.exa),
+        'Exa',
+      );
     });
   });
 

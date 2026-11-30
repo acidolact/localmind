@@ -52,7 +52,13 @@ class _WebSearchSettingsCardState extends ConsumerState<WebSearchSettingsCard> {
       if (mounted) setState(() => _hasSavedKey = false);
       return;
     }
-    final key = await ref.read(webSearchKeyStoreProvider).read(kind);
+    // Mind: unreadable secure storage counts as no saved key.
+    String? key;
+    try {
+      key = await ref.read(webSearchKeyStoreProvider).read(kind);
+    } catch (_) {
+      key = null;
+    }
     if (mounted) setState(() => _hasSavedKey = key != null);
   }
 
@@ -80,7 +86,13 @@ class _WebSearchSettingsCardState extends ConsumerState<WebSearchSettingsCard> {
     final value = _keyController.text.trim();
     if (value.isEmpty) return;
     final focus = FocusScope.of(context);
+    // Mind: read before the write, the screen may close while it runs.
+    final settingsNotifier = ref.read(settingsProvider.notifier);
+    final wasEnabled = ref.read(settingsProvider).webSearchEnabled;
     await ref.read(webSearchKeyStoreProvider).write(_kind, value);
+    // Mind: saving a key for the selected provider switches web search on.
+    if (!wasEnabled) settingsNotifier.setWebSearchEnabled(true);
+    if (!mounted) return;
     _keyController.clear();
     focus.unfocus();
     await _loadKey();
@@ -189,7 +201,8 @@ class _WebSearchSettingsCardState extends ConsumerState<WebSearchSettingsCard> {
           ),
           const SizedBox(height: 6),
           Text(l10n.web_search_enable_desc, style: muted),
-          if (settings.webSearchEnabled) ...[
+          // Mind: without a saved key the setup is shown while search is off.
+          if (settings.webSearchEnabled || !_hasSavedKey) ...[
             const SizedBox(height: 14),
             Text(
               l10n.web_search_provider,
