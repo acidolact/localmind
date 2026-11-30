@@ -1,5 +1,8 @@
 import 'package:dio/dio.dart';
 
+// Mind: the Exa client returns pages as the reader's WebPage.
+import 'web_page_fetcher.dart';
+
 // Mind: the Exa client has its own file and uses the private helpers below.
 part 'mind_exa_search_client.dart';
 

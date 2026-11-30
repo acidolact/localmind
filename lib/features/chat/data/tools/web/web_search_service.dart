@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+// Mind: only public addresses may be shown to Exa.
+import 'mind_public_address.dart';
 import 'web_page_fetcher.dart';
 import 'web_search_client.dart';
 
@@ -39,6 +41,8 @@ class WebSearchService {
     Dio? dio,
     this._fetcher,
     this._client,
+    // Mind: host name lookup, replaced in tests.
+    this._hostLookup,
   }) : _dio = dio ?? Dio(_options);
 
   static final _options = BaseOptions(
@@ -52,6 +56,8 @@ class WebSearchService {
   final Dio _dio;
   WebPageFetcher? _fetcher;
   WebSearchClient? _client;
+  // Mind: null means the system resolver.
+  final MindHostLookup? _hostLookup;
 
   WebPageFetcher get fetcher => _fetcher ??= WebPageFetcher(dio: _dio);
 
@@ -101,8 +107,30 @@ class WebSearchService {
     );
   }
 
-  Future<WebPage> fetch(String url, {int maxChars = 6000}) =>
-      fetcher.fetch(url, maxChars: maxChars);
+  // Mind: with Exa, public pages come from Exa; the own reader is the fallback.
+  Future<WebPage> fetch(String url, {int maxChars = 6000}) async {
+    if (kind == WebSearchProviderKind.exa) {
+      final page = await _fetchWithExa(url, maxChars);
+      if (page != null) return page;
+    }
+    return fetcher.fetch(url, maxChars: maxChars);
+  }
+
+  // Mind: null means the page has to be read directly. The address is checked
+  // before anything is sent, so local addresses never reach Exa.
+  Future<WebPage?> _fetchWithExa(String url, int maxChars) async {
+    final uri = WebPageFetcher.parseUrl(url);
+    if (uri == null || !await mindIsPublicWebUri(uri, lookup: _hostLookup)) {
+      return null;
+    }
+    try {
+      final client = await _resolveClient();
+      if (client is! ExaSearchClient) return null;
+      return await client.contents(uri.removeFragment(), maxChars: maxChars);
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Search results, plus the text of the first few pages, written for a
   /// model's system prompt.

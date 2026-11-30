@@ -1,6 +1,6 @@
 part of 'web_search_client.dart';
 
-/// Exa's REST search API (`POST /search`).
+/// Exa's REST API (`POST /search` and `POST /contents`).
 class ExaSearchClient implements WebSearchClient {
   ExaSearchClient(this.apiKey, {Dio? dio}) : _dio = dio ?? Dio();
 
@@ -45,6 +45,54 @@ class ExaSearchClient implements WebSearchClient {
       }
       _fail(e, 'Exa');
     }
+  }
+
+  /// The text of one page (`POST /contents`), or null when Exa has none: a
+  /// failed request, an error status for the address, or empty text.
+  Future<WebPage?> contents(Uri url, {required int maxChars}) async {
+    if (!_headerSafe.hasMatch(apiKey)) return null;
+    try {
+      final response = await _dio.post<Object?>(
+        'https://api.exa.ai/contents',
+        data: {
+          'urls': ['$url'],
+          'text': {'maxCharacters': maxChars},
+        },
+        options: Options(
+          headers: {'x-api-key': apiKey},
+          // A redirect must not carry the key to another address.
+          followRedirects: false,
+          responseType: ResponseType.json,
+        ),
+      );
+      return _page(response.data, '$url', maxChars);
+    } on DioException {
+      return null;
+    }
+  }
+
+  static WebPage? _page(Object? data, String url, int maxChars) {
+    if (data is! Map) return null;
+    // An address Exa could not read is reported inside a successful answer.
+    final statuses = data['statuses'];
+    if (statuses is List &&
+        statuses.any((s) => s is Map && s['status'] == 'error')) {
+      return null;
+    }
+    final results = data['results'];
+    if (results is! List || results.isEmpty) return null;
+    final item = results.first;
+    if (item is! Map) return null;
+    final text = item['text']?.toString().trim() ?? '';
+    if (text.isEmpty) return null;
+    // Exa does not say whether it cut the text; a full quota means it did.
+    final truncated = text.length >= maxChars;
+    return WebPage(
+      url: url,
+      title: _plain(item['title']),
+      text: truncated ? '${text.substring(0, maxChars).trimRight()}…' : text,
+      truncated: truncated,
+    );
   }
 
   static List<WebSearchResult> _parse(Object? list, int count) {
