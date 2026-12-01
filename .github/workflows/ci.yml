@@ -28,6 +28,10 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
+      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+        with:
+          distribution: temurin
+          java-version: 17
       - name: Install Flutter
         run: |
           git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
@@ -40,3 +44,22 @@ jobs:
         run: flutter analyze --no-fatal-infos
       - name: Test
         run: flutter test
+      # Kotlin unit tests (android/app/src/test). The wrapper and local.properties are not in git:
+      # pub get wrote local.properties above, --config-only makes android/gradlew without building.
+      - name: Limit Gradle memory
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=512m" >> ~/.gradle/gradle.properties
+      - name: Prepare Gradle
+        run: flutter build apk --config-only --debug
+      - name: Kotlin tests
+        working-directory: android
+        run: ./gradlew --no-daemon --console=plain testDebugUnitTest
+      - name: Save the Kotlin test report
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: kotlin-test-report-${{ github.sha }}
+          retention-days: 1
+          if-no-files-found: ignore
+          path: android/app/build/reports/tests/testDebugUnitTest
