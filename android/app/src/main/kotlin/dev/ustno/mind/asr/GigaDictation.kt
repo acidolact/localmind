@@ -32,6 +32,8 @@ class GigaDictation(
     private val warmUp: () -> Unit,
     private val worker: Executor,
     private val deliver: (() -> Unit) -> Unit = { it() },
+    private val scheduler: Scheduler? = null,
+    private val idleUnloadMs: Long = IdleUnload.DEFAULT_MS,
     private val config: ChunkConfig = ChunkConfig(),
 ) : Dictation {
     private enum class State { IDLE, RECORDING, DRAINING, DONE }
@@ -47,11 +49,18 @@ class GigaDictation(
     private var text = ""
     private var stopCallback: ((String) -> Unit)? = null
     private var loadFailed = false
+    private var idleTask: ScheduledTask? = null
+    private var idleToken = 0
 
     override fun start(listener: Dictation.Listener) {
         var source: FrameSource? = null
         synchronized(lock) {
             if (state == State.RECORDING) return
+            val orphan = stopCallback
+            if (orphan != null) {
+                val partial = text
+                deliver { orphan(partial) }
+            }
             resetSession()
             if (!modelReady()) {
                 fail(listener, DictationError.MODEL_MISSING)
@@ -67,6 +76,7 @@ class GigaDictation(
                 return
             }
             session++
+            disarmIdle()
             val gen = session
             this.listener = listener
             planner = ChunkPlanner(config)
@@ -172,8 +182,10 @@ class GigaDictation(
         synchronized(lock) {
             if (gen != session || state != State.RECORDING) return
             val active = listener ?: return
+            val orphan = stopCallback
             resetSession()
             deliver { active.onError(DictationError.MIC_UNAVAILABLE) }
+            if (orphan != null) deliver { orphan("") }
         }
     }
 
@@ -248,7 +260,13 @@ class GigaDictation(
         synchronized(lock) {
             if (gen != session || state != State.DRAINING) return
             state = State.DONE
-            val callback = stopCallback ?: return
+            frames = ArrayList()
+            planner = null
+            val callback = stopCallback
+            if (callback == null) {
+                armIdle()
+                return
+            }
             val result = text
             resetSession()
             deliver { callback(result) }
@@ -283,5 +301,51 @@ class GigaDictation(
         stopCallback = null
         loadFailed = false
         state = State.IDLE
+        armIdle()
+    }
+
+    /**
+     * Frees the model now ([Transcriber.close]) unless a session is running. Safe from any thread. The close
+     * runs on [worker], so it never overlaps a recognition; a later start loads the model again.
+     */
+    fun unloadModel() {
+        synchronized(lock) {
+            if (!isQuiet()) return
+            disarmIdle()
+            worker.execute { closeModel() }
+        }
+    }
+
+    private fun isQuiet(): Boolean = state == State.IDLE || state == State.DONE
+
+    private fun armIdle() {
+        disarmIdle()
+        val timer = scheduler ?: return
+        val token = idleToken
+        idleTask = timer.schedule(idleUnloadMs) { onIdle(token) }
+    }
+
+    private fun disarmIdle() {
+        idleToken++
+        idleTask?.cancel()
+        idleTask = null
+    }
+
+    /** Runs on the timer thread. */
+    private fun onIdle(token: Int) {
+        synchronized(lock) {
+            if (token != idleToken || !isQuiet()) return
+            idleTask = null
+            worker.execute { closeModel() }
+        }
+    }
+
+    /** Runs on [worker]. */
+    private fun closeModel() {
+        try {
+            transcriber.close()
+        } catch (e: Throwable) {
+            // Nothing else to free.
+        }
     }
 }
