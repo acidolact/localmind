@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mind_panel_title">Mind panel (draft)</string>
-    <string name="mind_panel_close">Close</string>
-    <string name="mind_panel_copy_report">Copy report</string>
     <string name="mind_model_download_title">Speech model</string>
     <string name="mind_model_download_description">Downloading for offline dictation</string>
     <string name="mind_panel_model_stub">Model: not chosen yet</string>
