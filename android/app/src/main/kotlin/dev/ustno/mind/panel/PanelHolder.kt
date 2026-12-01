@@ -1,0 +1,93 @@
+package dev.ustno.mind.panel
+
+import android.Manifest
+import android.app.KeyguardManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import dev.ustno.mind.asr.MindAsr
+
+/**
+ * The one [PanelRuntime] of the process. The state and the recording live here, not in the session: the panel
+ * may leave the screen for the camera and come back. Every method may be called from any thread; the work
+ * runs on the main thread. The text of a question is never logged.
+ */
+object PanelHolder {
+    private val main = Handler(Looper.getMainLooper())
+    private var current: PanelRuntime? = null
+
+    private class VibratorHaptics(context: Context) : Haptics {
+        private val vibrator: Vibrator? = context.getSystemService(Vibrator::class.java)
+
+        override fun tick() {
+            try {
+                val target = vibrator ?: return
+                if (!target.hasVibrator()) return
+                target.vibrate(VibrationEffect.createOneShot(TICK_MS, VibrationEffect.DEFAULT_AMPLITUDE))
+            } catch (e: SecurityException) {
+                // The VIBRATE permission is not granted: a silent start is better than a crash.
+            }
+        }
+    }
+
+    /** Lock, microphone and model state right now. */
+    fun readEnv(context: Context): Env {
+        val app = context.applicationContext
+        val keyguard = app.getSystemService(KeyguardManager::class.java)
+        return Env(
+            locked = keyguard?.isKeyguardLocked ?: false,
+            micGranted = app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
+            modelReady = MindAsr.files(app).isReady(),
+        )
+    }
+
+    /** The runtime, built on first use. Main thread only: use [onMain] to get there. */
+    fun runtime(context: Context): PanelRuntime {
+        current?.let { return it }
+        val app = context.applicationContext
+        val made = PanelRuntime(
+            dictation = MindAsr.dictation(app),
+            backend = StubBackend(),
+            haptics = VibratorHaptics(app),
+            initialEnv = readEnv(app),
+        )
+        current = made
+        return made
+    }
+
+    /** Runs [block] on the main thread: at once when already there, otherwise posted. */
+    fun onMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post { block() }
+    }
+
+    /** The system asked to show the panel. */
+    fun show(context: Context, wasVisible: Boolean, fromCamera: Boolean) {
+        val app = context.applicationContext
+        onMain {
+            runtime(app).dispatch(PanelEvent.Show(wasVisible, readEnv(app), fromCamera))
+        }
+    }
+
+    /** The panel left the screen. [forCamera]: only to let the camera open. */
+    fun hide(context: Context, forCamera: Boolean) {
+        val app = context.applicationContext
+        onMain { runtime(app).dispatch(PanelEvent.Hide(forCamera)) }
+    }
+
+    /** Lock, microphone or model may have changed: read them again. */
+    fun refreshEnv(context: Context) {
+        val app = context.applicationContext
+        onMain { runtime(app).dispatch(PanelEvent.EnvChanged(readEnv(app))) }
+    }
+
+    /** Any other event: buttons, text edits. */
+    fun send(context: Context, event: PanelEvent) {
+        val app = context.applicationContext
+        onMain { runtime(app).dispatch(event) }
+    }
+
+    private const val TICK_MS = 30L
+}
