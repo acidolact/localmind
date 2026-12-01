@@ -1,0 +1,294 @@
+package dev.ustno.mind.panel
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.SystemClock
+import android.provider.Settings
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import pro.momin.localmind.R
+
+/** Colours the body needs, taken from the palette of [PanelView]. */
+class BodyColors(
+    val text: Int,
+    val sub: Int,
+    val accent: Int,
+    val accentInk: Int,
+    val rec: Int,
+    val card: Int,
+)
+
+/**
+ * The middle of the card: what each [Phase] shows (heard text, wave and timer, edit field, question, answer,
+ * messages, row of labels). Call [render] on every state change and [setLevel] with the input level while
+ * recording. The edit field sends [PanelEvent.TextEdited]. No text of a question is logged.
+ * With "remove animations" on, the wave stands still.
+ */
+class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : ScrollView(context) {
+    private var colors: BodyColors? = null
+    private var phase = Phase.Idle
+    private var updating = false
+    private var startedAt = 0L
+    private val levels = FloatArray(PanelBodyLogic.BARS)
+
+    private val heard = TextView(context).apply {
+        textSize = 19f
+        minHeight = dp(30)
+    }
+
+    /** The edit field. T7e shows the keyboard for it. */
+    val editField = EditText(context).apply {
+        textSize = 17f
+        minLines = 2
+        gravity = Gravity.TOP or Gravity.START
+        inputType = InputType.TYPE_CLASS_TEXT or
+            InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+            InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO)
+        setHint(R.string.mind_panel_hint_type)
+        setPadding(dp(10), dp(8), dp(10), dp(8))
+        addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+
+            override fun afterTextChanged(s: Editable?) {
+                if (!updating) send(PanelEvent.TextEdited(s?.toString() ?: ""))
+            }
+        })
+    }
+
+    private val question = TextView(context).apply {
+        textSize = 16f
+        setPadding(dp(12), dp(10), dp(12), dp(10))
+    }
+    private val answer = TextView(context).apply {
+        textSize = 16f
+        setTextIsSelectable(true)
+    }
+    private val message = TextView(context).apply {
+        textSize = 15f
+        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+    private val bars = List(PanelBodyLogic.BARS) { View(context) }
+    private val timer = TextView(context).apply { textSize = 13f }
+    private val wave = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+    }
+    private val chipsRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+    private val chipsScroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
+
+    private val tick = object : Runnable {
+        override fun run() {
+            timer.text = PanelBodyLogic.clock(PanelBodyLogic.elapsedSeconds(startedAt, SystemClock.elapsedRealtime()))
+            postDelayed(this, 1000L)
+        }
+    }
+
+    init {
+        overScrollMode = View.OVER_SCROLL_NEVER
+        for (bar in bars) {
+            wave.addView(
+                bar,
+                LinearLayout.LayoutParams(dp(4), dp(30)).apply { setMargins(dp(1), 0, dp(1), 0) },
+            )
+        }
+        wave.addView(
+            timer,
+            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(10) },
+        )
+        chipsScroll.addView(chipsRow)
+
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(4), dp(16), dp(4))
+        }
+        content.addView(heard, wide(0))
+        content.addView(editField, wide(0))
+        content.addView(wave, wide(0, dp(34)).apply { topMargin = dp(6); bottomMargin = dp(6) })
+        content.addView(question, wide(dp(10)))
+        content.addView(answer, wide(dp(10)))
+        content.addView(message, wide(dp(10)))
+        content.addView(chipsScroll, wide(0).apply { topMargin = dp(8) })
+        addView(content)
+    }
+
+    /** Draws [state]. [palette] must be the same object until the theme changes. */
+    fun render(state: PanelState, palette: BodyColors) {
+        if (palette !== colors) {
+            colors = palette
+            applyColors(palette)
+        }
+        val plan = PanelBodyLogic.planFor(state.phase, state.errorCode, state.answer.isNotBlank())
+        val previous = phase
+        phase = state.phase
+
+        show(heard, plan.heard)
+        if (plan.heard) {
+            val hint = state.phase == Phase.Recording && state.text.isBlank()
+            heard.text = if (hint) context.getString(R.string.mind_panel_hint_speak) else state.text
+            heard.setTextColor(if (hint) palette.sub else palette.text)
+        }
+
+        show(editField, plan.edit)
+        if (plan.edit) {
+            if (editField.text.toString() != state.text) {
+                updating = true
+                try {
+                    editField.setText(state.text)
+                    editField.setSelection(editField.text.length)
+                } finally {
+                    updating = false
+                }
+            }
+            if (previous != Phase.Editing) editField.requestFocus()
+        }
+
+        show(wave, plan.wave)
+        if (plan.wave) {
+            if (previous != Phase.Recording) startWave()
+        } else {
+            removeCallbacks(tick)
+        }
+
+        val showQuestion = plan.question && state.text.isNotBlank()
+        show(question, showQuestion)
+        if (showQuestion) question.text = state.text
+
+        val showAnswer = plan.answer && state.answer.isNotBlank()
+        show(answer, showAnswer)
+        if (showAnswer && answer.text.toString() != state.answer) answer.text = state.answer
+
+        val res = messageRes(plan.message)
+        show(message, res != 0)
+        if (res != 0) {
+            message.setText(res)
+            message.setTextColor(if (isError(plan.message)) palette.rec else palette.sub)
+        }
+
+        val showChips = plan.chips && state.chips.isNotEmpty()
+        show(chipsScroll, showChips)
+        chipsRow.removeAllViews()
+        if (showChips) {
+            for (chip in state.chips) chipsRow.addView(chipView(chip, palette))
+        }
+    }
+
+    /** Input level 0..1 of the current recording. Main thread. */
+    fun setLevel(level: Float) {
+        if (phase != Phase.Recording || reducedMotion()) return
+        PanelBodyLogic.pushLevel(levels, level)
+        paintBars()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (phase == Phase.Recording) {
+            removeCallbacks(tick)
+            tick.run()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(tick)
+        super.onDetachedFromWindow()
+    }
+
+    private fun startWave() {
+        levels.fill(0f)
+        paintBars()
+        startedAt = SystemClock.elapsedRealtime()
+        removeCallbacks(tick)
+        tick.run()
+    }
+
+    private fun paintBars() {
+        val still = reducedMotion()
+        for (i in bars.indices) {
+            bars[i].scaleY = if (still) STILL_SCALE else PanelBodyLogic.barScale(levels[i])
+        }
+    }
+
+    /** True when the user turned animations off in the system settings. */
+    private fun reducedMotion(): Boolean =
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+    private fun applyColors(p: BodyColors) {
+        editField.setTextColor(p.text)
+        editField.setHintTextColor(p.sub)
+        editField.background = GradientDrawable().apply {
+            setColor(Color.TRANSPARENT)
+            setStroke(dp(1), p.accent)
+            cornerRadius = dp(12).toFloat()
+        }
+        question.setTextColor(p.text)
+        question.background = GradientDrawable().apply {
+            setColor(p.card)
+            cornerRadius = dp(16).toFloat()
+        }
+        answer.setTextColor(p.text)
+        timer.setTextColor(p.rec)
+        for (bar in bars) {
+            bar.background = GradientDrawable().apply {
+                setColor(p.rec)
+                cornerRadius = dp(2).toFloat()
+            }
+        }
+    }
+
+    private fun chipView(chip: Chip, p: BodyColors): TextView = TextView(context).apply {
+        text = (if (chip.selected) "✓ " else "+ ") + chip.label
+        textSize = 13f
+        setPadding(dp(12), dp(6), dp(12), dp(6))
+        isEnabled = chip.enabled
+        alpha = if (chip.enabled) 1f else 0.4f
+        setTextColor(if (chip.selected) p.accentInk else p.sub)
+        background = GradientDrawable().apply {
+            setColor(if (chip.selected) p.accent else p.card)
+            cornerRadius = dp(16).toFloat()
+        }
+        layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(6) }
+    }
+
+    private fun messageRes(kind: BodyMessage): Int = when (kind) {
+        BodyMessage.None -> 0
+        BodyMessage.Recognizing -> R.string.mind_panel_recognizing
+        BodyMessage.Waiting -> R.string.mind_panel_waiting
+        BodyMessage.Locked -> R.string.mind_panel_locked_body
+        BodyMessage.NeedsMic -> R.string.mind_panel_needs_mic_body
+        BodyMessage.NeedsModel -> R.string.mind_panel_needs_model_body
+        BodyMessage.ErrorLoad -> R.string.mind_panel_error_load
+        BodyMessage.ErrorRecognition -> R.string.mind_panel_error_recognition
+        BodyMessage.ErrorGeneric -> R.string.mind_panel_error_generic
+    }
+
+    private fun isError(kind: BodyMessage): Boolean =
+        kind == BodyMessage.ErrorLoad || kind == BodyMessage.ErrorRecognition || kind == BodyMessage.ErrorGeneric
+
+    private fun show(view: View, visible: Boolean) {
+        view.visibility = if (visible) View.VISIBLE else View.GONE
+    }
+
+    private fun wide(bottom: Int, height: Int = WRAP_CONTENT): LinearLayout.LayoutParams =
+        LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, height).apply { bottomMargin = bottom }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        const val STILL_SCALE = 0.5f
+    }
+}
