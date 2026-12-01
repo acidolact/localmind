@@ -93,6 +93,17 @@ void main() {
       expect(WebSearchProviderKind.exa.needsApiKey, isTrue);
     });
 
+    test('web search is on for a fresh install and for settings without it', () {
+      expect(AppSettings().webSearchEnabled, isTrue);
+      final map = AppSettings().toMap()..remove('webSearchEnabled');
+      expect(AppSettings.fromMap(map).webSearchEnabled, isTrue);
+    });
+
+    test('keeps web search off when it was saved off', () {
+      final map = AppSettings(webSearchEnabled: false).toMap();
+      expect(AppSettings.fromMap(map).webSearchEnabled, isFalse);
+    });
+
     test('keeps a provider that was already saved', () {
       for (final name in ['searxng', 'brave', 'tavily']) {
         final map = AppSettings(webSearchProvider: name).toMap();
@@ -108,6 +119,8 @@ void main() {
     testWidgets('a saved key switches web search on', (tester) async {
       final store = _MemoryKeys();
       final container = await _pumpCard(tester, store);
+      container.read(settingsProvider.notifier).setWebSearchEnabled(false);
+      await tester.pumpAndSettle();
       expect(container.read(settingsProvider).webSearchEnabled, isFalse);
       final chip = tester.widget<ChoiceChip>(
         find.byKey(const ValueKey('web_search_provider_exa')),
@@ -133,7 +146,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(store.values, isEmpty);
-      expect(container.read(settingsProvider).webSearchEnabled, isFalse);
+      expect(container.read(settingsProvider).webSearchEnabled, isTrue);
+    });
+
+    testWidgets('on by default but not ready without a key', (tester) async {
+      final container = await _pumpCard(tester, _MemoryKeys());
+
+      expect(container.read(settingsProvider).webSearchEnabled, isTrue);
+      expect(await container.read(webSearchReadyProvider.future), isFalse);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('stays closed when search is off and a key is saved', (
@@ -141,6 +162,8 @@ void main() {
     ) async {
       final store = _MemoryKeys()..values[WebSearchProviderKind.exa] = 'k';
       final container = await _pumpCard(tester, store);
+      container.read(settingsProvider.notifier).setWebSearchEnabled(false);
+      await tester.pumpAndSettle();
 
       expect(find.byKey(keyField), findsNothing);
       expect(container.read(settingsProvider).webSearchEnabled, isFalse);
