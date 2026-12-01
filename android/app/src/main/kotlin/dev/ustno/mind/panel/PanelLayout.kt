@@ -1,0 +1,48 @@
+package dev.ustno.mind.panel
+
+/** What the main button says. The view maps each value to a string resource. */
+enum class MainLabel { Send, AskAgain, TryAgain, Stop, Recognizing, AllowMic, DownloadModel, Unlock }
+
+/** What the button right of the main one does. */
+enum class SideButton { Hidden, Text, AddMore }
+
+/** The bottom row for one phase. [recording] paints the main button in the recording colour. */
+data class Bottom(
+    val main: MainLabel,
+    val mainEnabled: Boolean,
+    val recording: Boolean,
+    val side: SideButton,
+)
+
+/** Sizes and the phase-to-buttons table, no Android classes, so unit tests can run them. */
+object PanelLayout {
+    /** Same value as `ViewGroup.LayoutParams.MATCH_PARENT`. */
+    const val MATCH = -1
+    const val WIDE_FROM_DP = 600
+    const val WIDE_CARD_DP = 560
+    const val MAX_HEIGHT_PERCENT = 82
+
+    /** Card width in pixels, or [MATCH] on a narrow screen (full width). */
+    fun cardWidthPx(containerWidthPx: Int, density: Float): Int {
+        if (containerWidthPx < WIDE_FROM_DP * density) return MATCH
+        return minOf((WIDE_CARD_DP * density).toInt(), containerWidthPx)
+    }
+
+    fun maxCardHeightPx(containerHeightPx: Int): Int = containerHeightPx * MAX_HEIGHT_PERCENT / 100
+
+    /** How long the main button was held. Both times come from the same clock (MotionEvent.downTime, eventTime). */
+    fun heldMs(downTime: Long, upTime: Long): Long = maxOf(0L, upTime - downTime)
+
+    fun bottomFor(phase: Phase): Bottom = when (phase) {
+        Phase.Idle -> Bottom(MainLabel.Send, false, false, SideButton.Hidden)
+        Phase.Locked -> Bottom(MainLabel.Unlock, false, false, SideButton.Hidden)
+        Phase.NeedsMic -> Bottom(MainLabel.AllowMic, true, false, SideButton.Text)
+        Phase.NeedsModel -> Bottom(MainLabel.DownloadModel, true, false, SideButton.Text)
+        Phase.Recording -> Bottom(MainLabel.Send, true, true, SideButton.Text)
+        Phase.Finishing -> Bottom(MainLabel.Recognizing, false, false, SideButton.Hidden)
+        Phase.Editing -> Bottom(MainLabel.Send, true, false, SideButton.AddMore)
+        Phase.Sending -> Bottom(MainLabel.Stop, true, false, SideButton.Hidden)
+        Phase.Answer -> Bottom(MainLabel.AskAgain, true, false, SideButton.Text)
+        Phase.Error -> Bottom(MainLabel.TryAgain, true, false, SideButton.Text)
+    }
+}

@@ -5,4 +5,18 @@
     <string name="mind_panel_copy_report">Copy report</string>
     <string name="mind_model_download_title">Speech model</string>
     <string name="mind_model_download_description">Downloading for offline dictation</string>
+    <string name="mind_panel_model_stub">Model: not chosen yet</string>
+    <string name="mind_panel_open_chat">Open in chat</string>
+    <string name="mind_panel_cancel">Cancel and close</string>
+    <string name="mind_panel_camera">Camera</string>
+    <string name="mind_panel_text">Text</string>
+    <string name="mind_panel_add_more">Add more</string>
+    <string name="mind_panel_send">Send</string>
+    <string name="mind_panel_ask_again">Ask again</string>
+    <string name="mind_panel_try_again">Try again</string>
+    <string name="mind_panel_stop">Stop</string>
+    <string name="mind_panel_recognizing">Recognizing…</string>
+    <string name="mind_panel_allow_mic">Allow microphone</string>
+    <string name="mind_panel_download_model">Download model</string>
+    <string name="mind_panel_unlock">Unlock the phone</string>
 </resources>
