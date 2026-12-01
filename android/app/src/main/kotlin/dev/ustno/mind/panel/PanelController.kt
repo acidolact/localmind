@@ -34,6 +34,7 @@ class PanelController(
         is PanelEvent.AnswerPart -> answerPart(event.id, event.text)
         is PanelEvent.AnswerDone -> answerDone(event.id, event.text)
         is PanelEvent.AnswerFailed -> answerFailed(event.id, event.code)
+        is PanelEvent.DownloadChanged -> downloadChanged(event.download, event.percent)
     }
 
     private fun fresh(phase: Phase): PanelState = PanelState(
@@ -239,7 +240,14 @@ class PanelController(
             }
             else -> Phase.Error
         }
-        state = state.copy(phase = next, errorCode = code, sendWhenDone = false, holdFrom = null)
+        state = state.copy(
+            phase = next,
+            errorCode = code,
+            sendWhenDone = false,
+            holdFrom = null,
+            download = DownloadUi.None,
+            downloadPercent = 0,
+        )
         return listOf(PanelEffect.CancelRecording)
     }
 
@@ -252,6 +260,13 @@ class PanelController(
 
     private fun answerDone(id: Int, text: String): List<PanelEffect> {
         if (current(id)) state = state.copy(phase = Phase.Answer, answer = text)
+        return emptyList()
+    }
+
+    private fun downloadChanged(download: DownloadUi, percent: Int): List<PanelEffect> {
+        if (state.phase == Phase.NeedsModel) {
+            state = state.copy(download = download, downloadPercent = percent.coerceIn(0, 100))
+        }
         return emptyList()
     }
 

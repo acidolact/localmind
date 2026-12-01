@@ -52,6 +52,9 @@ sealed interface PanelEvent {
 
     /** Backend: question [id] failed. */
     data class AnswerFailed(val id: Int, val code: String) : PanelEvent
+
+    /** Model download: what to show in [Phase.NeedsModel]. Ignored in other phases. */
+    data class DownloadChanged(val download: DownloadUi, val percent: Int) : PanelEvent
 }
 
 /** What the outside world must do, in the given order. */
