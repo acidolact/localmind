@@ -1,0 +1,267 @@
+package dev.ustno.mind.panel
+
+import dev.ustno.mind.asr.DictationError
+import dev.ustno.mind.asr.TextJoin
+
+/**
+ * The rules of the panel, no Android and no threads. [handle] takes one event, changes [state] and returns what
+ * the outside world must do. The text of a question is never logged.
+ */
+class PanelController(
+    initial: PanelState = PanelState(),
+    initialEnv: Env = Env(locked = false, micGranted = false, modelReady = false),
+) {
+    var state: PanelState = initial
+        private set
+
+    private var env: Env = initialEnv
+
+    fun handle(event: PanelEvent): List<PanelEffect> = when (event) {
+        is PanelEvent.Show -> onShow(event)
+        is PanelEvent.Hide -> onHide(event.forCamera)
+        is PanelEvent.EnvChanged -> onEnv(event.env)
+        is PanelEvent.Send -> send()
+        is PanelEvent.EditText -> editText()
+        is PanelEvent.AppendMore -> appendMore()
+        is PanelEvent.MainDown -> mainDown()
+        is PanelEvent.MainUp -> mainUp(event.heldMs)
+        is PanelEvent.Cancel -> cancel(openChat = false)
+        is PanelEvent.OpenChat -> cancel(openChat = true)
+        is PanelEvent.TextEdited -> textEdited(event.text)
+        is PanelEvent.RecordingText -> recordingText(event.text)
+        is PanelEvent.RecordingFinished -> recordingFinished(event.text)
+        is PanelEvent.RecordingError -> recordingError(event.code)
+        is PanelEvent.AnswerPart -> answerPart(event.id, event.text)
+        is PanelEvent.AnswerDone -> answerDone(event.id, event.text)
+        is PanelEvent.AnswerFailed -> answerFailed(event.id, event.code)
+    }
+
+    private fun fresh(phase: Phase): PanelState = PanelState(
+        phase = phase,
+        chips = state.chips.map { it.copy(selected = false) },
+        questionId = state.questionId,
+    )
+
+    private fun recordingNow(): Boolean =
+        state.phase == Phase.Recording || state.phase == Phase.Finishing
+
+    private fun stopWork(): List<PanelEffect> =
+        if (recordingNow()) listOf(PanelEffect.CancelRecording) else emptyList()
+
+    /** A new question from a clean state: records at once when everything is ready. */
+    private fun begin(vibrate: Boolean): List<PanelEffect> {
+        if (env.locked) {
+            state = fresh(Phase.Locked)
+            return emptyList()
+        }
+        if (!env.micGranted) {
+            state = fresh(Phase.NeedsMic)
+            return listOf(PanelEffect.Prewarm)
+        }
+        if (!env.modelReady) {
+            state = fresh(Phase.NeedsModel)
+            return listOf(PanelEffect.Prewarm)
+        }
+        state = fresh(Phase.Recording)
+        return if (vibrate) {
+            listOf(PanelEffect.StartRecording, PanelEffect.Vibrate, PanelEffect.Prewarm)
+        } else {
+            listOf(PanelEffect.StartRecording, PanelEffect.Prewarm)
+        }
+    }
+
+    private fun lock(): List<PanelEffect> {
+        val effects = stopWork()
+        state = fresh(Phase.Locked)
+        return effects
+    }
+
+    private fun onShow(event: PanelEvent.Show): List<PanelEffect> {
+        env = event.env
+        if (env.locked) return lock()
+        if (event.fromCamera) return listOf(PanelEffect.Prewarm)
+        if (!event.wasVisible) return stopWork() + begin(vibrate = true)
+        return when (state.phase) {
+            Phase.Recording -> send()
+            Phase.Idle, Phase.Locked, Phase.NeedsMic, Phase.NeedsModel, Phase.Answer -> begin(vibrate = true)
+            else -> listOf(PanelEffect.Prewarm)
+        }
+    }
+
+    private fun onHide(forCamera: Boolean): List<PanelEffect> {
+        if (forCamera) return emptyList()
+        val effects = stopWork()
+        state = fresh(Phase.Idle)
+        return effects
+    }
+
+    private fun onEnv(changed: Env): List<PanelEffect> {
+        env = changed
+        if (state.phase == Phase.Idle) return emptyList()
+        if (env.locked) return if (state.phase == Phase.Locked) emptyList() else lock()
+        return when (state.phase) {
+            Phase.Locked, Phase.NeedsMic, Phase.NeedsModel -> begin(vibrate = false)
+            else -> emptyList()
+        }
+    }
+
+    private fun send(): List<PanelEffect> = when (state.phase) {
+        Phase.Recording -> {
+            state = state.copy(phase = Phase.Finishing, sendWhenDone = true, holdFrom = null)
+            listOf(PanelEffect.StopRecording)
+        }
+        Phase.Editing -> if (state.text.isBlank()) emptyList() else ask()
+        else -> emptyList()
+    }
+
+    private fun ask(): List<PanelEffect> {
+        val id = state.questionId + 1
+        val question = Question(
+            id = id,
+            text = state.text.trim(),
+            chipIds = state.chips.filter { it.selected && it.enabled }.map { it.id },
+            attachmentIds = state.attachments.map { it.id },
+        )
+        state = state.copy(phase = Phase.Sending, questionId = id, answer = "", sendWhenDone = false, holdFrom = null)
+        return listOf(PanelEffect.Ask(question))
+    }
+
+    private fun editText(): List<PanelEffect> = when (state.phase) {
+        Phase.Recording -> {
+            state = state.copy(phase = Phase.Finishing, sendWhenDone = false, holdFrom = null)
+            listOf(PanelEffect.StopRecording)
+        }
+        Phase.Answer -> {
+            state = fresh(Phase.Editing)
+            listOf(PanelEffect.ShowKeyboard)
+        }
+        Phase.NeedsMic, Phase.NeedsModel, Phase.Error -> {
+            state = state.copy(phase = Phase.Editing, errorCode = "", holdFrom = null)
+            listOf(PanelEffect.ShowKeyboard)
+        }
+        else -> emptyList()
+    }
+
+    private fun appendMore(): List<PanelEffect> {
+        if (state.phase != Phase.Editing || !env.canRecord()) return emptyList()
+        state = state.copy(phase = Phase.Recording, base = state.text, sendWhenDone = false, holdFrom = null)
+        return listOf(PanelEffect.HideKeyboard, PanelEffect.StartRecording)
+    }
+
+    private fun mainDown(): List<PanelEffect> {
+        if (!env.canRecord()) return emptyList()
+        return when (state.phase) {
+            Phase.Answer -> {
+                state = fresh(Phase.Recording).copy(holdFrom = Phase.Answer)
+                listOf(PanelEffect.StartRecording)
+            }
+            Phase.Editing -> {
+                state = state.copy(
+                    phase = Phase.Recording,
+                    base = state.text,
+                    sendWhenDone = false,
+                    holdFrom = Phase.Editing,
+                )
+                listOf(PanelEffect.HideKeyboard, PanelEffect.StartRecording)
+            }
+            else -> emptyList()
+        }
+    }
+
+    private fun mainUp(heldMs: Long): List<PanelEffect> {
+        val from = state.holdFrom ?: return tap()
+        if (state.phase != Phase.Recording) {
+            state = state.copy(holdFrom = null)
+            return emptyList()
+        }
+        if (heldMs >= HOLD_MS) return send()
+        state = state.copy(holdFrom = null)
+        if (from != Phase.Editing) return emptyList()
+        state = state.copy(phase = Phase.Editing, text = state.base, sendWhenDone = false)
+        return listOf(PanelEffect.CancelRecording) + send()
+    }
+
+    private fun tap(): List<PanelEffect> = when (state.phase) {
+        Phase.Recording, Phase.Editing -> send()
+        Phase.Answer, Phase.Error -> begin(vibrate = false)
+        Phase.NeedsMic -> listOf(PanelEffect.RequestMic)
+        Phase.NeedsModel -> listOf(PanelEffect.StartDownload)
+        Phase.Sending -> {
+            state = state.copy(phase = Phase.Answer)
+            listOf(PanelEffect.StopBackend)
+        }
+        else -> emptyList()
+    }
+
+    /** The cross, outside touch and Back (and "Open in chat" when [openChat]): everything is wiped, the panel closes. */
+    private fun cancel(openChat: Boolean): List<PanelEffect> {
+        val effects = ArrayList<PanelEffect>(stopWork())
+        if (state.phase == Phase.Sending && !openChat) effects.add(PanelEffect.StopBackend)
+        if (openChat) effects.add(PanelEffect.OpenInChat)
+        effects.add(PanelEffect.Hide)
+        state = fresh(Phase.Idle)
+        return effects
+    }
+
+    private fun textEdited(text: String): List<PanelEffect> {
+        if (state.phase == Phase.Editing) state = state.copy(text = text, base = text)
+        return emptyList()
+    }
+
+    private fun recordingText(text: String): List<PanelEffect> {
+        if (state.phase == Phase.Recording) state = state.copy(text = TextJoin.append(state.base, text))
+        return emptyList()
+    }
+
+    private fun recordingFinished(text: String): List<PanelEffect> {
+        if (state.phase != Phase.Finishing) return emptyList()
+        val joined = TextJoin.append(state.base, text)
+        val sendNow = state.sendWhenDone
+        state = state.copy(phase = Phase.Editing, text = joined, base = joined, sendWhenDone = false, holdFrom = null)
+        return if (sendNow && joined.isNotBlank()) ask() else listOf(PanelEffect.ShowKeyboard)
+    }
+
+    private fun recordingError(code: String): List<PanelEffect> {
+        if (!recordingNow()) return emptyList()
+        if (code == DictationError.LIMIT_REACHED) {
+            if (state.phase != Phase.Recording) return emptyList()
+            state = state.copy(phase = Phase.Finishing, sendWhenDone = false, holdFrom = null)
+            return listOf(PanelEffect.StopRecording)
+        }
+        val next = when (code) {
+            DictationError.MIC_UNAVAILABLE -> {
+                env = env.copy(micGranted = false)
+                Phase.NeedsMic
+            }
+            DictationError.MODEL_MISSING -> {
+                env = env.copy(modelReady = false)
+                Phase.NeedsModel
+            }
+            else -> Phase.Error
+        }
+        state = state.copy(phase = next, errorCode = code, sendWhenDone = false, holdFrom = null)
+        return listOf(PanelEffect.CancelRecording)
+    }
+
+    private fun current(id: Int): Boolean = state.phase == Phase.Sending && id == state.questionId
+
+    private fun answerPart(id: Int, text: String): List<PanelEffect> {
+        if (current(id)) state = state.copy(answer = text)
+        return emptyList()
+    }
+
+    private fun answerDone(id: Int, text: String): List<PanelEffect> {
+        if (current(id)) state = state.copy(phase = Phase.Answer, answer = text)
+        return emptyList()
+    }
+
+    private fun answerFailed(id: Int, code: String): List<PanelEffect> {
+        if (current(id)) state = state.copy(phase = Phase.Error, errorCode = code)
+        return emptyList()
+    }
+
+    companion object {
+        /** A touch on the main button this long or longer is a hold: record while pressed, send on release. */
+        const val HOLD_MS = 300L
+    }
+}
