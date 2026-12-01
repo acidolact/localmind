@@ -3,8 +3,10 @@ package dev.ustno.mind.assist
 import android.annotation.TargetApi
 import android.app.KeyguardManager
 import android.app.assist.AssistStructure
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Build
@@ -31,6 +33,9 @@ import dev.ustno.mind.panel.PanelView
 class MindSession(context: Context) : VoiceInteractionSession(context) {
     private var panel: PanelView? = null
     private var attached = false
+
+    /** Listens for the unlock while the panel is shown; null when not registered. */
+    private var unlockReceiver: BroadcastReceiver? = null
     private val ui = SessionUi()
     private val onState: (PanelState) -> Unit = { state -> panel?.render(state) }
 
@@ -142,17 +147,49 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
         runtime.removeStateListener(onState)
         runtime.addStateListener(onState)
         attached = true
+        registerUnlock()
         view.render(runtime.state)
     }
 
     private fun detach() {
         if (!attached) return
         attached = false
+        unregisterUnlock()
         val runtime = PanelHolder.runtime(context)
         runtime.removeStateListener(onState)
         if (runtime.ui === ui) {
             runtime.ui = null
             runtime.levelListener = null
+        }
+    }
+
+    /** The user unlocked the phone: the holder reads the lock again, a locked panel starts recording. */
+    private fun registerUnlock() {
+        if (unlockReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(receiverContext: Context, intent: Intent) {
+                if (intent.action != Intent.ACTION_USER_PRESENT) return
+                if (shownBy !== this@MindSession) return
+                PanelHolder.refreshEnv(context)
+            }
+        }
+        val filter = IntentFilter(Intent.ACTION_USER_PRESENT)
+        val app = context.applicationContext
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            app.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            app.registerReceiver(receiver, filter)
+        }
+        unlockReceiver = receiver
+    }
+
+    private fun unregisterUnlock() {
+        val receiver = unlockReceiver ?: return
+        unlockReceiver = null
+        try {
+            context.applicationContext.unregisterReceiver(receiver)
+        } catch (e: IllegalArgumentException) {
+            // Already unregistered: nothing to release.
         }
     }
 
