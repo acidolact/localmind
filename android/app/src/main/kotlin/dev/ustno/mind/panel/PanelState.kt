@@ -3,6 +3,9 @@ package dev.ustno.mind.panel
 /** Where the panel is. [Idle] is the cleared state of a hidden panel. */
 enum class Phase { Idle, Locked, NeedsMic, NeedsModel, Recording, Finishing, Editing, Sending, Answer, Error }
 
+/** Model download shown in [Phase.NeedsModel]. [None] is "nothing started or shown". */
+enum class DownloadUi { None, Running, WaitingNetwork, Installing, Failed, NoStorage }
+
 /** A label under the text (screen, photo). Nothing creates chips yet; the place is kept for later tasks. */
 data class Chip(val id: String, val label: String, val selected: Boolean, val enabled: Boolean)
 
@@ -41,4 +44,8 @@ data class PanelState(
     val base: String = "",
     val sendWhenDone: Boolean = false,
     val holdFrom: Phase? = null,
+    /** Model download, read only in [Phase.NeedsModel]. */
+    val download: DownloadUi = DownloadUi.None,
+    /** Percent 0..100 of [download]. */
+    val downloadPercent: Int = 0,
 )

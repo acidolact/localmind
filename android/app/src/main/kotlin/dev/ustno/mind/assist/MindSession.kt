@@ -16,6 +16,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import dev.ustno.mind.panel.MindMicActivity
+import dev.ustno.mind.panel.ModelDownloadRunner
 import dev.ustno.mind.panel.PanelEvent
 import dev.ustno.mind.panel.PanelHolder
 import dev.ustno.mind.panel.PanelState
@@ -33,7 +34,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     private val ui = SessionUi()
     private val onState: (PanelState) -> Unit = { state -> panel?.render(state) }
 
-    /** What the panel asks of this window: keyboard, closing. The two permission and download calls come later. */
+    /** What the panel asks of this window: keyboard, closing. Microphone permission and the model download. */
     private inner class SessionUi : PanelUi {
         override fun showKeyboard() {
             val view = panel ?: return
@@ -64,8 +65,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
             hidePanel()
         }
 
-        // Filled in by T7e3.
-        override fun startDownload() {}
+        override fun startDownload() = ModelDownloadRunner.start(context)
     }
 
     override fun onPrepareShow(args: Bundle?, showFlags: Int) {
