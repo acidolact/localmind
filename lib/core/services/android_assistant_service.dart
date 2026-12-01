@@ -70,6 +70,16 @@ class AndroidAssistantService {
     return await _channel.invokeMethod<bool>('requestAssistantRole') ?? false;
   }
 
+  /// The diagnostic log of the role steps, as plain text.
+  Future<String> getLog() async {
+    if (!isSupportedPlatform) return '';
+    try {
+      return await _channel.invokeMethod<String>('getAssistantLog') ?? '';
+    } on PlatformException catch (error) {
+      return 'Лог недоступен: $error';
+    }
+  }
+
   Future<void> openSettings() async {
     if (!isSupportedPlatform) return;
     await _channel.invokeMethod<void>('openAssistantSettings');

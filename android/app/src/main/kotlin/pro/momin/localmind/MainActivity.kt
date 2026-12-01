@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import dev.ustno.mind.assist.MindReport
 import android.provider.Settings
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -164,6 +165,9 @@ class MainActivity : AudioServiceActivity() {
                         result.success(wasPending)
                     }
                     "getAssistantStatus" -> result.success(getAssistantStatus())
+                    "getAssistantLog" -> result.success(
+                        MindReport.text(listOf("Android API ${Build.VERSION.SDK_INT}"))
+                    )
                     "requestAssistantRole" -> requestAssistantRole(result)
                     "openAssistantSettings" -> {
                         if (openAssistantSettings()) {
@@ -186,6 +190,7 @@ class MainActivity : AudioServiceActivity() {
         if (requestCode == ASSISTANT_ROLE_REQUEST_CODE) {
             val result = pendingRoleRequest ?: return
             pendingRoleRequest = null
+            MindReport.add("role dialog closed resultCode=$resultCode")
             result.success(
                 resultCode == Activity.RESULT_OK || getAssistantStatus() == "active"
             )
@@ -226,14 +231,15 @@ class MainActivity : AudioServiceActivity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "manual"
 
         val roleManager = getSystemService(RoleManager::class.java)
-        if (!roleManager.isRoleAvailable(RoleManager.ROLE_ASSISTANT)) {
-            return "unsupported"
+        val available = roleManager.isRoleAvailable(RoleManager.ROLE_ASSISTANT)
+        val held = available && roleManager.isRoleHeld(RoleManager.ROLE_ASSISTANT)
+        val status = when {
+            !available -> "unsupported"
+            held -> "active"
+            else -> "available"
         }
-        return if (roleManager.isRoleHeld(RoleManager.ROLE_ASSISTANT)) {
-            "active"
-        } else {
-            "available"
-        }
+        MindReport.add("status available=$available held=$held -> $status")
+        return status
     }
 
     private fun requestAssistantRole(result: MethodChannel.Result) {
@@ -252,14 +258,17 @@ class MainActivity : AudioServiceActivity() {
 
         val roleManager = getSystemService(RoleManager::class.java)
         if (!roleManager.isRoleAvailable(RoleManager.ROLE_ASSISTANT)) {
+            MindReport.add("request: role not available, nothing shown")
             result.success(false)
             return
         }
         if (roleManager.isRoleHeld(RoleManager.ROLE_ASSISTANT)) {
+            MindReport.add("request: role already held")
             result.success(true)
             return
         }
         if (pendingRoleRequest != null) {
+            MindReport.add("request: another request is pending")
             result.error(
                 "assistant_role_request_active",
                 "An assistant role request is already active.",
@@ -269,10 +278,17 @@ class MainActivity : AudioServiceActivity() {
         }
 
         pendingRoleRequest = result
-        startActivityForResult(
-            roleManager.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT),
-            ASSISTANT_ROLE_REQUEST_CODE
-        )
+        MindReport.add("request: starting system role dialog")
+        try {
+            startActivityForResult(
+                roleManager.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT),
+                ASSISTANT_ROLE_REQUEST_CODE
+            )
+        } catch (error: ActivityNotFoundException) {
+            MindReport.add("request: no activity for role dialog ${error.javaClass.simpleName}")
+            pendingRoleRequest = null
+            result.success(false)
+        }
     }
 
     private fun openAssistantSettings(): Boolean {

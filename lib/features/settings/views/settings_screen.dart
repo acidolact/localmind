@@ -855,6 +855,39 @@ class _AndroidAssistantSettingState
     }
   }
 
+  Future<void> _showLog() async {
+    final log = await ref.read(androidAssistantServiceProvider).getLog();
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Лог помощника'),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 360,
+          child: SingleChildScrollView(
+            child: SelectableText(
+              log.isEmpty ? 'Записей пока нет.' : log,
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: log));
+            },
+            child: const Text('Копировать'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Закрыть'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -933,6 +966,11 @@ class _AndroidAssistantSettingState
               alignment: Alignment.centerLeft,
               child: Text(actionLabel),
             ),
+          ),
+          const SizedBox(height: 4),
+          TextButton(
+            onPressed: _showLog,
+            child: const Text('Показать лог помощника'),
           ),
         ],
       ),
