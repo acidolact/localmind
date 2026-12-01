@@ -1,0 +1,82 @@
+package dev.ustno.mind.panel
+
+/** Everything that can happen to the panel. Sent to [PanelController.handle]. */
+sealed interface PanelEvent {
+    /** The system asked to show the panel. [wasVisible]: it was on screen already. [fromCamera]: coming back from the camera. */
+    data class Show(val wasVisible: Boolean, val env: Env, val fromCamera: Boolean) : PanelEvent
+
+    /** The panel left the screen. [forCamera]: only to let the camera open, keep everything. */
+    data class Hide(val forCamera: Boolean) : PanelEvent
+
+    /** Lock state, microphone permission or model changed. */
+    data class EnvChanged(val env: Env) : PanelEvent
+
+    /** The "Send" button. */
+    object Send : PanelEvent
+
+    /** The "Text" button. */
+    object EditText : PanelEvent
+
+    /** The "Add more" button. */
+    object AppendMore : PanelEvent
+
+    /** Finger down on the main button. */
+    object MainDown : PanelEvent
+
+    /** Finger up on the main button, [heldMs] after [MainDown]. */
+    data class MainUp(val heldMs: Long) : PanelEvent
+
+    /** The cross, a touch outside the panel, Back. */
+    object Cancel : PanelEvent
+
+    /** "Open in chat". */
+    object OpenChat : PanelEvent
+
+    /** The user changed the text in the edit field. */
+    data class TextEdited(val text: String) : PanelEvent
+
+    /** Dictation: full text of the current recording so far. */
+    data class RecordingText(val text: String) : PanelEvent
+
+    /** Dictation: the final text after stop. */
+    data class RecordingFinished(val text: String) : PanelEvent
+
+    /** Dictation: a [dev.ustno.mind.asr.DictationError] code. */
+    data class RecordingError(val code: String) : PanelEvent
+
+    /** Backend: the answer to question [id], full text so far. */
+    data class AnswerPart(val id: Int, val text: String) : PanelEvent
+
+    /** Backend: the answer to question [id] is complete. */
+    data class AnswerDone(val id: Int, val text: String) : PanelEvent
+
+    /** Backend: question [id] failed. */
+    data class AnswerFailed(val id: Int, val code: String) : PanelEvent
+}
+
+/** What the outside world must do, in the given order. */
+sealed interface PanelEffect {
+    object StartRecording : PanelEffect
+
+    /** Stop recording and report the final text with [PanelEvent.RecordingFinished]. */
+    object StopRecording : PanelEffect
+
+    /** Stop recording and drop the sound and the text. */
+    object CancelRecording : PanelEffect
+    object Vibrate : PanelEffect
+    object Prewarm : PanelEffect
+    object ShowKeyboard : PanelEffect
+    object HideKeyboard : PanelEffect
+
+    /** Close the panel (`hide()`). */
+    object Hide : PanelEffect
+    data class Ask(val question: Question) : PanelEffect
+    object StopBackend : PanelEffect
+    object OpenInChat : PanelEffect
+
+    /** Open the screen that asks for the microphone permission. */
+    object RequestMic : PanelEffect
+
+    /** Start the model download. */
+    object StartDownload : PanelEffect
+}

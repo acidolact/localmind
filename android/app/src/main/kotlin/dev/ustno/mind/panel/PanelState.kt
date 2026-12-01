@@ -1,0 +1,44 @@
+package dev.ustno.mind.panel
+
+/** Where the panel is. [Idle] is the cleared state of a hidden panel. */
+enum class Phase { Idle, Locked, NeedsMic, NeedsModel, Recording, Finishing, Editing, Sending, Answer, Error }
+
+/** A label under the text (screen, photo). Nothing creates chips yet; the place is kept for later tasks. */
+data class Chip(val id: String, val label: String, val selected: Boolean, val enabled: Boolean)
+
+/** Something attached to the question (a photo). Nothing creates attachments yet. */
+data class Attachment(val id: String, val label: String)
+
+/** What the system says right now. [canRecord] is true only when the panel may listen. */
+data class Env(val locked: Boolean, val micGranted: Boolean, val modelReady: Boolean) {
+    fun canRecord(): Boolean = !locked && micGranted && modelReady
+}
+
+/** What goes to [PanelBackend.ask]. Only chips that are selected and enabled are listed. */
+data class Question(
+    val id: Int,
+    val text: String,
+    val chipIds: List<String>,
+    val attachmentIds: List<String>,
+)
+
+/**
+ * Everything the view draws. [base], [sendWhenDone] and [holdFrom] are the controller's own bookkeeping:
+ * the view must not read them.
+ */
+data class PanelState(
+    val phase: Phase = Phase.Idle,
+    /** The question text: what was heard (and typed) so far. */
+    val text: String = "",
+    /** The answer so far (full text, not a delta). */
+    val answer: String = "",
+    /** A [dev.ustno.mind.asr.DictationError] code or a backend code, only in [Phase.Error]. */
+    val errorCode: String = "",
+    val chips: List<Chip> = emptyList(),
+    val attachments: List<Attachment> = emptyList(),
+    /** Number of the last question sent. Answers with another number are stale and are ignored. */
+    val questionId: Int = 0,
+    val base: String = "",
+    val sendWhenDone: Boolean = false,
+    val holdFrom: Phase? = null,
+)
