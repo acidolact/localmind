@@ -4,6 +4,7 @@ import android.annotation.TargetApi
 import android.app.KeyguardManager
 import android.app.assist.AssistStructure
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Build
@@ -14,6 +15,7 @@ import android.service.voice.VoiceInteractionSession.AssistState
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
+import dev.ustno.mind.panel.MindMicActivity
 import dev.ustno.mind.panel.PanelEvent
 import dev.ustno.mind.panel.PanelHolder
 import dev.ustno.mind.panel.PanelState
@@ -56,8 +58,11 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
             }
         }
 
-        // Filled in by T7e2.
-        override fun requestMic() {}
+        override fun requestMic() {
+            // The panel window would cover the system question, so the panel closes; the screen brings it back.
+            startAssistantActivity(Intent(context, MindMicActivity::class.java))
+            hidePanel()
+        }
 
         // Filled in by T7e3.
         override fun startDownload() {}

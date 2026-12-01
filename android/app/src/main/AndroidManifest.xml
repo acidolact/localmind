@@ -146,6 +146,13 @@
                 android:name="android.speech"
                 android:resource="@xml/mind_recognition" />
         </service>
+        <!-- Mind: see-through screen that asks for the microphone for the assistant panel. -->
+        <activity
+            android:name="dev.ustno.mind.panel.MindMicActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/MindMicTheme" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

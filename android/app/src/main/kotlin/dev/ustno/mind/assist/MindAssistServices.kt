@@ -12,7 +12,33 @@ import android.speech.RecognitionService
 import android.speech.SpeechRecognizer
 
 /** Lets Android offer Mind as the digital assistant app. */
-class MindAssistantService : VoiceInteractionService()
+class MindAssistantService : VoiceInteractionService() {
+    override fun onReady() {
+        super.onReady()
+        ready = this
+    }
+
+    override fun onShutdown() {
+        if (ready === this) ready = null
+        super.onShutdown()
+    }
+
+    companion object {
+        @Volatile
+        private var ready: MindAssistantService? = null
+
+        /** Shows the panel again, for example after the microphone question. False when the service is not ready. */
+        fun showPanel(): Boolean {
+            val service = ready ?: return false
+            return try {
+                service.showSession(Bundle(), 0)
+                true
+            } catch (e: IllegalStateException) {
+                false
+            }
+        }
+    }
+}
 
 /** Creates the window shown on an assistant invocation. */
 class MindSessionService : VoiceInteractionSessionService() {
