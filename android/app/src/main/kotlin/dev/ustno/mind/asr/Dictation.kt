@@ -27,4 +27,7 @@ object DictationError {
     const val MODEL_LOAD_FAILED = "model_load_failed"
     const val MIC_UNAVAILABLE = "mic_unavailable"
     const val RECOGNITION_FAILED = "recognition_failed"
+
+    /** Not a failure: the 3 minute limit was reached, recording stopped, the text so far is kept. */
+    const val LIMIT_REACHED = "limit_reached"
 }
