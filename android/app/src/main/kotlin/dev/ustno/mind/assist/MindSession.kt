@@ -3,53 +3,152 @@ package dev.ustno.mind.assist
 import android.annotation.TargetApi
 import android.app.KeyguardManager
 import android.app.assist.AssistStructure
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import android.provider.Settings
 import android.service.voice.VoiceInteractionSession
 import android.service.voice.VoiceInteractionSession.AssistState
-import android.view.ContextThemeWrapper
-import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.widget.Button
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.TextView
-import pro.momin.localmind.R
+import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
+import dev.ustno.mind.panel.PanelEvent
+import dev.ustno.mind.panel.PanelHolder
+import dev.ustno.mind.panel.PanelState
+import dev.ustno.mind.panel.PanelUi
+import dev.ustno.mind.panel.PanelView
 
 /**
- * Draft assistant panel: a dimmed screen with a card at the bottom. Back is
- * handled by the base class, which hides the session.
+ * The assistant window: shows the [PanelView] and connects it to the process-wide [PanelHolder]. The state and
+ * the recording live in the holder, so this class keeps no question data. All callbacks arrive on the main
+ * thread. The text of a question is never logged.
  */
 class MindSession(context: Context) : VoiceInteractionSession(context) {
-    /** Whether the panel is on screen when a show request arrives. */
-    private var visible = false
+    private var panel: PanelView? = null
+    private var attached = false
+    private val ui = SessionUi()
+    private val onState: (PanelState) -> Unit = { state -> panel?.render(state) }
+
+    /** What the panel asks of this window: keyboard, closing. The two permission and download calls come later. */
+    private inner class SessionUi : PanelUi {
+        override fun showKeyboard() {
+            val view = panel ?: return
+            // The state listeners run after the effects, so wait until the edit field is on screen.
+            view.post {
+                val field = view.editField
+                field.requestFocus()
+                context.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, 0)
+            }
+        }
+
+        override fun hideKeyboard() {
+            val token = panel?.windowToken ?: return
+            context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(token, 0)
+        }
+
+        override fun hidePanel() {
+            try {
+                this@MindSession.hide()
+            } catch (e: IllegalStateException) {
+                // The session has no token: it is not shown, nothing to close.
+            }
+        }
+
+        // Filled in by T7e2.
+        override fun requestMic() {}
+
+        // Filled in by T7e3.
+        override fun startDownload() {}
+    }
 
     override fun onPrepareShow(args: Bundle?, showFlags: Int) {
         super.onPrepareShow(args, showFlags)
-        logShow("onPrepareShow", args, showFlags)
+        logShow("onPrepareShow", args, showFlags, shownBy != null)
     }
 
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
-        logShow("onShow #${MindReport.nextShow()}", args, showFlags)
-        visible = true
+        // The panel is "visible" for the whole process: a second press may reach a new session object.
+        val wasVisible = shownBy != null
+        logShow("onShow #${MindReport.nextShow()}", args, showFlags, wasVisible)
+        shownBy = this
+        attach()
+        // Returning from the camera is not possible yet: T11 will set this flag.
+        PanelHolder.show(context, wasVisible = wasVisible, fromCamera = false)
     }
 
     override fun onHide() {
-        visible = false
         MindReport.add("onHide")
+        detach()
+        if (shownBy === this) {
+            shownBy = null
+            PanelHolder.hide(context, forCamera = false)
+        }
         super.onHide()
+    }
+
+    override fun onDestroy() {
+        detach()
+        if (shownBy === this) {
+            shownBy = null
+            PanelHolder.hide(context, forCamera = false)
+        }
+        panel = null
+        super.onDestroy()
+    }
+
+    /** Back closes the panel and wipes the question, the same as the cross. */
+    override fun onBackPressed() {
+        PanelHolder.send(context, PanelEvent.Cancel)
+    }
+
+    /** The phone locked: stay on screen, stop listening, say "Unlock". The base class would hide the panel. */
+    override fun onLockscreenShown() {
+        if (shownBy !== this) return
+        PanelHolder.send(context, PanelEvent.EnvChanged(PanelHolder.readEnv(context).copy(locked = true)))
+    }
+
+    /** Rebuilds the layout and colours; the state and the recording are in the holder and stay. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        panel?.dispatchConfigurationChanged(newConfig)
+    }
+
+    override fun onCreateContentView(): View = buildPanel()
+
+    private fun buildPanel(): PanelView {
+        val existing = panel
+        if (existing != null) {
+            (existing.parent as? ViewGroup)?.removeView(existing)
+            return existing
+        }
+        val made = PanelView(context) { event -> PanelHolder.send(context, event) }
+        panel = made
+        return made
+    }
+
+    private fun attach() {
+        val view = buildPanel()
+        val runtime = PanelHolder.runtime(context)
+        runtime.ui = ui
+        runtime.levelListener = { level -> view.setLevel(level) }
+        runtime.removeStateListener(onState)
+        runtime.addStateListener(onState)
+        attached = true
+        view.render(runtime.state)
+    }
+
+    private fun detach() {
+        if (!attached) return
+        attached = false
+        val runtime = PanelHolder.runtime(context)
+        runtime.removeStateListener(onState)
+        if (runtime.ui === ui) {
+            runtime.ui = null
+            runtime.levelListener = null
+        }
     }
 
     @TargetApi(Build.VERSION_CODES.Q)
@@ -80,79 +179,12 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
         )
     }
 
-    override fun onCreateContentView(): View {
-        val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        val dark = night == Configuration.UI_MODE_NIGHT_YES
-        val themed = ContextThemeWrapper(
-            context,
-            if (dark) {
-                android.R.style.Theme_DeviceDefault
-            } else {
-                android.R.style.Theme_DeviceDefault_Light
-            }
-        )
-
-        val title = TextView(themed).apply {
-            setText(R.string.mind_panel_title)
-            textSize = 18f
-        }
-        val copy = Button(themed).apply {
-            setText(R.string.mind_panel_copy_report)
-            minHeight = dp(48)
-            setOnClickListener { copyReport() }
-        }
-        val close = Button(themed).apply {
-            setText(R.string.mind_panel_close)
-            minHeight = dp(48)
-            setOnClickListener { hide() }
-        }
-        val card = LinearLayout(themed).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(24), dp(24), dp(16))
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor(if (dark) "#212121" else "#FAFAFA"))
-                val radius = dp(24).toFloat()
-                // Only the top corners are rounded.
-                cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
-            }
-            // Taps on the card must not reach the dimmed area behind it.
-            isClickable = true
-            addView(title, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(copy, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(
-                close,
-                LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
-                    gravity = Gravity.END
-                    topMargin = dp(16)
-                }
-            )
-        }
-
-        return FrameLayout(themed).apply {
-            setBackgroundColor(Color.argb(128, 0, 0, 0))
-            setOnClickListener { hide() }
-            // The session window does not keep clear of the system bars itself.
-            // The background still covers the whole screen.
-            setOnApplyWindowInsetsListener { view, insets ->
-                @Suppress("DEPRECATION")
-                view.setPadding(
-                    insets.systemWindowInsetLeft,
-                    insets.systemWindowInsetTop,
-                    insets.systemWindowInsetRight,
-                    insets.systemWindowInsetBottom
-                )
-                insets
-            }
-            addView(card, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
-        }
-    }
-
-    private fun logShow(name: String, args: Bundle?, flags: Int) {
+    private fun logShow(name: String, args: Bundle?, flags: Int, wasVisible: Boolean) {
         val keyguard = context.getSystemService(KeyguardManager::class.java)
         val pressed = args?.getLong("invocation_time_ms") ?: 0L
         val sincePress = if (pressed > 0) SystemClock.elapsedRealtime() - pressed else null
         MindReport.add(
-            "$name flags=$flags msSincePress=$sincePress alreadyVisible=$visible " +
+            "$name flags=$flags msSincePress=$sincePress alreadyVisible=$wasVisible " +
                 "keyguardLocked=${keyguard.isKeyguardLocked} " +
                 "deviceLocked=${keyguard.isDeviceLocked} args=${describeArgs(args)}"
         )
@@ -180,16 +212,8 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
             }
         )
 
-    // No toast: Android 13 and later confirms a copy itself.
-    private fun copyReport() {
-        val header = listOf("assist_structure_enabled", "assist_screenshot_enabled").map { key ->
-            val value = runCatching { Settings.Secure.getString(context.contentResolver, key) }
-            "$key=" + value.getOrElse { "unreadable" }
-        }
-        context.getSystemService(ClipboardManager::class.java)
-            .setPrimaryClip(ClipData.newPlainText("Mind report", MindReport.text(header)))
+    private companion object {
+        /** The session that shows the panel now, for the whole process. Main thread only. */
+        var shownBy: MindSession? = null
     }
-
-    private fun dp(value: Int): Int =
-        (value * context.resources.displayMetrics.density).toInt()
 }
