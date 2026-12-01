@@ -79,6 +79,16 @@ jobs:
           flutter build apk --release --target-platform android-arm64
           df -h /
 
+      # Mind: one ONNX Runtime and one sherpa JNI library, or the speech engine would load the wrong copy.
+      - name: Check the native libraries
+        run: |
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          for lib in libonnxruntime.so libsherpa-onnx-jni.so; do
+            n=$(unzip -Z1 "$apk" | grep -c "/$lib\$" || true)
+            echo "$lib: $n"
+            test "$n" = 1 || { echo "::error::Expected exactly one $lib in the APK, found $n"; exit 1; }
+          done
+
       - name: Take the APK
         run: |
           mkdir -p unsigned
