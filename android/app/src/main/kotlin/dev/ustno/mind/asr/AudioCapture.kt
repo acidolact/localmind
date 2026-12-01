@@ -1,0 +1,106 @@
+package dev.ustno.mind.asr
+
+import android.annotation.SuppressLint
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import android.os.Process
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * Microphone capture, 16 kHz mono, source VOICE_RECOGNITION. Audio lives only in memory: frames of
+ * [AsrChecks.FRAME] samples go to [onFrame]; nothing is written to disk or to the log.
+ * All three callbacks run on the capture thread. The caller must hold the RECORD_AUDIO permission.
+ */
+class AudioCapture(
+    private val onFrame: (FloatArray) -> Unit,
+    private val onLevel: (Float) -> Unit,
+    private val onError: (String) -> Unit,
+) {
+    private val running = AtomicBoolean(false)
+    private val generation = AtomicInteger(0)
+    private var thread: Thread? = null
+
+    val isRunning: Boolean get() = running.get()
+
+    fun start() {
+        if (!running.compareAndSet(false, true)) return
+        val gen = generation.incrementAndGet()
+        thread = Thread({
+            runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO) }
+            recordLoop(gen)
+        }, "mind-mic").also { it.start() }
+    }
+
+    fun stop() {
+        running.set(false)
+        generation.incrementAndGet()
+        val t = thread
+        thread = null
+        if (t != null && t !== Thread.currentThread()) t.join(JOIN_MS)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun recordLoop(gen: Int) {
+        val recorder: AudioRecord = try {
+            val minBuf = AudioRecord.getMinBufferSize(
+                ModelCatalog.SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+            )
+            val bufferSize = maxOf(minBuf, AsrChecks.FRAME * 2 * 4)
+            AudioRecord(
+                MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                ModelCatalog.SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                bufferSize,
+            )
+        } catch (e: SecurityException) {
+            if (generation.get() == gen) running.set(false)
+            onError(ERROR_MIC_DENIED)
+            return
+        } catch (e: RuntimeException) {
+            if (generation.get() == gen) running.set(false)
+            onError(ERROR_MIC_INIT)
+            return
+        }
+        if (recorder.state != AudioRecord.STATE_INITIALIZED) {
+            if (generation.get() == gen) running.set(false)
+            recorder.release()
+            onError(ERROR_MIC_INIT)
+            return
+        }
+        val slicer = FrameSlicer { frame ->
+            onLevel(AsrChecks.levelOf(frame))
+            onFrame(frame)
+        }
+        val buf = ShortArray(AsrChecks.FRAME)
+        var failed = false
+        try {
+            recorder.startRecording()
+            while (running.get() && generation.get() == gen) {
+                val n = recorder.read(buf, 0, buf.size)
+                if (n < 0) {
+                    failed = true
+                    break
+                }
+                if (n > 0) slicer.push(buf, n)
+            }
+        } catch (e: IllegalStateException) {
+            failed = true
+        } finally {
+            runCatching { recorder.stop() }
+            recorder.release()
+        }
+        if (failed && generation.get() == gen && running.compareAndSet(true, false)) onError(ERROR_MIC_READ)
+    }
+
+    companion object {
+        const val ERROR_MIC_DENIED = "mic_denied"
+        const val ERROR_MIC_INIT = "mic_init"
+        const val ERROR_MIC_READ = "mic_read"
+        private const val JOIN_MS = 1_000L
+    }
+}
