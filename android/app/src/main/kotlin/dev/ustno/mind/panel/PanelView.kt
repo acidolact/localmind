@@ -1,0 +1,286 @@
+package dev.ustno.mind.panel
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.text.TextUtils
+import android.view.ContextThemeWrapper
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowInsets
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import pro.momin.localmind.R
+
+private class Palette(
+    val panel: Int,
+    val card: Int,
+    val text: Int,
+    val sub: Int,
+    val accent: Int,
+    val accentInk: Int,
+    val rec: Int,
+    val recInk: Int,
+)
+
+private val DARK = Palette(
+    Color.parseColor("#14161A"), Color.parseColor("#1E2127"), Color.parseColor("#EEF0F4"),
+    Color.parseColor("#9AA0AC"), Color.parseColor("#7C9CFF"), Color.parseColor("#0B1020"),
+    Color.parseColor("#FF5D6C"), Color.parseColor("#0B1020"),
+)
+private val LIGHT = Palette(
+    Color.parseColor("#FFFFFF"), Color.parseColor("#EEF0F5"), Color.parseColor("#17181C"),
+    Color.parseColor("#5D616B"), Color.parseColor("#2F55D4"), Color.parseColor("#FFFFFF"),
+    Color.parseColor("#D6293E"), Color.parseColor("#FFFFFF"),
+)
+
+private fun isDark(config: Configuration): Boolean =
+    (config.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+private fun themed(base: Context): Context = ContextThemeWrapper(
+    base,
+    if (isDark(base.resources.configuration)) {
+        android.R.style.Theme_DeviceDefault
+    } else {
+        android.R.style.Theme_DeviceDefault_Light
+    },
+)
+
+/** The card is capped at [maxHeightPx]; the middle part (weight 1) shrinks first. */
+private class Card(context: Context) : LinearLayout(context) {
+    var maxHeightPx = 0
+
+    override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+        if (maxHeightPx <= 0) return super.onMeasure(widthSpec, heightSpec)
+        val size = View.MeasureSpec.getSize(heightSpec)
+        val limit = if (View.MeasureSpec.getMode(heightSpec) == View.MeasureSpec.UNSPECIFIED) {
+            maxHeightPx
+        } else {
+            minOf(size, maxHeightPx)
+        }
+        super.onMeasure(widthSpec, View.MeasureSpec.makeMeasureSpec(limit, View.MeasureSpec.AT_MOST))
+    }
+}
+
+/**
+ * Draws a [PanelState]: a dimmed screen with the card at the bottom. Call [render] on every state change. Every
+ * user action goes out through [send] as a [PanelEvent]. The middle of the card is [body], empty here: T7c fills
+ * it. No text of a question is logged. Volume keys are not handled.
+ */
+class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLayout(themed(base)) {
+    private var dark = isDark(base.resources.configuration)
+    private var last = PanelState()
+    private var bottom = PanelLayout.bottomFor(Phase.Idle)
+    private var mainPressed = false
+    private val palette: Palette get() = if (dark) DARK else LIGHT
+
+    private val model = TextView(context).apply {
+        setText(R.string.mind_panel_model_stub)
+        textSize = 13f
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+    }
+    private val openChat = button(R.string.mind_panel_open_chat, "↗", 20f)
+    private val cancel = button(R.string.mind_panel_cancel, "✕", 20f)
+    private val camera = button(0, null, 12f)
+    private val main = button(0, null, 16f)
+    private val side = button(0, null, 14f)
+
+    /** The middle of the card. T7c adds the views of each phase here. */
+    val body = FrameLayout(context).apply { minimumHeight = dp(96) }
+    private val card = Card(context)
+
+    init {
+        openChat.setOnClickListener { send(PanelEvent.OpenChat) }
+        cancel.setOnClickListener { send(PanelEvent.Cancel) }
+        side.setOnClickListener {
+            when (bottom.side) {
+                SideButton.Text -> send(PanelEvent.EditText)
+                SideButton.AddMore -> send(PanelEvent.AppendMore)
+                SideButton.Hidden -> Unit
+            }
+        }
+        // A touch is MainDown and MainUp. A screen reader click has no touch: it is a tap, MainDown and MainUp(0).
+        main.setOnTouchListener { v, event -> onMainTouch(v, event) }
+        main.setOnClickListener {
+            send(PanelEvent.MainDown)
+            send(PanelEvent.MainUp(0L))
+        }
+        camera.setText(R.string.mind_panel_camera)
+        camera.contentDescription = context.getString(R.string.mind_panel_camera)
+        camera.visibility = View.GONE
+
+        val top = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(8), dp(8), dp(4))
+            addView(model, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(openChat, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+            addView(cancel, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        }
+        val foot = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(8), dp(14), dp(14))
+            addView(camera, LinearLayout.LayoutParams(dp(56), dp(56)))
+            addView(
+                main,
+                LinearLayout.LayoutParams(0, dp(56), 1f).apply {
+                    marginStart = dp(10)
+                    marginEnd = dp(10)
+                },
+            )
+            addView(side, LinearLayout.LayoutParams(WRAP_CONTENT, dp(56)))
+        }
+        card.orientation = LinearLayout.VERTICAL
+        card.isClickable = true // taps on the card must not reach the dimmed area
+        card.addView(top, LinearLayout.LayoutParams(PanelLayout.MATCH, WRAP_CONTENT))
+        card.addView(body, LinearLayout.LayoutParams(PanelLayout.MATCH, 0, 1f))
+        card.addView(foot, LinearLayout.LayoutParams(PanelLayout.MATCH, WRAP_CONTENT))
+        addView(card, FrameLayout.LayoutParams(PanelLayout.MATCH, WRAP_CONTENT, Gravity.BOTTOM))
+
+        setOnClickListener { send(PanelEvent.Cancel) } // a touch outside the card
+        setOnApplyWindowInsetsListener { _, insets ->
+            applyInsets(insets)
+            insets
+        }
+        applyTheme()
+        render(last)
+    }
+
+    fun render(state: PanelState) {
+        last = state
+        bottom = PanelLayout.bottomFor(state.phase)
+        val label = when (bottom.main) {
+            MainLabel.Send -> R.string.mind_panel_send
+            MainLabel.AskAgain -> R.string.mind_panel_ask_again
+            MainLabel.TryAgain -> R.string.mind_panel_try_again
+            MainLabel.Stop -> R.string.mind_panel_stop
+            MainLabel.Recognizing -> R.string.mind_panel_recognizing
+            MainLabel.AllowMic -> R.string.mind_panel_allow_mic
+            MainLabel.DownloadModel -> R.string.mind_panel_download_model
+            MainLabel.Unlock -> R.string.mind_panel_unlock
+        }
+        main.setText(label)
+        main.contentDescription = context.getString(label)
+        main.isEnabled = bottom.mainEnabled
+        main.alpha = if (bottom.mainEnabled) 1f else 0.4f
+        main.background = pill(if (bottom.recording) palette.rec else palette.accent)
+        main.setTextColor(if (bottom.recording) palette.recInk else palette.accentInk)
+        val sideLabel = when (bottom.side) {
+            SideButton.AddMore -> R.string.mind_panel_add_more
+            else -> R.string.mind_panel_text
+        }
+        side.setText(sideLabel)
+        side.contentDescription = context.getString(sideLabel)
+        side.visibility = if (bottom.side == SideButton.Hidden) View.INVISIBLE else View.VISIBLE
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        dark = isDark(newConfig)
+        applyTheme()
+        render(last)
+        requestLayout()
+    }
+
+    override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+        val width = PanelLayout.cardWidthPx(View.MeasureSpec.getSize(widthSpec), resources.displayMetrics.density)
+        val wide = width != PanelLayout.MATCH
+        val gravity = if (wide) Gravity.BOTTOM or Gravity.END else Gravity.BOTTOM
+        val margin = if (wide) dp(16) else 0
+        val params = card.layoutParams as FrameLayout.LayoutParams
+        if (params.width != width || params.gravity != gravity || params.marginEnd != margin) {
+            params.width = width
+            params.gravity = gravity
+            params.marginEnd = margin
+            card.layoutParams = params
+        }
+        card.maxHeightPx = PanelLayout.maxCardHeightPx(View.MeasureSpec.getSize(heightSpec))
+        super.onMeasure(widthSpec, heightSpec)
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun onMainTouch(v: View, event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                if (!v.isEnabled) return false
+                mainPressed = true
+                v.isPressed = true
+                v.parent.requestDisallowInterceptTouchEvent(true)
+                send(PanelEvent.MainDown)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (!mainPressed) return false
+                mainPressed = false
+                v.isPressed = false
+                send(PanelEvent.MainUp(PanelLayout.heldMs(event.downTime, event.eventTime)))
+            }
+            else -> Unit
+        }
+        return true
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applyInsets(insets: WindowInsets) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bars = insets.getInsets(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout(),
+            )
+            setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        } else {
+            setPadding(
+                insets.systemWindowInsetLeft,
+                insets.systemWindowInsetTop,
+                insets.systemWindowInsetRight,
+                insets.systemWindowInsetBottom,
+            )
+        }
+    }
+
+    private fun applyTheme() {
+        val colors = palette
+        setBackgroundColor(Color.argb(128, 0, 0, 0))
+        val radius = dp(28).toFloat()
+        card.background = GradientDrawable().apply {
+            setColor(colors.panel)
+            cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+        }
+        model.setTextColor(colors.sub)
+        openChat.setTextColor(colors.text)
+        cancel.setTextColor(colors.text)
+        for (item in listOf(camera, side)) {
+            item.setTextColor(colors.text)
+            item.background = pill(colors.card)
+        }
+    }
+
+    private fun button(description: Int, glyph: String?, size: Float): Button = Button(context).apply {
+        setAllCaps(false)
+        textSize = size
+        minWidth = dp(48)
+        minimumWidth = dp(48)
+        minHeight = dp(48)
+        minimumHeight = dp(48)
+        setPadding(dp(12), 0, dp(12), 0)
+        if (glyph != null) {
+            text = glyph
+            background = null
+        }
+        if (description != 0) contentDescription = context.getString(description)
+    }
+
+    private fun pill(color: Int): GradientDrawable = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(28).toFloat()
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+}

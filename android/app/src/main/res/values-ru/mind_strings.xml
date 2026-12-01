@@ -5,4 +5,18 @@
     <string name="mind_panel_copy_report">Скопировать отчет</string>
     <string name="mind_model_download_title">Модель распознавания</string>
     <string name="mind_model_download_description">Загрузка для диктовки без сети</string>
+    <string name="mind_panel_model_stub">Модель: пока не выбрана</string>
+    <string name="mind_panel_open_chat">Открыть в чате</string>
+    <string name="mind_panel_cancel">Отменить и закрыть</string>
+    <string name="mind_panel_camera">Камера</string>
+    <string name="mind_panel_text">Текст</string>
+    <string name="mind_panel_add_more">Дозаписать</string>
+    <string name="mind_panel_send">Отправить</string>
+    <string name="mind_panel_ask_again">Спросить еще</string>
+    <string name="mind_panel_try_again">Еще раз</string>
+    <string name="mind_panel_stop">Остановить</string>
+    <string name="mind_panel_recognizing">Распознаю…</string>
+    <string name="mind_panel_allow_mic">Разрешить микрофон</string>
+    <string name="mind_panel_download_model">Скачать модель</string>
+    <string name="mind_panel_unlock">Разблокируйте телефон</string>
 </resources>
