@@ -80,6 +80,9 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
     private var bottom = PanelLayout.bottomFor(Phase.Idle)
     private var mainPressed = false
     private val palette: Palette get() = if (dark) DARK else LIGHT
+    private var bodyColors = BodyColors(
+        palette.text, palette.sub, palette.accent, palette.accentInk, palette.rec, palette.card,
+    )
 
     private val model = TextView(context).apply {
         setText(R.string.mind_panel_model_stub)
@@ -93,8 +96,9 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
     private val main = button(0, null, 16f)
     private val side = button(0, null, 14f)
 
-    /** The middle of the card. T7c adds the views of each phase here. */
+    /** The middle of the card: [panelBody] sits inside. */
     val body = FrameLayout(context).apply { minimumHeight = dp(96) }
+    private val panelBody = PanelBody(context, send)
     private val card = Card(context)
 
     init {
@@ -139,6 +143,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             )
             addView(side, LinearLayout.LayoutParams(WRAP_CONTENT, dp(56)))
         }
+        body.addView(panelBody, FrameLayout.LayoutParams(PanelLayout.MATCH, WRAP_CONTENT))
         card.orientation = LinearLayout.VERTICAL
         card.isClickable = true // taps on the card must not reach the dimmed area
         card.addView(top, LinearLayout.LayoutParams(PanelLayout.MATCH, WRAP_CONTENT))
@@ -181,7 +186,14 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         side.setText(sideLabel)
         side.contentDescription = context.getString(sideLabel)
         side.visibility = if (bottom.side == SideButton.Hidden) View.INVISIBLE else View.VISIBLE
+        panelBody.render(state, bodyColors)
     }
+
+    /** Input level 0..1 of the current recording, for the wave. Main thread. T7e connects it to `levelListener`. */
+    fun setLevel(level: Float) = panelBody.setLevel(level)
+
+    /** The edit field of the body: T7e shows the keyboard for it. */
+    val editField: android.widget.EditText get() = panelBody.editField
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
@@ -254,6 +266,9 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
         }
         model.setTextColor(colors.sub)
+        bodyColors = BodyColors(
+            colors.text, colors.sub, colors.accent, colors.accentInk, colors.rec, colors.card,
+        )
         openChat.setTextColor(colors.text)
         cancel.setTextColor(colors.text)
         for (item in listOf(camera, side)) {
@@ -272,9 +287,22 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         setPadding(dp(12), 0, dp(12), 0)
         if (glyph != null) {
             text = glyph
-            background = null
+            background = pressFeedback()
         }
         if (description != 0) contentDescription = context.getString(description)
+    }
+
+    /** A round grey ripple: shows a press or focus on the icon buttons. Works on light and dark cards. */
+    private fun pressFeedback(): android.graphics.drawable.RippleDrawable {
+        val mask = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.WHITE)
+        }
+        return android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(Color.argb(70, 128, 128, 128)),
+            null,
+            mask,
+        )
     }
 
     private fun pill(color: Int): GradientDrawable = GradientDrawable().apply {
