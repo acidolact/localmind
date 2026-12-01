@@ -156,7 +156,8 @@ class AppSettings {
     this.resumeLastChat = true,
     this.imageCompressionEnabled = false,
     this.readImagesOnDevice = true,
-    this.webSearchEnabled = false,
+    // Mind: web search is on by default; without a key it stays inactive.
+    this.webSearchEnabled = true,
     // Mind: Exa is the default search provider.
     this.webSearchProvider = 'exa',
     this.webSearchSearxngUrl = '',
@@ -464,7 +465,8 @@ class AppSettings {
       resumeLastChat: map['resumeLastChat'] ?? true,
       imageCompressionEnabled: map['imageCompressionEnabled'] ?? false,
       readImagesOnDevice: map['readImagesOnDevice'] as bool? ?? true,
-      webSearchEnabled: map['webSearchEnabled'] as bool? ?? false,
+      // Mind: web search is on by default.
+      webSearchEnabled: map['webSearchEnabled'] as bool? ?? true,
       // Mind: Exa is the default search provider.
       webSearchProvider: map['webSearchProvider'] as String? ?? 'exa',
       webSearchSearxngUrl: map['webSearchSearxngUrl'] as String? ?? '',
