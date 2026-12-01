@@ -86,7 +86,7 @@ dependencies:
   package_info_plus: ^10.1.0
   in_app_review: ^2.0.12
   in_app_update: ^5.0.0
-  sherpa_onnx: ^1.13.2
+  sherpa_onnx: 1.13.8 # Mind: exact pin, equals sherpaOnnxVersion in android/app/build.gradle.kts
   archive: ^4.0.2
   loading_animation_widget: ^1.3.0
   gpt_markdown: ^1.1.7

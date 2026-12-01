@@ -10,3 +10,6 @@
 -dontwarn com.google.mlkit.vision.text.devanagari.**
 -dontwarn com.google.mlkit.vision.text.japanese.**
 -dontwarn com.google.mlkit.vision.text.korean.**
+
+# Mind: sherpa-onnx calls these classes from native code by name.
+-keep class com.k2fsa.sherpa.onnx.** { *; }
