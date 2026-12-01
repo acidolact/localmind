@@ -3,4 +3,6 @@
     <string name="mind_panel_title">Mind panel (draft)</string>
     <string name="mind_panel_close">Close</string>
     <string name="mind_panel_copy_report">Copy report</string>
+    <string name="mind_model_download_title">Speech model</string>
+    <string name="mind_model_download_description">Downloading for offline dictation</string>
 </resources>

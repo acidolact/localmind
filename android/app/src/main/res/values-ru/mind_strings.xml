@@ -3,4 +3,6 @@
     <string name="mind_panel_title">Панель Mind (черновик)</string>
     <string name="mind_panel_close">Закрыть</string>
     <string name="mind_panel_copy_report">Скопировать отчет</string>
+    <string name="mind_model_download_title">Модель распознавания</string>
+    <string name="mind_model_download_description">Загрузка для диктовки без сети</string>
 </resources>
