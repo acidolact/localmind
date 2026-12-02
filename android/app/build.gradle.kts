@@ -106,6 +106,10 @@ android {
       versionCode = flutter.versionCode
       versionName = flutter.versionName
       multiDexEnabled = true
+      // Mind: arm64 only. The app ships no 32-bit or x86 speech libraries, so other ABIs only add size.
+      ndk {
+          abiFilters += "arm64-v8a"
+      }
     }
 
     signingConfigs {
