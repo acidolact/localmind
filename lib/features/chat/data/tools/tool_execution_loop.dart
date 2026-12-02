@@ -20,6 +20,10 @@ class ToolLoopResult {
 
 typedef ToolApprovalCallback = Future<bool> Function(ParsedToolCall call);
 
+// Mind: true when the call runs without asking; gets the tool as listed.
+typedef ToolAutoApproveCallback =
+    bool Function(ParsedToolCall call, ToolDefinition? definition);
+
 class ToolExecutionLoop {
   final ToolTransportAdapter adapter;
   final ToolRegistry registry;
@@ -27,6 +31,8 @@ class ToolExecutionLoop {
   final Duration toolTimeout;
   final Duration approvalTimeout;
   final ToolApprovalCallback? onRequestApproval;
+  // Mind: see ToolAutoApproveCallback.
+  final ToolAutoApproveCallback? autoApprove;
 
   String _sessionId = '';
   final List<ToolEvent> _events = [];
@@ -38,6 +44,7 @@ class ToolExecutionLoop {
     this.toolTimeout = const Duration(seconds: 30),
     this.approvalTimeout = const Duration(seconds: 60),
     this.onRequestApproval,
+    this.autoApprove,
   });
 
   String get sessionId => _sessionId;
@@ -53,9 +60,11 @@ class ToolExecutionLoop {
 
     int iteration = 0;
     int toolCallCount = 0;
-    final toolDefinitions = {
-      for (final tool in await registry.listTools()) tool.name: tool,
-    };
+    // Mind: the first tool of a name wins, as in ToolRegistry.execute.
+    final toolDefinitions = <String, ToolDefinition>{};
+    for (final tool in await registry.listTools()) {
+      toolDefinitions.putIfAbsent(tool.name, () => tool);
+    }
 
     final callsToProcess = preParsedCalls ?? adapter.takeCompletedCalls();
 
@@ -77,7 +86,10 @@ class ToolExecutionLoop {
           toolDefinition?.providerType ?? ToolProviderType.builtIn;
       final providerRef = toolDefinition?.providerRef;
 
-      if (onRequestApproval != null) {
+      // Mind: a call the policy lets through skips the approval block; the
+      // running and completed events below still record it.
+      final autoApproved = autoApprove?.call(call, toolDefinition) ?? false;
+      if (onRequestApproval != null && !autoApproved) {
         _events.add(
           ToolEvent(
             eventId: '$baseId.requested',
