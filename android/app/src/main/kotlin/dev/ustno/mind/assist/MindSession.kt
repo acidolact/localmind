@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.service.voice.VoiceInteractionSession
 import android.service.voice.VoiceInteractionSession.AssistState
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
@@ -39,6 +40,9 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     private var unlockReceiver: BroadcastReceiver? = null
     private val ui = SessionUi()
     private val onState: (PanelState) -> Unit = { state -> panel?.render(state) }
+
+    /** The last key line written to the report, so a repeated key does not fill it. */
+    private var lastKeyLine = ""
 
     /** What the panel asks of this window: keyboard, closing. Microphone permission and the model download. */
     private inner class SessionUi : PanelUi {
@@ -87,6 +91,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
         val wasVisible = shownBy != null
         logShow("onShow #${MindReport.nextShow()}", args, showFlags, wasVisible)
         shownBy = this
+        lastKeyLine = ""
         attach()
         // Returning from the camera is not possible yet: T11 will set this flag.
         PanelHolder.show(context, wasVisible = wasVisible, fromCamera = false)
@@ -114,11 +119,13 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
 
     /** Back closes the panel and wipes the question, the same as the cross. */
     override fun onBackPressed() {
+        MindReport.add("onBackPressed")
         PanelHolder.send(context, PanelEvent.Cancel)
     }
 
     /** The phone locked: stay on screen, stop listening, say "Unlock". The base class would hide the panel. */
     override fun onLockscreenShown() {
+        MindReport.add("onLockscreenShown current=${shownBy === this}")
         if (shownBy !== this) return
         PanelHolder.send(context, PanelEvent.EnvChanged(PanelHolder.readEnv(context).copy(locked = true)))
     }
@@ -126,7 +133,25 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     /** Rebuilds the layout and colours; the state and the recording are in the holder and stay. */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        MindReport.add(
+            "onConfigurationChanged orientation=${newConfig.orientation} " +
+                "uiMode=${newConfig.uiMode} fontScale=${newConfig.fontScale}"
+        )
         panel?.dispatchConfigurationChanged(newConfig)
+    }
+
+    /** Reports a key without its code when it prints a character; the answer is the base class's. */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val line = if (event.isPrintingKey) {
+            "onKeyDown printing key"
+        } else {
+            "onKeyDown key=${KeyEvent.keyCodeToString(keyCode)}"
+        }
+        if (line != lastKeyLine) {
+            lastKeyLine = line
+            MindReport.add(line)
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     override fun onCreateContentView(): View = buildPanel()
