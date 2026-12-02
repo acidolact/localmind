@@ -32,6 +32,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # The runner's disk ran out during the Kotlin tests (the runner died with its logs).
+      # Same clean-up as the Android workflow.
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/local/.ghcup /opt/ghc \
+            /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force > /dev/null
+          df -h /
+
       - name: Install Flutter
         run: |
           git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
