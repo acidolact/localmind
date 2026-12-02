@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -40,6 +41,11 @@ class _CannedAdapter implements HttpClientAdapter {
 }
 
 Dio _dio(_CannedAdapter adapter) => Dio()..httpClientAdapter = adapter;
+
+// Mind: page reading looks the host name up first.
+Future<List<InternetAddress>> _publicDns(String host) async => [
+  InternetAddress('93.184.216.34'),
+];
 
 class _NoKeys extends WebSearchKeyStore {
   @override
@@ -111,6 +117,7 @@ void main() {
     test('rejects pages that are not text', () async {
       final fetcher = WebPageFetcher(
         dio: _dio(_CannedAdapter('PNG', contentType: 'image/png')),
+        hostLookup: _publicDns,
       );
       expect(
         fetcher.fetch('https://example.com/x.png'),
@@ -126,6 +133,7 @@ void main() {
             contentType: 'text/html; charset=utf-8',
           ),
         ),
+        hostLookup: _publicDns,
       );
       final page = await fetcher.fetch('https://example.com', maxChars: 100);
       expect(page.truncated, isTrue);

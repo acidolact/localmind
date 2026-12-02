@@ -92,10 +92,10 @@ void main() {
       final page = await _service(
         adapter,
         own,
-      ).fetch('https://example.com/a?b=1#token');
+      ).fetch('https://example.com/a#token');
       expect(page.title, 'Exa title');
       expect(page.text, 'Exa text');
-      expect(page.url, 'https://example.com/a?b=1');
+      expect(page.url, 'https://example.com/a');
       expect(page.truncated, isFalse);
       expect(own.urls, isEmpty);
       final request = adapter.requests.single;
@@ -104,7 +104,7 @@ void main() {
       expect(request.headers['x-api-key'], 'key-1');
       expect(request.followRedirects, isFalse);
       expect(request.data, {
-        'urls': ['https://example.com/a?b=1'],
+        'urls': ['https://example.com/a'],
         'text': {'maxCharacters': 6000},
       });
     });
@@ -166,6 +166,18 @@ void main() {
         expect(adapter.requests, isEmpty);
       });
     }
+
+    test('a page with parameters is read directly, not through Exa', () async {
+      final adapter = _Adapter({'/contents': _contents('Exa text')});
+      final own = _OwnFetcher();
+      final page = await _service(
+        adapter,
+        own,
+      ).fetch('https://example.com/a?token=1');
+      expect(page.text, 'Own text');
+      expect(own.urls, ['https://example.com/a?token=1']);
+      expect(adapter.requests, isEmpty);
+    });
 
     test('other providers never call Exa', () async {
       final adapter = _Adapter({'/contents': _contents('Exa text')});
@@ -236,6 +248,10 @@ void main() {
       (
         'an error',
         (host) async => throw const SocketException('no such host'),
+      ),
+      (
+        'a thrown Error',
+        (host) async => throw StateError('no resolver'),
       ),
     ]) {
       test('does not send a name that resolves to $name', () async {
