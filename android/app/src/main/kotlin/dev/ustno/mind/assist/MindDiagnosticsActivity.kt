@@ -31,6 +31,7 @@ import pro.momin.localmind.R
 class MindDiagnosticsActivity : Activity() {
     private lateinit var reportView: TextView
     private lateinit var checkButton: Button
+    private lateinit var micButton: Button
     private val handler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
     private var startedAt = 0L
@@ -69,11 +70,17 @@ class MindDiagnosticsActivity : Activity() {
             setAllCaps(false)
             setOnClickListener { startCheck() }
         }
+        micButton = Button(this).apply {
+            setText(R.string.mind_diag_mic)
+            setAllCaps(false)
+            setOnClickListener { startMicProbe() }
+        }
         val scroll = ScrollView(this).apply { addView(reportView) }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(share, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(checkButton, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(micButton, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             setOnApplyWindowInsetsListener { view, insets ->
                 applyInsets(view, insets)
@@ -123,6 +130,15 @@ class MindDiagnosticsActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_PROBE) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                runMicProbe()
+            } else {
+                MindReport.add("mic: permission denied")
+                refresh()
+            }
+            return
+        }
         if (requestCode != REQUEST_MIC) return
         if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             runCheck()
@@ -130,6 +146,26 @@ class MindDiagnosticsActivity : Activity() {
             MindReport.add("check: microphone permission denied")
             refresh()
         }
+    }
+
+    /** Button tap: asks for the microphone only now, then records 3 s per source into memory. */
+    private fun startMicProbe() {
+        if (recognizer != null) return
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            runMicProbe()
+        } else {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_PROBE)
+        }
+    }
+
+    private fun runMicProbe() {
+        micButton.isEnabled = false
+        val started = MindMicProbe.start("diagnostics screen on top") {
+            micButton.isEnabled = true
+            refresh()
+        }
+        if (!started) micButton.isEnabled = true
+        refresh()
     }
 
     private fun runCheck() {
@@ -193,5 +229,6 @@ class MindDiagnosticsActivity : Activity() {
     private companion object {
         const val CHECK_LIMIT_MS = 15_000L
         const val REQUEST_MIC = 41
+        const val REQUEST_PROBE = 42
     }
 }
