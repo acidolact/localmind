@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -124,5 +125,44 @@ void main() {
 
   test('the default Dio for page reading uses the pinned client', () {
     expect(mindPinnedDio().httpClientAdapter, isA<IOHttpClientAdapter>());
+  });
+
+  test('the default Dio for page reading has a 10 s connect timeout', () {
+    expect(
+      mindPinnedDio().options.connectTimeout,
+      const Duration(seconds: 10),
+    );
+  });
+
+  test('a TLS handshake that never ends fails after the timeout', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) => request.response.close());
+    final client = mindPinnedHttpClient(
+      lookup: _dns,
+      opener: (address, port) =>
+          Socket.connect(InternetAddress.loopbackIPv4, server.port),
+      secure: (socket, host) => Completer<Socket>().future,
+      tlsTimeout: const Duration(milliseconds: 200),
+    );
+    try {
+      await expectLater(
+        client
+            .getUrl(Uri.parse('https://good.test/a'))
+            .then((request) => request.close())
+            .timeout(const Duration(seconds: 5)),
+        throwsA(
+          isNot(
+            isA<TimeoutException>().having(
+              (e) => e.duration,
+              'duration',
+              const Duration(seconds: 5),
+            ),
+          ),
+        ),
+      );
+    } finally {
+      client.close(force: true);
+      await server.close(force: true);
+    }
   });
 }
