@@ -40,7 +40,8 @@ Future<bool> mindIsPublicWebUri(Uri uri, {MindHostLookup? lookup}) async {
   try {
     final addresses = await resolve(host).timeout(const Duration(seconds: 5));
     return addresses.isNotEmpty && addresses.every(mindIsPublicAddress);
-  } on Exception {
+  } catch (_) {
+    // Mind: an Error from the resolver must not skip the fallback either.
     return false;
   }
 }
@@ -48,23 +49,30 @@ Future<bool> mindIsPublicWebUri(Uri uri, {MindHostLookup? lookup}) async {
 /// False for loopback, private, link-local, multicast and reserved addresses.
 bool mindIsPublicAddress(InternetAddress address) {
   final bytes = address.rawAddress;
-  if (bytes.length == 4) return _isPublicIPv4(bytes[0], bytes[1]);
+  if (bytes.length == 4) return _isPublicIPv4(bytes[0], bytes[1], bytes[2]);
   if (bytes.length != 16) return false;
   // IPv4 inside IPv6: mapped (::ffff:0:0/96) and NAT64 (64:ff9b::/96).
   final prefix = bytes.sublist(0, 12).join('.');
   if (prefix == '0.0.0.0.0.0.0.0.0.0.255.255' ||
       prefix == '0.100.255.155.0.0.0.0.0.0.0.0') {
-    return _isPublicIPv4(bytes[12], bytes[13]);
+    return _isPublicIPv4(bytes[12], bytes[13], bytes[14]);
   }
   // 6to4 (2002::/16) carries IPv4 in the next four bytes.
   if (bytes[0] == 0x20 && bytes[1] == 0x02) {
-    return _isPublicIPv4(bytes[2], bytes[3]);
+    return _isPublicIPv4(bytes[2], bytes[3], bytes[4]);
+  }
+  // Mind: 2001:db8::/32 is reserved for documentation.
+  if (bytes[0] == 0x20 &&
+      bytes[1] == 0x01 &&
+      bytes[2] == 0x0d &&
+      bytes[3] == 0xb8) {
+    return false;
   }
   // Otherwise only global unicast (2000::/3).
   return (bytes[0] & 0xe0) == 0x20;
 }
 
-bool _isPublicIPv4(int a, int b) =>
+bool _isPublicIPv4(int a, int b, int c) =>
     !(a == 0 ||
         a == 10 ||
         a == 127 ||
@@ -72,4 +80,10 @@ bool _isPublicIPv4(int a, int b) =>
         (a == 100 && b >= 64 && b <= 127) ||
         (a == 169 && b == 254) ||
         (a == 172 && b >= 16 && b <= 31) ||
-        (a == 192 && b == 168));
+        (a == 192 && b == 168) ||
+        // Mind: protocol assignments, benchmarking and documentation ranges.
+        (a == 192 && b == 0 && c == 0) ||
+        (a == 192 && b == 0 && c == 2) ||
+        (a == 198 && (b == 18 || b == 19)) ||
+        (a == 198 && b == 51 && c == 100) ||
+        (a == 203 && b == 0 && c == 113));

@@ -4,6 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 
+// Mind: only public addresses may be read.
+import 'mind_public_address.dart';
 import 'web_search_client.dart';
 
 class WebPage {
@@ -26,11 +28,19 @@ class WebPageFetcher {
     Dio? dio,
     this.maxBytes = 2 * 1024 * 1024,
     this.timeout = const Duration(seconds: 15),
-  }) : _dio = dio ?? Dio();
+    // Mind: host name lookup, replaced in tests.
+    MindHostLookup? hostLookup,
+  }) : _dio = dio ?? Dio(),
+       _hostLookup = hostLookup;
 
   final Dio _dio;
   final int maxBytes;
   final Duration timeout;
+  // Mind: null means the system resolver.
+  final MindHostLookup? _hostLookup;
+
+  /// Mind: redirects are followed by hand, and every address is checked.
+  static const maxRedirects = 5;
 
   /// Only public http(s) pages; never local files or other schemes.
   static Uri? parseUrl(String raw) {
@@ -45,27 +55,31 @@ class WebPageFetcher {
     if (uri == null) {
       throw const WebSearchException('Only http and https links can be read.');
     }
-    final Response<List<int>> response;
-    try {
-      response = await _dio.getUri<List<int>>(
-        uri,
-        options: Options(
-          responseType: ResponseType.bytes,
-          sendTimeout: timeout,
-          receiveTimeout: timeout,
-          headers: {
-            'Accept': 'text/html,text/plain;q=0.9,*/*;q=0.1',
-            'User-Agent': 'Mozilla/5.0 (Mobile; LocalMind) AppleWebKit/537.36',
-          },
-        ),
-      );
-    } on DioException catch (e) {
-      final status = e.response?.statusCode;
-      throw WebSearchException(
-        status != null
-            ? 'The page answered HTTP $status.'
-            : 'Could not load the page: ${e.message}',
-      );
+    // Mind: each address, also after a redirect, is checked in `_get`.
+    Response<List<int>>? answer;
+    var current = uri;
+    for (var hop = 0; hop <= maxRedirects; hop++) {
+      final reply = await _get(current);
+      final replyStatus = reply.statusCode ?? 0;
+      if (replyStatus < 300) {
+        answer = reply;
+        break;
+      }
+      final location = reply.headers.value('location');
+      if (location == null || location.trim().isEmpty) {
+        throw WebSearchException('The page answered HTTP $replyStatus.');
+      }
+      final next = _redirectTarget(current, location);
+      if (next == null) {
+        throw const WebSearchException(
+          'Only http and https links can be read.',
+        );
+      }
+      current = next;
+    }
+    final response = answer;
+    if (response == null) {
+      throw const WebSearchException('The page redirected too many times.');
     }
 
     final bytes = response.data ?? const <int>[];
@@ -86,6 +100,48 @@ class WebPageFetcher {
     }
     final extracted = extractReadableText(body);
     return _cut(finalUrl, extracted.title, extracted.text, maxChars);
+  }
+
+  /// Mind: one request without redirects, sent only to a public address.
+  Future<Response<List<int>>> _get(Uri uri) async {
+    if (!await mindIsPublicWebUri(uri, lookup: _hostLookup)) {
+      throw const WebSearchException(
+        'Only pages on the public internet can be read.',
+      );
+    }
+    try {
+      return await _dio.getUri<List<int>>(
+        uri,
+        options: Options(
+          responseType: ResponseType.bytes,
+          followRedirects: false,
+          validateStatus: (status) =>
+              status != null && status >= 200 && status < 400,
+          sendTimeout: timeout,
+          receiveTimeout: timeout,
+          headers: {
+            'Accept': 'text/html,text/plain;q=0.9,*/*;q=0.1',
+            'User-Agent': 'Mozilla/5.0 (Mobile; LocalMind) AppleWebKit/537.36',
+          },
+        ),
+      );
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      throw WebSearchException(
+        status != null
+            ? 'The page answered HTTP $status.'
+            : 'Could not load the page: ${e.message}',
+      );
+    }
+  }
+
+  /// Mind: where a redirect leads, or null if that is not an http(s) address.
+  static Uri? _redirectTarget(Uri from, String location) {
+    try {
+      return parseUrl(from.resolve(location.trim()).toString());
+    } on FormatException {
+      return null;
+    }
   }
 
   static String? _decodeUtf8(List<int> bytes) {

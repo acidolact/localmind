@@ -59,7 +59,8 @@ class WebSearchService {
   // Mind: null means the system resolver.
   final MindHostLookup? _hostLookup;
 
-  WebPageFetcher get fetcher => _fetcher ??= WebPageFetcher(dio: _dio);
+  WebPageFetcher get fetcher =>
+      _fetcher ??= WebPageFetcher(dio: _dio, hostLookup: _hostLookup);
 
   /// Whether a search could be sent: a URL for SearXNG, a key otherwise.
   Future<bool> isConfigured() async {
@@ -120,7 +121,11 @@ class WebSearchService {
   // before anything is sent, so local addresses never reach Exa.
   Future<WebPage?> _fetchWithExa(String url, int maxChars) async {
     final uri = WebPageFetcher.parseUrl(url);
-    if (uri == null || !await mindIsPublicWebUri(uri, lookup: _hostLookup)) {
+    // Mind: parameters after `?` may carry tokens, so such a page is read
+    // directly.
+    if (uri == null ||
+        uri.hasQuery ||
+        !await mindIsPublicWebUri(uri, lookup: _hostLookup)) {
       return null;
     }
     try {
