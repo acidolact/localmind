@@ -83,13 +83,14 @@ jobs:
       - name: Check the native libraries
         run: |
           apk=build/app/outputs/flutter-apk/app-release.apk
-          # One copy per ABI: the number of ABIs is the number of libflutter.so files.
-          abis=$(unzip -Z1 "$apk" | grep -c '^lib/[^/]*/libflutter\.so$' || true)
-          test "$abis" -ge 1 || { echo "::error::No ABI found in the APK"; exit 1; }
+          # The app loads the copy in lib/arm64-v8a/ (the build is arm64 only). Print every copy,
+          # so the log shows where the others are, and require exactly one loaded copy.
           for lib in libonnxruntime.so libsherpa-onnx-jni.so; do
-            n=$(unzip -Z1 "$apk" | grep -c "^lib/[^/]*/$lib\$" || true)
-            echo "$lib: $n (ABIs: $abis)"
-            test "$n" = "$abis" || { echo "::error::Expected one $lib per ABI ($abis), found $n"; exit 1; }
+            echo "== $lib"
+            unzip -Z1 "$apk" | grep "/$lib\$" || true
+            n=$(unzip -Z1 "$apk" | grep -c "^lib/arm64-v8a/$lib\$" || true)
+            echo "$lib in lib/arm64-v8a: $n"
+            test "$n" = 1 || { echo "::error::Expected exactly one $lib in lib/arm64-v8a, found $n"; exit 1; }
           done
 
       - name: Take the APK
