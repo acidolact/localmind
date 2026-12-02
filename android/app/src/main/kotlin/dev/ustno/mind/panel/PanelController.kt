@@ -35,6 +35,7 @@ class PanelController(
         is PanelEvent.AnswerDone -> answerDone(event.id, event.text)
         is PanelEvent.AnswerFailed -> answerFailed(event.id, event.code)
         is PanelEvent.DownloadChanged -> downloadChanged(event.download, event.percent)
+        is PanelEvent.CopyAnswer -> copyAnswer()
     }
 
     private fun fresh(phase: Phase): PanelState = PanelState(
@@ -261,6 +262,12 @@ class PanelController(
     private fun answerDone(id: Int, text: String): List<PanelEffect> {
         if (current(id)) state = state.copy(phase = Phase.Answer, answer = text)
         return emptyList()
+    }
+
+    private fun copyAnswer(): List<PanelEffect> {
+        if (state.phase != Phase.Answer || state.answer.isBlank()) return emptyList()
+        state = state.copy(copied = true)
+        return listOf(PanelEffect.CopyAnswer(state.answer))
     }
 
     private fun downloadChanged(download: DownloadUi, percent: Int): List<PanelEffect> {

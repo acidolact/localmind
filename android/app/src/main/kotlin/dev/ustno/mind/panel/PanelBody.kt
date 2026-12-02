@@ -97,6 +97,16 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         setText(R.string.mind_panel_cancel_download)
         setOnClickListener { ModelDownloadRunner.cancel(context) }
     }
+    private val copyButton = Button(context).apply {
+        setAllCaps(false)
+        textSize = 14f
+        minHeight = dp(48)
+        minimumHeight = dp(48)
+        setPadding(dp(16), 0, dp(16), 0)
+        setText(R.string.mind_panel_copy)
+        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        setOnClickListener { send(PanelEvent.CopyAnswer) }
+    }
     private val bars = List(PanelBodyLogic.BARS) { View(context) }
     private val timer = TextView(context).apply { textSize = 13f }
     private val wave = LinearLayout(context).apply {
@@ -137,6 +147,10 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         content.addView(wave, wide(0, dp(34)).apply { topMargin = dp(6); bottomMargin = dp(6) })
         content.addView(question, wide(dp(10)))
         content.addView(answer, wide(dp(10)))
+        content.addView(
+            copyButton,
+            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { bottomMargin = dp(10) },
+        )
         content.addView(message, wide(dp(10)))
         content.addView(progressBar, wide(dp(4), dp(8)))
         content.addView(
@@ -192,6 +206,12 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         val showAnswer = plan.answer && state.answer.isNotBlank()
         show(answer, showAnswer)
         if (showAnswer && answer.text.toString() != state.answer) answer.text = state.answer
+
+        val showCopy = plan.copyAnswer && showAnswer
+        show(copyButton, showCopy)
+        if (showCopy) {
+            copyButton.setText(if (state.copied) R.string.mind_panel_copied else R.string.mind_panel_copy)
+        }
 
         val res = messageRes(plan.message)
         show(message, res != 0)
@@ -272,6 +292,11 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         answer.setTextColor(p.text)
         progressBar.progressTintList = ColorStateList.valueOf(p.accent)
         progressBar.progressBackgroundTintList = ColorStateList.valueOf(p.card)
+        copyButton.setTextColor(p.text)
+        copyButton.background = GradientDrawable().apply {
+            setColor(p.card)
+            cornerRadius = dp(24).toFloat()
+        }
         cancelDownload.setTextColor(p.text)
         cancelDownload.background = GradientDrawable().apply {
             setColor(p.card)

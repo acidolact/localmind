@@ -48,4 +48,6 @@ data class PanelState(
     val download: DownloadUi = DownloadUi.None,
     /** Percent 0..100 of [download]. */
     val downloadPercent: Int = 0,
+    /** The answer was copied: the "Copy" button says "Copied". */
+    val copied: Boolean = false,
 )

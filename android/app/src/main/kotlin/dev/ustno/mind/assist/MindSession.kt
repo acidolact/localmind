@@ -19,6 +19,7 @@ import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import dev.ustno.mind.panel.MindMicActivity
 import dev.ustno.mind.panel.ModelDownloadRunner
+import dev.ustno.mind.panel.PanelClipboard
 import dev.ustno.mind.panel.PanelEvent
 import dev.ustno.mind.panel.PanelHolder
 import dev.ustno.mind.panel.PanelState
@@ -71,6 +72,8 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
         }
 
         override fun startDownload() = ModelDownloadRunner.start(context)
+
+        override fun copyText(text: String) = PanelClipboard.copy(context, text)
     }
 
     override fun onPrepareShow(args: Bundle?, showFlags: Int) {

@@ -31,4 +31,6 @@
     <string name="mind_panel_download_failed">Не удалось скачать. Нажмите «Скачать модель», чтобы повторить, или наберите вопрос текстом.</string>
     <string name="mind_panel_download_no_storage">Нет места для модели. Освободите память или наберите вопрос текстом.</string>
     <string name="mind_panel_cancel_download">Отменить скачивание</string>
+    <string name="mind_panel_copy">Копировать</string>
+    <string name="mind_panel_copied">Скопировано</string>
 </resources>
