@@ -4,7 +4,8 @@ import dev.ustno.mind.asr.DictationError
 
 /** The one message line of the body. The view maps each value to a string resource. */
 enum class BodyMessage {
-    None, Recognizing, Waiting, Locked, NeedsMic, NeedsModel, ErrorLoad, ErrorRecognition, ErrorGeneric
+    None, Recognizing, Waiting, Locked, NeedsMic, NeedsModel, ErrorLoad, ErrorRecognition, ErrorGeneric,
+    DownloadRunning, DownloadWaiting, DownloadInstalling, DownloadFailed, DownloadNoStorage
 }
 
 /** What the body shows in one phase. */
@@ -22,6 +23,10 @@ data class BodyPlan(
     /** The row of labels. */
     val chips: Boolean,
     val message: BodyMessage,
+    /** The download bar (model download, [Phase.NeedsModel]). */
+    val progress: Boolean = false,
+    /** The "Cancel download" button. */
+    val cancel: Boolean = false,
 )
 
 /** Decisions of the body with no Android classes, so unit tests can run them. */
@@ -29,11 +34,19 @@ object PanelBodyLogic {
     const val BARS = 22
     const val MIN_SCALE = 0.12f
 
-    fun planFor(phase: Phase, errorCode: String, hasAnswer: Boolean): BodyPlan = when (phase) {
+    fun planFor(
+        phase: Phase,
+        errorCode: String,
+        hasAnswer: Boolean,
+        download: DownloadUi = DownloadUi.None,
+    ): BodyPlan = when (phase) {
         Phase.Idle -> BodyPlan(false, false, false, false, false, false, BodyMessage.None)
         Phase.Locked -> BodyPlan(false, false, false, false, false, false, BodyMessage.Locked)
         Phase.NeedsMic -> BodyPlan(false, false, false, false, false, false, BodyMessage.NeedsMic)
-        Phase.NeedsModel -> BodyPlan(false, false, false, false, false, false, BodyMessage.NeedsModel)
+        Phase.NeedsModel -> BodyPlan(
+            false, false, false, false, false, false, downloadMessage(download),
+            progress = isDownloading(download), cancel = isDownloading(download),
+        )
         Phase.Recording -> BodyPlan(true, false, true, false, false, true, BodyMessage.None)
         Phase.Finishing -> BodyPlan(true, false, false, false, false, true, BodyMessage.Recognizing)
         Phase.Editing -> BodyPlan(false, true, false, false, false, true, BodyMessage.None)
@@ -44,6 +57,36 @@ object PanelBodyLogic {
         Phase.Answer -> BodyPlan(false, false, false, true, true, false, BodyMessage.None)
         Phase.Error -> BodyPlan(false, false, false, true, false, false, errorMessage(errorCode))
     }
+
+    /** Running or waiting for the network: the download can be cancelled. */
+    fun isDownloading(download: DownloadUi): Boolean =
+        download == DownloadUi.Running || download == DownloadUi.WaitingNetwork
+
+    /** The main button is off while the model downloads or installs (a second tap would do nothing). */
+    fun downloadBusy(phase: Phase, download: DownloadUi): Boolean =
+        phase == Phase.NeedsModel && (isDownloading(download) || download == DownloadUi.Installing)
+
+    fun downloadMessage(download: DownloadUi): BodyMessage = when (download) {
+        DownloadUi.None -> BodyMessage.NeedsModel
+        DownloadUi.Running -> BodyMessage.DownloadRunning
+        DownloadUi.WaitingNetwork -> BodyMessage.DownloadWaiting
+        DownloadUi.Installing -> BodyMessage.DownloadInstalling
+        DownloadUi.Failed -> BodyMessage.DownloadFailed
+        DownloadUi.NoStorage -> BodyMessage.DownloadNoStorage
+    }
+
+    /** True when the string of this message has a `%1$d` for the percent. */
+    fun hasPercent(kind: BodyMessage): Boolean =
+        kind == BodyMessage.DownloadRunning || kind == BodyMessage.DownloadWaiting
+
+    /** Percent for the text: steps of 5, so a screen reader does not read every second. */
+    fun shownPercent(percent: Int): Int = percent.coerceIn(0, 100) / 5 * 5
+
+    fun isError(kind: BodyMessage): Boolean = kind == BodyMessage.ErrorLoad ||
+        kind == BodyMessage.ErrorRecognition ||
+        kind == BodyMessage.ErrorGeneric ||
+        kind == BodyMessage.DownloadFailed ||
+        kind == BodyMessage.DownloadNoStorage
 
     fun errorMessage(code: String): BodyMessage = when (code) {
         DictationError.MODEL_LOAD_FAILED -> BodyMessage.ErrorLoad

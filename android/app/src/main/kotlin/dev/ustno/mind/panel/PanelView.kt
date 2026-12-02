@@ -175,8 +175,10 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         }
         main.setText(label)
         main.contentDescription = context.getString(label)
-        main.isEnabled = bottom.mainEnabled
-        main.alpha = if (bottom.mainEnabled) 1f else 0.4f
+        // Off while the model downloads or installs: a second tap would do nothing.
+        val mainOn = bottom.mainEnabled && !PanelBodyLogic.downloadBusy(state.phase, state.download)
+        main.isEnabled = mainOn
+        main.alpha = if (mainOn) 1f else 0.4f
         main.background = pill(if (bottom.recording) palette.rec else palette.accent)
         main.setTextColor(if (bottom.recording) palette.recInk else palette.accentInk)
         val sideLabel = when (bottom.side) {
