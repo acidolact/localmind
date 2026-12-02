@@ -39,4 +39,5 @@
     <string name="mind_diag_share_chooser">Share the report</string>
     <string name="mind_diag_check">Check system speech recognition</string>
     <string name="mind_diag_mic">Check microphone (about 6 s)</string>
+    <string name="mind_diag_engine">Check app engine (up to 30 s)</string>
 </resources>

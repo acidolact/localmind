@@ -39,4 +39,5 @@
     <string name="mind_diag_share_chooser">Поделиться отчетом</string>
     <string name="mind_diag_check">Проверить системное распознавание</string>
     <string name="mind_diag_mic">Проверить микрофон (около 6 с)</string>
+    <string name="mind_diag_engine">Проверить движок приложения (до 30 с)</string>
 </resources>
