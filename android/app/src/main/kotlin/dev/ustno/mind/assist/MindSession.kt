@@ -1,16 +1,20 @@
 package dev.ustno.mind.assist
 
 import android.annotation.TargetApi
+import android.Manifest
 import android.app.KeyguardManager
 import android.app.assist.AssistStructure
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.service.voice.VoiceInteractionSession
 import android.service.voice.VoiceInteractionSession.AssistState
@@ -41,6 +45,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     /** Listens for the unlock while the panel is shown; null when not registered. */
     private var unlockReceiver: BroadcastReceiver? = null
     private val ui = SessionUi()
+    private val handler = Handler(Looper.getMainLooper())
     private val onState: (PanelState) -> Unit = { state -> panel?.render(state) }
 
     /** The last key line written to the report, so a repeated key does not fill it. */
@@ -172,6 +177,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
         }
         val made = PanelView(context) { event -> PanelHolder.send(context, event) }
         made.onDiagnostics = { openDiagnostics() }
+        made.onDiagnosticsLong = { probeFromPanel() }
         made.onKeyboard = { facts ->
             val line = panelKeyboardLine(facts)
             if (line != lastKeyboardLine) {
@@ -265,6 +271,30 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
         )
     }
 
+    /**
+     * Long press on the gear: probes the microphone with the panel visible, then hides the panel and probes
+     * again. Only by touch; the permission is never asked here, a missing one goes to the report.
+     */
+    private fun probeFromPanel() {
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            MindReport.add(mindProbeDeniedLine())
+            return
+        }
+        runProbeCase(mindProbeNext(null))
+    }
+
+    private fun runProbeCase(probeCase: MindProbeCase?) {
+        if (probeCase == null) return
+        val started = MindMicProbe.start(probeCase.label) {
+            val next = mindProbeNext(probeCase)
+            if (next != null) {
+                ui.hidePanel()
+                handler.postDelayed({ runProbeCase(next) }, PROBE_HIDE_DELAY_MS)
+            }
+        }
+        if (!started) MindReport.add("mic: probe already running")
+    }
+
     /** Opens the report screen over the panel's place; the panel closes the same way as for the microphone. */
     private fun openDiagnostics() {
         MindReport.add("diagnostics opened from the panel")
@@ -308,5 +338,8 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     private companion object {
         /** The session that shows the panel now, for the whole process. Main thread only. */
         var shownBy: MindSession? = null
+
+        /** Pause between hiding the panel and the second probe. */
+        const val PROBE_HIDE_DELAY_MS = 500L
     }
 }
