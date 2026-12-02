@@ -12,6 +12,8 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import dev.ustno.mind.assist.MindReport
+// Mind: device facts at the top of the report.
+import dev.ustno.mind.assist.mindDeviceHeader
 import android.provider.Settings
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -166,7 +168,7 @@ class MainActivity : AudioServiceActivity() {
                     }
                     "getAssistantStatus" -> result.success(getAssistantStatus())
                     "getAssistantLog" -> result.success(
-                        MindReport.text(listOf("Android API ${Build.VERSION.SDK_INT}"))
+                        MindReport.text(mindDeviceHeader(this@MainActivity)) // Mind: was only the API level
                     )
                     "requestAssistantRole" -> requestAssistantRole(result)
                     "openAssistantSettings" -> {
