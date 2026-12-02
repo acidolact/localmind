@@ -33,4 +33,8 @@
     <string name="mind_panel_cancel_download">Отменить скачивание</string>
     <string name="mind_panel_copy">Копировать</string>
     <string name="mind_panel_copied">Скопировано</string>
+    <string name="mind_panel_diagnostics">Диагностика</string>
+    <string name="mind_diag_title">Диагностика Mind</string>
+    <string name="mind_diag_share">Поделиться отчетом</string>
+    <string name="mind_diag_share_chooser">Поделиться отчетом</string>
 </resources>

@@ -163,6 +163,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
             return existing
         }
         val made = PanelView(context) { event -> PanelHolder.send(context, event) }
+        made.onDiagnostics = { openDiagnostics() }
         panel = made
         return made
     }
@@ -247,6 +248,13 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
             "onHandleScreenshot arrived=${screenshot != null} " +
                 "size=${screenshot?.width}x${screenshot?.height}"
         )
+    }
+
+    /** Opens the report screen over the panel's place; the panel closes the same way as for the microphone. */
+    private fun openDiagnostics() {
+        MindReport.add("diagnostics opened from the panel")
+        startAssistantActivity(Intent(context, MindDiagnosticsActivity::class.java))
+        ui.hidePanel()
     }
 
     private fun logShow(name: String, args: Bundle?, flags: Int, wasVisible: Boolean) {

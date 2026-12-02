@@ -91,6 +91,10 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         ellipsize = TextUtils.TruncateAt.END
     }
     private val openChat = button(R.string.mind_panel_open_chat, "↗", 20f)
+    private val diagnostics = button(R.string.mind_panel_diagnostics, "⚙", 20f)
+
+    /** Set by the session: opens the diagnostics screen. */
+    var onDiagnostics: (() -> Unit)? = null
     private val cancel = button(R.string.mind_panel_cancel, "✕", 20f)
     private val camera = button(0, null, 12f)
     private val main = button(0, null, 16f)
@@ -103,6 +107,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
 
     init {
         openChat.setOnClickListener { send(PanelEvent.OpenChat) }
+        diagnostics.setOnClickListener { onDiagnostics?.invoke() }
         cancel.setOnClickListener { send(PanelEvent.Cancel) }
         side.setOnClickListener {
             when (bottom.side) {
@@ -126,6 +131,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(18), dp(8), dp(8), dp(4))
             addView(model, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(diagnostics, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
             addView(openChat, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
             addView(cancel, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         }
@@ -272,6 +278,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             colors.text, colors.sub, colors.accent, colors.accentInk, colors.rec, colors.card,
         )
         openChat.setTextColor(colors.text)
+        diagnostics.setTextColor(colors.text)
         cancel.setTextColor(colors.text)
         for (item in listOf(camera, side)) {
             item.setTextColor(colors.text)

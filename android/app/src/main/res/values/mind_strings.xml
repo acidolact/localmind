@@ -33,4 +33,8 @@
     <string name="mind_panel_cancel_download">Cancel download</string>
     <string name="mind_panel_copy">Copy</string>
     <string name="mind_panel_copied">Copied</string>
+    <string name="mind_panel_diagnostics">Diagnostics</string>
+    <string name="mind_diag_title">Mind diagnostics</string>
+    <string name="mind_diag_share">Share report</string>
+    <string name="mind_diag_share_chooser">Share the report</string>
 </resources>

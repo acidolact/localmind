@@ -153,6 +153,11 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@style/MindMicTheme" />
+        <!-- Mind: the diagnostic report screen, opened from the assistant panel. -->
+        <activity
+            android:name="dev.ustno.mind.assist.MindDiagnosticsActivity"
+            android:exported="false"
+            android:taskAffinity="" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
