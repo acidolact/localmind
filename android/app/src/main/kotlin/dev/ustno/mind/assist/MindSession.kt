@@ -22,6 +22,8 @@ import dev.ustno.mind.panel.MindMicActivity
 import dev.ustno.mind.panel.ModelDownloadRunner
 import dev.ustno.mind.panel.PanelClipboard
 import dev.ustno.mind.panel.PanelEvent
+import dev.ustno.mind.panel.panelKeyboardLine
+import dev.ustno.mind.panel.panelKeyboardRequestLine
 import dev.ustno.mind.panel.PanelHolder
 import dev.ustno.mind.panel.PanelState
 import dev.ustno.mind.panel.PanelUi
@@ -44,6 +46,9 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     /** The last key line written to the report, so a repeated key does not fill it. */
     private var lastKeyLine = ""
 
+    /** The last keyboard line written to the report, so equal insets do not fill it. */
+    private var lastKeyboardLine = ""
+
     /** What the panel asks of this window: keyboard, closing. Microphone permission and the model download. */
     private inner class SessionUi : PanelUi {
         override fun showKeyboard() {
@@ -52,7 +57,9 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
             view.post {
                 val field = view.editField
                 field.requestFocus()
-                context.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, 0)
+                val accepted = context.getSystemService(InputMethodManager::class.java)
+                    ?.showSoftInput(field, 0) ?: false
+                MindReport.add(panelKeyboardRequestLine(field.hasFocus(), field.isShown, accepted))
             }
         }
 
@@ -92,6 +99,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
         logShow("onShow #${MindReport.nextShow()}", args, showFlags, wasVisible)
         shownBy = this
         lastKeyLine = ""
+        lastKeyboardLine = ""
         attach()
         // Returning from the camera is not possible yet: T11 will set this flag.
         PanelHolder.show(context, wasVisible = wasVisible, fromCamera = false)
@@ -164,6 +172,13 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
         }
         val made = PanelView(context) { event -> PanelHolder.send(context, event) }
         made.onDiagnostics = { openDiagnostics() }
+        made.onKeyboard = { facts ->
+            val line = panelKeyboardLine(facts)
+            if (line != lastKeyboardLine) {
+                lastKeyboardLine = line
+                MindReport.add(line)
+            }
+        }
         panel = made
         return made
     }

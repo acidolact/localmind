@@ -13,6 +13,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -95,6 +96,9 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
 
     /** Set by the session: opens the diagnostics screen. */
     var onDiagnostics: (() -> Unit)? = null
+
+    /** Set by the session: gets the keyboard facts after every window insets change. */
+    var onKeyboard: ((PanelKeyboardFacts) -> Unit)? = null
     private val cancel = button(R.string.mind_panel_cancel, "✕", 20f)
     private val camera = button(0, null, 12f)
     private val main = button(0, null, 16f)
@@ -160,6 +164,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         setOnClickListener { send(PanelEvent.Cancel) } // a touch outside the card
         setOnApplyWindowInsetsListener { _, insets ->
             applyInsets(insets)
+            onKeyboard?.invoke(keyboardFacts(insets)) // Mind: facts for the report
             insets
         }
         applyTheme()
@@ -263,6 +268,20 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
                 insets.systemWindowInsetBottom,
             )
         }
+    }
+
+    private fun keyboardFacts(insets: WindowInsets): PanelKeyboardFacts {
+        var visible: Boolean? = null
+        var imePx = 0
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            visible = insets.isVisible(WindowInsets.Type.ime())
+            imePx = insets.getInsets(WindowInsets.Type.ime()).bottom
+        }
+        val mode = (rootView.layoutParams as? WindowManager.LayoutParams)?.softInputMode
+        return PanelKeyboardFacts(
+            visible, imePx, paddingBottom, mode,
+            editField.hasFocus(), editField.isShown, resources.displayMetrics.density,
+        )
     }
 
     private fun applyTheme() {
