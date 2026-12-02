@@ -43,7 +43,10 @@ class WebSearchService {
     this._client,
     // Mind: host name lookup, replaced in tests.
     this._hostLookup,
-  }) : _dio = dio ?? Dio(_options);
+  }) : _dio = dio ?? Dio(_options),
+       // Mind: only an injected Dio reaches the page reader; otherwise it
+       // builds its own pinned one.
+       _givenDio = dio;
 
   static final _options = BaseOptions(
     connectTimeout: const Duration(seconds: 10),
@@ -54,13 +57,15 @@ class WebSearchService {
   final String searxngUrl;
   final WebSearchKeyStore _keyStore;
   final Dio _dio;
+  // Mind: null in the app, so the page reader makes its own pinned Dio.
+  final Dio? _givenDio;
   WebPageFetcher? _fetcher;
   WebSearchClient? _client;
   // Mind: null means the system resolver.
   final MindHostLookup? _hostLookup;
 
   WebPageFetcher get fetcher =>
-      _fetcher ??= WebPageFetcher(dio: _dio, hostLookup: _hostLookup);
+      _fetcher ??= WebPageFetcher(dio: _givenDio, hostLookup: _hostLookup);
 
   /// Whether a search could be sent: a URL for SearXNG, a key otherwise.
   Future<bool> isConfigured() async {

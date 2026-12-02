@@ -20,29 +20,42 @@ const _localSuffixes = [
 /// Whether [uri] points to a host on the public internet, so that its address
 /// may be shown to an outside service. Anything doubtful counts as not public,
 /// and so does an address that carries a user name or password.
-Future<bool> mindIsPublicWebUri(Uri uri, {MindHostLookup? lookup}) async {
-  if (uri.userInfo.isNotEmpty) return false;
+Future<bool> mindIsPublicWebUri(Uri uri, {MindHostLookup? lookup}) async =>
+    (await mindPublicAddresses(uri, lookup: lookup)).isNotEmpty;
+
+/// Mind: the checked public addresses of [uri]'s host, resolved once; empty
+/// when the host is not public or doubtful. The connection must go to exactly
+/// these addresses, so the name is not resolved a second time.
+Future<List<InternetAddress>> mindPublicAddresses(
+  Uri uri, {
+  MindHostLookup? lookup,
+}) async {
+  if (uri.userInfo.isNotEmpty) return const <InternetAddress>[];
   var host = uri.host.toLowerCase();
   if (host.endsWith('.')) host = host.substring(0, host.length - 1);
 
   final isIPv6 = host.contains(':');
   if (isIPv6 || _numberLabel.hasMatch(host.split('.').last)) {
     // IPv4 only in the plain four-part form: no octal, hex or short forms.
-    if (!isIPv6 && !_plainIPv4.hasMatch(host)) return false;
+    if (!isIPv6 && !_plainIPv4.hasMatch(host)) return const <InternetAddress>[];
     final literal = InternetAddress.tryParse(host);
-    return literal != null && mindIsPublicAddress(literal);
+    return literal != null && mindIsPublicAddress(literal)
+        ? <InternetAddress>[literal]
+        : const <InternetAddress>[];
   }
 
   if (!_hostName.hasMatch(host) || _localSuffixes.any(host.endsWith)) {
-    return false;
+    return const <InternetAddress>[];
   }
   final MindHostLookup resolve = lookup ?? InternetAddress.lookup;
   try {
     final addresses = await resolve(host).timeout(const Duration(seconds: 5));
-    return addresses.isNotEmpty && addresses.every(mindIsPublicAddress);
+    return addresses.isNotEmpty && addresses.every(mindIsPublicAddress)
+        ? addresses
+        : const <InternetAddress>[];
   } catch (_) {
     // Mind: an Error from the resolver must not skip the fallback either.
-    return false;
+    return const <InternetAddress>[];
   }
 }
 

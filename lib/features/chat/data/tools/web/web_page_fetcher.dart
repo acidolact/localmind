@@ -5,6 +5,7 @@ import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 
 // Mind: only public addresses may be read.
+import 'mind_pinned_connection.dart';
 import 'mind_public_address.dart';
 import 'web_search_client.dart';
 
@@ -30,7 +31,7 @@ class WebPageFetcher {
     this.timeout = const Duration(seconds: 15),
     // Mind: host name lookup, replaced in tests.
     MindHostLookup? hostLookup,
-  }) : _dio = dio ?? Dio(),
+  }) : _dio = dio ?? mindPinnedDio(lookup: hostLookup),
        _hostLookup = hostLookup;
 
   final Dio _dio;
