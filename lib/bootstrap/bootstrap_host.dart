@@ -29,6 +29,7 @@ import '../core/utils/locale_utils.dart';
 import 'bootstrap_screen.dart';
 import 'bootstrap_state.dart';
 import 'safe_riverpod_scope_host.dart';
+import '../mind/mind_bridge.dart'; // Mind: quick-ask bridge
 
 final _downloadStorage = LocalStorePersistentStorage();
 final _backgroundDownloader = FileDownloader(
@@ -288,6 +289,7 @@ class _BootstrapHostState extends State<BootstrapHost> {
       container.read(onDeviceEngineProvider);
 
       _container = container;
+      MindBridge.attach(container); // Mind: quick-ask bridge
       _updateStage(BootstrapStage.done, 'Ready');
     } catch (e) {
       _state = BootstrapState(
