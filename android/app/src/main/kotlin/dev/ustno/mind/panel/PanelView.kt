@@ -97,6 +97,9 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
     /** Set by the session: opens the diagnostics screen. */
     var onDiagnostics: (() -> Unit)? = null
 
+    /** Set by the session: long press on the gear probes the microphone. */
+    var onDiagnosticsLong: (() -> Unit)? = null
+
     /** Set by the session: gets the keyboard facts after every window insets change. */
     var onKeyboard: ((PanelKeyboardFacts) -> Unit)? = null
     private val cancel = button(R.string.mind_panel_cancel, "✕", 20f)
@@ -112,6 +115,11 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
     init {
         openChat.setOnClickListener { send(PanelEvent.OpenChat) }
         diagnostics.setOnClickListener { onDiagnostics?.invoke() }
+        diagnostics.setOnLongClickListener {
+            val handler = onDiagnosticsLong
+            handler?.invoke()
+            handler != null
+        }
         cancel.setOnClickListener { send(PanelEvent.Cancel) }
         side.setOnClickListener {
             when (bottom.side) {
