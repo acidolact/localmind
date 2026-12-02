@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localmind/features/chat/data/tools/web/mind_pinned_connection.dart';
 import 'package:localmind/features/chat/data/tools/web/mind_public_address.dart';
