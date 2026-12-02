@@ -37,4 +37,5 @@
     <string name="mind_diag_title">Mind diagnostics</string>
     <string name="mind_diag_share">Share report</string>
     <string name="mind_diag_share_chooser">Share the report</string>
+    <string name="mind_diag_check">Check system speech recognition</string>
 </resources>
