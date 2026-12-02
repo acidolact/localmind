@@ -25,4 +25,10 @@
     <string name="mind_panel_error_load">Не удалось загрузить модель распознавания. Попробуйте еще раз или наберите вопрос.</string>
     <string name="mind_panel_error_recognition">Не удалось распознать речь. Попробуйте еще раз.</string>
     <string name="mind_panel_error_generic">Что-то пошло не так. Попробуйте еще раз.</string>
+    <string name="mind_panel_download_running">Скачивание модели распознавания: %1$d%%</string>
+    <string name="mind_panel_download_waiting">Ждем Wi-Fi. Скачано: %1$d%%</string>
+    <string name="mind_panel_download_installing">Проверяем и устанавливаем модель…</string>
+    <string name="mind_panel_download_failed">Не удалось скачать. Нажмите «Скачать модель», чтобы повторить, или наберите вопрос текстом.</string>
+    <string name="mind_panel_download_no_storage">Нет места для модели. Освободите память или наберите вопрос текстом.</string>
+    <string name="mind_panel_cancel_download">Отменить скачивание</string>
 </resources>

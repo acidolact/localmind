@@ -1,6 +1,7 @@
 package dev.ustno.mind.panel
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.SystemClock
@@ -12,9 +13,11 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.inputmethod.EditorInfo
+import android.widget.Button
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import pro.momin.localmind.R
@@ -82,6 +85,18 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         textSize = 15f
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
+    private val progressBar = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+        max = 100
+    }
+    private val cancelDownload = Button(context).apply {
+        setAllCaps(false)
+        textSize = 14f
+        minHeight = dp(48)
+        minimumHeight = dp(48)
+        setPadding(dp(16), 0, dp(16), 0)
+        setText(R.string.mind_panel_cancel_download)
+        setOnClickListener { ModelDownloadRunner.cancel(context) }
+    }
     private val bars = List(PanelBodyLogic.BARS) { View(context) }
     private val timer = TextView(context).apply { textSize = 13f }
     private val wave = LinearLayout(context).apply {
@@ -123,6 +138,11 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         content.addView(question, wide(dp(10)))
         content.addView(answer, wide(dp(10)))
         content.addView(message, wide(dp(10)))
+        content.addView(progressBar, wide(dp(4), dp(8)))
+        content.addView(
+            cancelDownload,
+            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(8) },
+        )
         content.addView(chipsScroll, wide(0).apply { topMargin = dp(8) })
         addView(content)
     }
@@ -133,7 +153,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             colors = palette
             applyColors(palette)
         }
-        val plan = PanelBodyLogic.planFor(state.phase, state.errorCode, state.answer.isNotBlank())
+        val plan = PanelBodyLogic.planFor(state.phase, state.errorCode, state.answer.isNotBlank(), state.download)
         val previous = phase
         phase = state.phase
 
@@ -176,9 +196,18 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         val res = messageRes(plan.message)
         show(message, res != 0)
         if (res != 0) {
-            message.setText(res)
+            if (PanelBodyLogic.hasPercent(plan.message)) {
+                val line = context.getString(res, PanelBodyLogic.shownPercent(state.downloadPercent))
+                if (message.text.toString() != line) message.text = line
+            } else {
+                message.setText(res)
+            }
             message.setTextColor(if (isError(plan.message)) palette.rec else palette.sub)
         }
+
+        show(progressBar, plan.progress)
+        if (plan.progress) progressBar.progress = state.downloadPercent.coerceIn(0, 100)
+        show(cancelDownload, plan.cancel)
 
         val showChips = plan.chips && state.chips.isNotEmpty()
         show(chipsScroll, showChips)
@@ -241,6 +270,13 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             cornerRadius = dp(16).toFloat()
         }
         answer.setTextColor(p.text)
+        progressBar.progressTintList = ColorStateList.valueOf(p.accent)
+        progressBar.progressBackgroundTintList = ColorStateList.valueOf(p.card)
+        cancelDownload.setTextColor(p.text)
+        cancelDownload.background = GradientDrawable().apply {
+            setColor(p.card)
+            cornerRadius = dp(24).toFloat()
+        }
         timer.setTextColor(p.rec)
         for (bar in bars) {
             bar.background = GradientDrawable().apply {
@@ -274,10 +310,15 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         BodyMessage.ErrorLoad -> R.string.mind_panel_error_load
         BodyMessage.ErrorRecognition -> R.string.mind_panel_error_recognition
         BodyMessage.ErrorGeneric -> R.string.mind_panel_error_generic
+        BodyMessage.DownloadRunning -> R.string.mind_panel_download_running
+        BodyMessage.DownloadWaiting -> R.string.mind_panel_download_waiting
+        BodyMessage.DownloadInstalling -> R.string.mind_panel_download_installing
+        BodyMessage.DownloadFailed -> R.string.mind_panel_download_failed
+        BodyMessage.DownloadNoStorage -> R.string.mind_panel_download_no_storage
     }
 
     private fun isError(kind: BodyMessage): Boolean =
-        kind == BodyMessage.ErrorLoad || kind == BodyMessage.ErrorRecognition || kind == BodyMessage.ErrorGeneric
+        PanelBodyLogic.isError(kind)
 
     private fun show(view: View, visible: Boolean) {
         view.visibility = if (visible) View.VISIBLE else View.GONE

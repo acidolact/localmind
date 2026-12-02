@@ -25,4 +25,10 @@
     <string name="mind_panel_error_load">The speech model could not be loaded. Try again or type your question.</string>
     <string name="mind_panel_error_recognition">Could not recognize the speech. Try again.</string>
     <string name="mind_panel_error_generic">Something went wrong. Try again.</string>
+    <string name="mind_panel_download_running">Downloading the speech model: %1$d%%</string>
+    <string name="mind_panel_download_waiting">Waiting for Wi-Fi. Downloaded: %1$d%%</string>
+    <string name="mind_panel_download_installing">Checking and installing the model…</string>
+    <string name="mind_panel_download_failed">The download failed. Tap Download model to try again, or type your question.</string>
+    <string name="mind_panel_download_no_storage">No storage for the model. Free some space or type your question.</string>
+    <string name="mind_panel_cancel_download">Cancel download</string>
 </resources>
