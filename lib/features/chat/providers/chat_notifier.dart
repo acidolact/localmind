@@ -60,6 +60,8 @@ import 'tooling_providers.dart';
 import 'library_in_chat_provider.dart';
 import 'turn_instruction_provider.dart';
 import 'web_search_next_provider.dart';
+// Mind: ask before web tools on this turn.
+import 'confirm_search_next_provider.dart';
 import '../utils/message_variants.dart';
 import '../../tts/providers/tts_providers.dart';
 import '../../stt/providers/stt_providers.dart' as stt;
@@ -1324,6 +1326,10 @@ class ChatNotifier extends Notifier<ChatState> {
         !target.isImageGeneration &&
         ref.read(webSearchNextProvider.notifier).take() &&
         content.trim().isNotEmpty;
+    // Mind: consumed by this send like searchWeb.
+    final confirmSearch =
+        !target.isImageGeneration &&
+        ref.read(confirmSearchNextProvider.notifier).take();
     final searchLibrary =
         !target.isImageGeneration &&
         ref.read(useLibraryInChatProvider) &&
@@ -1490,6 +1496,7 @@ class ChatNotifier extends Notifier<ChatState> {
       );
     }
 
+    session.confirmSearch = confirmSearch;
     if (searchWeb) {
       session.webContext = await _webContextFor(trimmedContent);
       if (!ref.mounted || session.cancelled) return;
@@ -2821,6 +2828,20 @@ class ChatNotifier extends Notifier<ChatState> {
           // Mind: longer than the 60 s wait below, so that wait always ends
           // the request first and takes it down.
           approvalTimeout: const Duration(seconds: 90),
+          // Mind: built-in search and read of a known address run without
+          // asking, but never in the background or after a cancel.
+          autoApprove: (call, definition) =>
+              ref.mounted &&
+              !session.cancelled &&
+              _activeConversationId == session.conversationId &&
+              mindRunsWithoutAsking(
+                toolName: call.name,
+                arguments: call.arguments,
+                definition: definition,
+                confirmSearch: session.confirmSearch,
+                userMessage: userContent,
+                searchResults: session.searchResults,
+              ),
           onRequestApproval: (call) async {
             if (!ref.mounted || session.cancelled) return false;
             // Mind: never ask in another chat. With MCP off a reply keeps
@@ -2852,6 +2873,11 @@ class ChatNotifier extends Notifier<ChatState> {
           preParsedCalls: clientCalls,
         );
         events.addAll(result.events);
+        // Mind: addresses of this search may be read without asking.
+        session.searchResults = mindAddSearchResults(
+          session.searchResults,
+          result.events,
+        );
       }
 
       if (!ref.mounted || session.cancelled) return null;
@@ -3014,6 +3040,8 @@ class ChatNotifier extends Notifier<ChatState> {
     session.libraryContext = origin.libraryContext;
     session.webContext = origin.webContext;
     session.toolRound = origin.toolRound + 1;
+    session.confirmSearch = origin.confirmSearch;
+    session.searchResults = origin.searchResults;
     await _runAssistantStream(
       session,
       continuationMessage,

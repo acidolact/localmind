@@ -113,3 +113,63 @@ bool mindIsToolAnswer(ToolEvent event) =>
     event.status == ToolEventStatus.completed ||
     event.status == ToolEventStatus.failed ||
     event.status == ToolEventStatus.rejected;
+
+final _addressPattern = RegExp(r'''https?://[^\s<>"'`]+''');
+const _addressTail = '.,;:!?)]}';
+
+/// The web addresses in [text], without punctuation at their end.
+Set<String> mindFindAddresses(String text) {
+  final found = <String>{};
+  for (final match in _addressPattern.allMatches(text)) {
+    var address = match.group(0)!;
+    while (address.isNotEmpty &&
+        _addressTail.contains(address[address.length - 1])) {
+      address = address.substring(0, address.length - 1);
+    }
+    if (address.isNotEmpty) found.add(address);
+  }
+  return found;
+}
+
+/// Whether the app runs a call without asking the user. Only the built-in
+/// web tools qualify, and only on a turn without `confirmSearch`: a search
+/// always, a page read only for an address that is word for word in the
+/// user's message or in the results of a search of this reply. [definition]
+/// is the tool as the registry lists it, so an MCP tool of the same name
+/// does not qualify.
+bool mindRunsWithoutAsking({
+  required String toolName,
+  required Map<String, dynamic> arguments,
+  required ToolDefinition? definition,
+  required bool confirmSearch,
+  required String userMessage,
+  required String searchResults,
+}) {
+  if (confirmSearch) return false;
+  if (definition == null ||
+      definition.providerType != ToolProviderType.builtIn) {
+    return false;
+  }
+  if (toolName == WebToolProvider.searchTool) return true;
+  if (toolName != WebToolProvider.fetchTool) return false;
+  final url = arguments['url'];
+  if (url is! String) return false;
+  return mindFindAddresses(userMessage).contains(url) ||
+      mindFindAddresses(searchResults).contains(url);
+}
+
+/// [known] plus the results of the completed built-in searches in [events].
+String mindAddSearchResults(String known, List<ToolEvent> events) {
+  final buffer = StringBuffer(known);
+  for (final event in events) {
+    if (event.status == ToolEventStatus.completed &&
+        event.toolName == WebToolProvider.searchTool &&
+        event.providerType == ToolProviderType.builtIn &&
+        event.result != null) {
+      buffer
+        ..write('\n')
+        ..write(event.result);
+    }
+  }
+  return buffer.toString();
+}

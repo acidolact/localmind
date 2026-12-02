@@ -71,6 +71,14 @@ class GenerationSession {
   /// each follow-up, which counts one more.
   int toolRound = 0;
 
+  /// Mind: set when the user must be asked before any web search or read in
+  /// this reply. Carried to each follow-up.
+  bool confirmSearch = false;
+
+  /// Mind: results of the `web.search` calls of this reply. Addresses in them
+  /// may be read without asking. Carried to each follow-up.
+  String searchResults = '';
+
   bool get isOnDevice => server.isOnDevice;
 
   StreamSubscription<ChatResponse>? subscription;

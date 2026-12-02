@@ -18,6 +18,7 @@ import 'package:localmind/features/chat/providers/chat_mcp_providers.dart';
 import 'package:localmind/features/chat/providers/chat_notifier.dart';
 import 'package:localmind/features/chat/providers/chat_params_providers.dart';
 import 'package:localmind/features/chat/providers/chat_service_providers.dart';
+import 'package:localmind/features/chat/providers/confirm_search_next_provider.dart';
 import 'package:localmind/features/chat/providers/model_selection_providers.dart';
 import 'package:localmind/features/chat/providers/tooling_providers.dart';
 import 'package:localmind/features/conversations/data/models/conversation.dart';
@@ -45,6 +46,7 @@ void main() {
   Future<(ProviderContainer, _Notifier)> open({
     ServerType serverType = ServerType.lmStudio,
     bool toolModel = true,
+    bool confirm = true,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -94,6 +96,8 @@ void main() {
     await container.read(conv.conversationsProvider.future);
     final notifier = container.read(chatProvider.notifier) as _Notifier;
     await notifier.loadConversation(_conversationA);
+    // Mind: old tests below are about the approval dialog.
+    if (confirm) container.read(confirmSearchNextProvider.notifier).set(true);
     return (container, notifier);
   }
 
@@ -127,6 +131,92 @@ void main() {
     await chat.finish();
     await _pump();
     expect(container.read(chatProvider).messages.last.content, 'The answer.');
+  });
+
+  test('search and a read of an address the user named run unasked', () async {
+    final (container, notifier) = await open(confirm: false);
+
+    await notifier.sendMessage('Summarize https://example.com/a for me.');
+    await _pump();
+    chat.callTool('web.search', {'query': 'a'});
+    await chat.finish();
+    await _pump();
+    expect(container.read(chatProvider).pendingToolApproval, isNull);
+    expect(tools.executed, ['web.search']);
+    expect(chat.requests, hasLength(2));
+
+    chat.callTool('web.fetch', {'url': 'https://example.com/a'});
+    await chat.finish();
+    await _pump();
+    expect(container.read(chatProvider).pendingToolApproval, isNull);
+    expect(tools.executed, ['web.search', 'web.fetch']);
+    expect(chat.requests, hasLength(3));
+
+    chat.emit('Done.');
+    await chat.finish();
+    await _pump();
+    expect(container.read(chatProvider).messages.last.content, 'Done.');
+  });
+
+  test('a page from a search result is read unasked', () async {
+    tools.searchOutput = '[{"title":"X","url":"https://example.com/found"}]';
+    final (container, notifier) = await open(confirm: false);
+
+    await notifier.sendMessage('What is new today?');
+    await _pump();
+    chat.callTool('web.search', {'query': 'news'});
+    await chat.finish();
+    await _pump();
+    chat.callTool('web.fetch', {'url': 'https://example.com/found'});
+    await chat.finish();
+    await _pump();
+
+    expect(container.read(chatProvider).pendingToolApproval, isNull);
+    expect(tools.executed, ['web.search', 'web.fetch']);
+    chat.emit('Done.');
+    await chat.finish();
+    await _pump();
+  });
+
+  test('a page at an unknown address still asks', () async {
+    final (container, notifier) = await open(confirm: false);
+
+    await notifier.sendMessage('What is new today?');
+    await _pump();
+    chat.callTool('web.fetch', {'url': 'https://example.com/other'});
+    await chat.finish();
+    await _pump();
+
+    final approval = container.read(chatProvider).pendingToolApproval;
+    expect(approval?.toolCall.name, 'web.fetch');
+    expect(tools.executed, isEmpty);
+    notifier.approveTool(false);
+    await _pump();
+    chat.emit('Understood.');
+    await chat.finish();
+    await _pump();
+  });
+
+  test('a reply left in the background is rejected even unasked', () async {
+    final (container, notifier) = await open(confirm: false);
+
+    await notifier.sendMessage('What is new today?');
+    await _pump();
+    await notifier.loadConversation(_conversationB);
+    await _pump();
+    chat.callTool('web.search');
+    await chat.finish();
+    await _pump();
+
+    expect(container.read(chatProvider).pendingToolApproval, isNull);
+    expect(tools.executed, isEmpty);
+    expect(chat.requests, hasLength(1));
+    final saved = notifier.saved.lastWhere((m) => m.toolEvents != null);
+    expect(saved.conversationId, _conversationA.id);
+    expect(
+      saved.toolEvents!.map((e) => e.status),
+      contains(ToolEventStatus.rejected),
+    );
   });
 
   test('a call of a tool that was not offered is ignored', () async {
@@ -449,6 +539,7 @@ class _Tools implements ToolProvider {
   bool failing = false;
   final executed = <String>[];
   final executedArgs = <Map<String, dynamic>>[];
+  String searchOutput = 'Result';
 
   @override
   Future<List<ToolDefinition>> listTools() async {
@@ -472,7 +563,9 @@ class _Tools implements ToolProvider {
     executed.add(name);
     executedArgs.add(args);
     if (failing) return const ToolExecutionResult.failure('Tool broke');
-    return const ToolExecutionResult.success('Result');
+    return ToolExecutionResult.success(
+      name == 'web.search' ? searchOutput : 'Result',
+    );
   }
 }
 
