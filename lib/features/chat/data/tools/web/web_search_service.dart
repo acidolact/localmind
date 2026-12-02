@@ -66,7 +66,9 @@ class WebSearchService {
   Future<bool> isConfigured() async {
     if (_client != null) return true;
     if (!kind.needsApiKey) return searxngUrl.trim().isNotEmpty;
-    return await _keyStore.read(kind) != null;
+    // Mind: a key of only spaces or line breaks is no key.
+    final key = (await _keyStore.read(kind))?.trim();
+    return key != null && key.isNotEmpty;
   }
 
   Future<WebSearchClient> _resolveClient() async {
@@ -80,8 +82,9 @@ class WebSearchService {
       case WebSearchProviderKind.exa:
       case WebSearchProviderKind.brave:
       case WebSearchProviderKind.tavily:
-        final key = await _keyStore.read(kind);
-        if (key == null) {
+        // Mind: trim here too, whatever the key store returns.
+        final key = (await _keyStore.read(kind))?.trim();
+        if (key == null || key.isEmpty) {
           throw WebSearchException(
             'No API key is set for ${providerLabel(kind)}.',
           );

@@ -95,7 +95,20 @@ List<WebSearchResult> _results(
   return results;
 }
 
-Never _fail(DioException e, String provider) {
+// Mind: an API key must be printable ASCII without spaces; anything else
+// (for example a pasted line break) is refused before it is sent.
+final _keySafePattern = RegExp(r'^[\x21-\x7e]+$');
+
+// Mind: the message for a key that cannot be sent; it never quotes the key.
+const _badKeyMessage = 'The API key contains characters that cannot be sent.';
+
+// Mind: remove the key from a message that may quote it.
+String _hideKey(String text, String? secret) {
+  if (secret == null || secret.isEmpty) return text;
+  return text.replaceAll(secret, '***');
+}
+
+Never _fail(DioException e, String provider, {String? secret}) {
   final status = e.response?.statusCode;
   if (status == 401 || status == 403) {
     throw WebSearchException('$provider rejected the API key or URL.');
@@ -110,7 +123,7 @@ Never _fail(DioException e, String provider) {
   throw WebSearchException(
     reason == null || reason.isEmpty
         ? 'Could not reach $provider.'
-        : 'Could not reach $provider: $reason',
+        : 'Could not reach $provider: ${_hideKey(reason, secret)}',
   );
 }
 
@@ -160,6 +173,10 @@ class BraveSearchClient implements WebSearchClient {
 
   @override
   Future<List<WebSearchResult>> search(String query, {int count = 5}) async {
+    // Mind: refuse a key that cannot be sent, without quoting it.
+    if (!_keySafePattern.hasMatch(apiKey)) {
+      throw const WebSearchException(_badKeyMessage);
+    }
     try {
       final response = await _dio.get<Object?>(
         'https://api.search.brave.com/res/v1/web/search',
@@ -180,7 +197,7 @@ class BraveSearchClient implements WebSearchClient {
         count: count,
       );
     } on DioException catch (e) {
-      _fail(e, 'Brave Search');
+      _fail(e, 'Brave Search', secret: apiKey);
     }
   }
 }
@@ -193,6 +210,10 @@ class TavilySearchClient implements WebSearchClient {
 
   @override
   Future<List<WebSearchResult>> search(String query, {int count = 5}) async {
+    // Mind: refuse a key that cannot be sent, without quoting it.
+    if (!_keySafePattern.hasMatch(apiKey)) {
+      throw const WebSearchException(_badKeyMessage);
+    }
     try {
       final response = await _dio.post<Object?>(
         'https://api.tavily.com/search',
@@ -209,7 +230,7 @@ class TavilySearchClient implements WebSearchClient {
         count: count,
       );
     } on DioException catch (e) {
-      _fail(e, 'Tavily');
+      _fail(e, 'Tavily', secret: apiKey);
     }
   }
 }
