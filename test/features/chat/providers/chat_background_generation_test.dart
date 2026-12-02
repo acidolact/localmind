@@ -221,7 +221,8 @@ void main() {
       await _pump();
 
       expect(mcpTools.executed, ['lookup']);
-      expect(chatService.offeredTools.last, isEmpty);
+      // After one finished round the model may still call tools (up to 4 rounds).
+      expect(chatService.offeredTools.last?.single.name, 'lookup');
       expect(
         chatService.requests.last
             .singleWhere((message) => message.role == MessageRole.tool)
