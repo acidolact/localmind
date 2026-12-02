@@ -9,11 +9,14 @@ import '../features/chat/providers/model_selection_providers.dart'
     show selectedModelProvider;
 import '../features/servers/providers/server_providers.dart'
     show activeServerProvider;
+import 'quick_ask_controller.dart' show QuickAskController;
 
 /// Channel between the Flutter engine and the Kotlin quick-ask panel.
-/// Only the probe part lives here: `ping` (Kotlin to Dart) and `ready`
-/// (Dart to Kotlin). Channel calls must run on the platform main thread;
-/// Dart handlers already do.
+/// Probe: `ping` (Kotlin to Dart) and `ready` (Dart to Kotlin). Quick ask:
+/// `ask`, `stop`, `approve`, `openInChat`, `panelClosed` (Kotlin to Dart) and
+/// `state` (Dart to Kotlin); the work is done by [QuickAskController].
+/// Channel calls must run on the platform main thread; Dart handlers
+/// already do.
 class MindBridge {
   MindBridge._();
 
@@ -21,11 +24,14 @@ class MindBridge {
   static const MethodChannel _channel = MethodChannel(channelName);
 
   static ProviderContainer? _container;
+  static QuickAskController? _quickAsk;
 
   /// Installs the `ping` handler and tells Kotlin that Dart is ready.
   /// Safe to call again: the handler is replaced and `ready` is re-sent.
   static void attach(ProviderContainer container) {
     _container = container;
+    _quickAsk?.dispose();
+    _quickAsk = QuickAskController(container, _sendState);
     _channel.setMethodCallHandler(_onCall);
     unawaited(_sendReady());
   }
@@ -35,6 +41,18 @@ class MindBridge {
       await _channel.invokeMethod<void>('ready');
     } catch (_) {
       // Kotlin may not listen yet (or at all); its `ping` finds out later.
+    }
+  }
+
+  static void _sendState(Map<String, Object?> state) {
+    unawaited(_invokeState(state));
+  }
+
+  static Future<void> _invokeState(Map<String, Object?> state) async {
+    try {
+      await _channel.invokeMethod<void>('state', state);
+    } catch (_) {
+      // Kotlin may be gone; the next question starts a new exchange.
     }
   }
 
@@ -49,6 +67,26 @@ class MindBridge {
           'hasModel':
               container != null && container.read(selectedModelProvider) != null,
         };
+      case 'ask':
+        final controller = _quickAsk;
+        final askArgs = call.arguments;
+        if (controller == null || askArgs is! Map) {
+          return <String, Object?>{'accepted': false};
+        }
+        unawaited(controller.ask(askArgs));
+        return <String, Object?>{'accepted': true};
+      case 'stop':
+        await _quickAsk?.stop();
+        return null;
+      case 'approve':
+        final approveArgs = call.arguments;
+        _quickAsk?.approve(approveArgs is Map && approveArgs['ok'] == true);
+        return null;
+      case 'openInChat':
+        return await _quickAsk?.openInChat() ?? false;
+      case 'panelClosed':
+        _quickAsk?.panelClosed();
+        return null;
       default:
         throw MissingPluginException('Unknown method ${call.method}');
     }

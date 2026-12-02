@@ -157,6 +157,12 @@ class ChatNotifier extends Notifier<ChatState> {
   String? _currentConversationId;
   String? _ephemeralConversationId;
   bool _attemptedResume = false;
+  // Mind: the automatic resume of the last chat; quick ask waits for it.
+  Future<void> _mindResume = Future<void>.value();
+
+  // Mind: completes when the automatic resume of the last chat has ended, so
+  // it cannot replace a conversation that quick ask starts.
+  Future<void> get mindResumeDone => _mindResume;
   static const _lastActiveConversationKey = 'lastActiveConversationId';
   bool _useFreshConversationSystemPrompt = false;
   bool _isRegenerating = false;
@@ -575,7 +581,8 @@ class ChatNotifier extends Notifier<ChatState> {
     });
     if (!_attemptedResume) {
       _attemptedResume = true;
-      Future.microtask(_tryResumeLastChat);
+      // Mind: kept in a field for mindResumeDone.
+      _mindResume = Future.microtask(_tryResumeLastChat);
     }
     return const ChatState();
   }

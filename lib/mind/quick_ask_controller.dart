@@ -1,0 +1,567 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show File;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show ProviderContainer, ProviderSubscription;
+
+import '../core/models/enums.dart'
+    show MessageRole, MessageStatus, OnDeviceEngineStatus;
+import '../core/providers/app_providers.dart' show settingsProvider;
+import '../features/chat/data/models/message.dart' show Message;
+import '../features/chat/data/tools/tool_event.dart'
+    show ToolEvent, ToolEventStatus;
+import '../features/chat/data/tools/web/web_tool_provider.dart'
+    show WebToolProvider;
+import '../features/chat/providers/chat_notifier.dart' show chatProvider;
+import '../features/chat/providers/confirm_search_next_provider.dart'
+    show confirmSearchNextProvider;
+import '../features/chat/providers/model_selection_providers.dart'
+    show activeChatTargetProvider, selectedModelProvider;
+import '../features/chat/providers/web_search_next_provider.dart'
+    show webSearchNextProvider;
+import '../features/conversations/providers/conversation_providers.dart'
+    as conv;
+import '../features/models/data/models/model_info.dart' show ModelInfo;
+import '../features/on_device/providers/on_device_providers.dart'
+    show onDeviceEngineProvider;
+import '../features/servers/providers/server_providers.dart'
+    show activeServerIdProvider, availableModelsProvider, serversProvider;
+
+/// Sources of the completed `web.search` calls: `{title, url}`, http(s) only,
+/// each address once, in the order of the calls.
+List<Map<String, String>> mindSourcesFrom(Iterable<ToolEvent> events) {
+  final seen = <String>{};
+  final out = <Map<String, String>>[];
+  for (final event in events) {
+    if (event.toolName != WebToolProvider.searchTool ||
+        event.status != ToolEventStatus.completed) {
+      continue;
+    }
+    final raw = event.result;
+    if (raw == null) continue;
+    Object? data;
+    try {
+      data = jsonDecode(raw);
+    } catch (_) {
+      continue;
+    }
+    if (data is! List) continue;
+    for (final item in data) {
+      if (item is! Map) continue;
+      final url = item['url'];
+      final title = item['title'];
+      if (url is! String) continue;
+      final uri = Uri.tryParse(url);
+      if (uri == null ||
+          uri.host.isEmpty ||
+          (uri.scheme != 'http' && uri.scheme != 'https')) {
+        continue;
+      }
+      if (!seen.add(url)) continue;
+      out.add({
+        'title': title is String && title.trim().isNotEmpty
+            ? title.trim()
+            : uri.host,
+        'url': url,
+      });
+    }
+  }
+  return out;
+}
+
+class _Target {
+  const _Target.ok(this.label, this.vision) : code = null, message = null;
+  const _Target.fail(this.code, this.message) : label = '', vision = false;
+
+  final String label;
+  final bool vision;
+  final String? code;
+  final String? message;
+}
+
+/// Runs one quick question through the app's own chat and reports its state
+/// as plain maps. Holds no logic of the chat itself: it picks the model,
+/// starts the send and watches `chatProvider`. Question and answer text are
+/// never logged.
+class QuickAskController {
+  QuickAskController(
+    this._container,
+    this._emit, {
+    this.throttle = const Duration(milliseconds: 80),
+    this.doneGrace = const Duration(milliseconds: 400),
+    this.readyTimeout = const Duration(seconds: 15),
+  });
+
+  final ProviderContainer _container;
+  final void Function(Map<String, Object?> state) _emit;
+
+  /// Least time between two states sent to Kotlin.
+  final Duration throttle;
+
+  /// How long "done" must hold before it is sent (a tool round briefly looks
+  /// like "not streaming").
+  final Duration doneGrace;
+  final Duration readyTimeout;
+
+  int _epoch = 0;
+  ProviderSubscription<dynamic>? _sub;
+  Timer? _timer;
+  Timer? _doneTimer;
+  bool _doneSettled = false;
+  String? _lastKey;
+  DateTime? _lastEmit;
+
+  String _requestId = '';
+  String? _convId;
+  String? _lastConvId;
+  int _base = 0;
+  String _model = '';
+  bool _vision = false;
+  String _text = '';
+  List<Map<String, String>> _sources = const [];
+  bool _sendStarted = false;
+  bool _sendFinished = false;
+  bool _stopped = false;
+  bool _panelOpen = false;
+
+  /// The answer of this question is over (done, stopped, error, elsewhere).
+  bool _ended = false;
+  Map<String, Object?>? _failed;
+
+  /// Starts a question. Never throws; problems are sent as an `error` state.
+  Future<void> ask(Map<Object?, Object?> args) async {
+    final epoch = _begin(args);
+    try {
+      await _run(epoch, args);
+    } catch (_) {
+      if (epoch == _epoch) _fail('internal', 'Quick ask failed');
+    }
+  }
+
+  /// Stops the reply (or the question that has not been sent yet).
+  Future<void> stop() async {
+    _stopped = true;
+    if (!_sendStarted) {
+      _epoch++;
+      _closeSub();
+      _publish(_frame('stopped'));
+      return;
+    }
+    await _container.read(chatProvider.notifier).cancelStream();
+    _schedule();
+  }
+
+  /// Answers the open tool request.
+  void approve(bool ok) {
+    if (!_sendStarted) return;
+    final pending = _container.read(chatProvider).pendingToolApproval;
+    if (pending == null) return;
+    _container.read(chatProvider.notifier).approveTool(ok, pending);
+  }
+
+  /// The panel is gone: a tool request of this question, open now or arriving
+  /// while the reply runs, is rejected. The reply itself keeps running. Once
+  /// the reply is over nothing is rejected any more and the watch ends.
+  void panelClosed() {
+    _panelOpen = false;
+    if (!_sendStarted) return;
+    if (_ended) {
+      _closeSub();
+      return;
+    }
+    _rejectPending();
+  }
+
+  /// Rejects the open tool request, only while this question's reply runs and
+  /// the app has this question's chat open.
+  void _rejectPending() {
+    if (!_sendStarted || _ended || _convId == null) return;
+    if (_container.read(conv.activeConversationIdProvider) != _convId) return;
+    final pending = _container.read(chatProvider).pendingToolApproval;
+    if (pending != null) {
+      _container.read(chatProvider.notifier).approveTool(false, pending);
+    }
+  }
+
+  /// Makes the app's open chat the one of this question. True when it is.
+  Future<bool> openInChat() async {
+    final id = _convId ?? _lastConvId;
+    if (id == null) return false;
+    if (_container.read(conv.activeConversationIdProvider) == id) return true;
+    final all = await _container.read(conv.conversationsProvider.future);
+    final target = all.where((c) => c.id == id).firstOrNull;
+    if (target == null) return false;
+    await _container.read(chatProvider.notifier).loadConversation(target);
+    return true;
+  }
+
+  void dispose() {
+    _epoch++;
+    _closeSub();
+    _timer?.cancel();
+    _timer = null;
+    _doneTimer?.cancel();
+    _doneTimer = null;
+  }
+
+  int _begin(Map<Object?, Object?> args) {
+    _epoch++;
+    _closeSub();
+    _timer?.cancel();
+    _timer = null;
+    _doneTimer?.cancel();
+    _doneTimer = null;
+    _doneSettled = false;
+    _lastKey = null;
+    _lastEmit = null;
+    _requestId = args['requestId']?.toString() ?? '';
+    _convId = null;
+    _base = 0;
+    _model = '';
+    _vision = false;
+    _text = '';
+    _sources = const [];
+    _sendStarted = false;
+    _sendFinished = false;
+    _stopped = false;
+    _panelOpen = true;
+    _ended = false;
+    _failed = null;
+    return _epoch;
+  }
+
+  Future<void> _run(int epoch, Map<Object?, Object?> args) async {
+    final text = (args['text'] ?? '').toString().trim();
+    final files = _files(args['files']);
+    if (text.isEmpty && files.isEmpty) {
+      _fail('empty', 'The question is empty');
+      return;
+    }
+    _publish(_frame('waiting'));
+
+    // The resume of the last chat starts with the chat provider and would
+    // replace a new conversation if it finished after it.
+    try {
+      await _container
+          .read(conv.conversationsProvider.future)
+          .timeout(readyTimeout);
+      await _container
+          .read(chatProvider.notifier)
+          .mindResumeDone
+          .timeout(readyTimeout);
+    } on TimeoutException {
+      if (epoch == _epoch) _fail('not_ready', 'Mind is still starting');
+      return;
+    }
+    if (epoch != _epoch) return;
+
+    final target = await _resolveTarget();
+    if (epoch != _epoch) return;
+    if (target.code != null) {
+      _fail(target.code!, target.message!);
+      return;
+    }
+    _model = target.label;
+    _vision = target.vision;
+
+    final notifier = _container.read(chatProvider.notifier);
+    final active = _container.read(conv.activeConversationIdProvider);
+    final keep =
+        args['newConversation'] != true &&
+        _lastConvId != null &&
+        active == _lastConvId;
+    if (!keep) {
+      await notifier.startNewConversation();
+      if (epoch != _epoch) return;
+    }
+    _convId = keep ? _lastConvId : null;
+    _base = _container.read(chatProvider).messages.length;
+
+    _sub = _container.listen(chatProvider, (_, _) => _onChat(epoch));
+    if (args['search'] == true) {
+      _container.read(webSearchNextProvider.notifier).set(true);
+    }
+    if (args['confirmSearch'] == true) {
+      _container.read(confirmSearchNextProvider.notifier).set(true);
+    }
+    _sendStarted = true;
+    // The send takes both flags before its first await; clear what it left.
+    final sent = notifier.sendMessage(
+      text,
+      attachments: files.isEmpty ? null : files,
+    );
+    _container.read(webSearchNextProvider.notifier).set(false);
+    _container.read(confirmSearchNextProvider.notifier).set(false);
+    _schedule();
+
+    await sent;
+    if (epoch != _epoch) return;
+    _sendFinished = true;
+    _onChat(epoch);
+  }
+
+  /// The server and model the app itself would use: the default model of the
+  /// settings, else the chat's current pair. No model is loaded here.
+  Future<_Target> _resolveTarget() async {
+    final settings = _container.read(settingsProvider);
+    final modelId = settings.defaultModelId;
+    final serverId = settings.defaultModelServerId;
+    if (modelId != null &&
+        modelId.isNotEmpty &&
+        serverId != null &&
+        serverId.isNotEmpty) {
+      final servers = await _container.read(serversProvider.future);
+      final server = servers.where((s) => s.id == serverId).firstOrNull;
+      if (server == null) {
+        return const _Target.fail(
+          'server_not_found',
+          'The server of the default model is no longer available',
+        );
+      }
+      var model = ModelInfo(
+        id: modelId,
+        name: modelId,
+        serverId: server.id,
+        serverType: server.type,
+      );
+      try {
+        final available = await _container.read(
+          availableModelsProvider(server.id).future,
+        );
+        final found = available
+            .whereType<ModelInfo>()
+            .where((m) => m.id == modelId && !m.isImageGeneration)
+            .firstOrNull;
+        if (found != null) model = found;
+      } catch (_) {
+        // The model list is optional; the id alone is enough to send.
+      }
+      if (server.isOnDevice) {
+        final engine = _container.read(onDeviceEngineProvider);
+        if (engine.status != OnDeviceEngineStatus.loaded ||
+            engine.loadedModelId != modelId) {
+          return const _Target.fail(
+            'model_not_loaded',
+            'The on-device model is not loaded. Open Mind and load it.',
+          );
+        }
+      }
+      _container.read(activeServerIdProvider.notifier).setActiveServer(server);
+      _container.read(selectedModelProvider.notifier).setModel(model);
+      return _Target.ok(model.displayName, model.supportsVision);
+    }
+    final current = _container.read(activeChatTargetProvider);
+    if (!current.isReady) {
+      return const _Target.fail(
+        'no_model',
+        'No server or model is set up in Mind',
+      );
+    }
+    return _Target.ok(
+      current.modelLabel,
+      current.selectedModel?.supportsVision ?? false,
+    );
+  }
+
+  List<File> _files(Object? raw) {
+    if (raw is! List) return const [];
+    final out = <File>[];
+    for (final item in raw) {
+      if (item is! Map) continue;
+      final path = item['path'];
+      if (path is String && path.isNotEmpty) out.add(File(path));
+    }
+    return out;
+  }
+
+  void _onChat(int epoch) {
+    if (epoch != _epoch) return;
+    if (!_panelOpen) _rejectPending();
+    _schedule();
+  }
+
+  void _closeSub() {
+    _sub?.close();
+    _sub = null;
+  }
+
+  void _fail(String code, String message) {
+    _failed = {'code': code, 'message': message};
+    _publish(_frame('error', error: _failed));
+  }
+
+  void _schedule() {
+    final last = _lastEmit;
+    final wait = last == null
+        ? Duration.zero
+        : throttle - DateTime.now().difference(last);
+    if (wait <= Duration.zero) {
+      _flush();
+    } else {
+      _timer ??= Timer(wait, _flush);
+    }
+  }
+
+  void _flush() {
+    _timer?.cancel();
+    _timer = null;
+    final frame = _snapshot();
+    if (frame['phase'] == 'done' && !_doneSettled) {
+      _doneTimer ??= Timer(doneGrace, () {
+        _doneTimer = null;
+        _doneSettled = true;
+        _schedule();
+      });
+      return;
+    }
+    if (frame['phase'] != 'done') {
+      _doneSettled = false;
+      _doneTimer?.cancel();
+      _doneTimer = null;
+    }
+    _publish(frame);
+  }
+
+  void _publish(Map<String, Object?> frame) {
+    final key = jsonEncode(frame);
+    if (key == _lastKey) return;
+    _lastKey = key;
+    _lastEmit = DateTime.now();
+    final phase = frame['phase'];
+    _ended =
+        phase == 'done' ||
+        phase == 'stopped' ||
+        phase == 'error' ||
+        phase == 'elsewhere';
+    _emit(frame);
+    if (_ended && !_panelOpen) {
+      _closeSub();
+      _timer?.cancel();
+      _timer = null;
+      _doneTimer?.cancel();
+      _doneTimer = null;
+    }
+  }
+
+  Map<String, Object?> _frame(
+    String phase, {
+    Map<String, Object?>? tool,
+    Map<String, Object?>? approval,
+    Map<String, Object?>? error,
+  }) => {
+    'requestId': _requestId,
+    'conversationId': _convId,
+    'phase': phase,
+    'text': _text,
+    'model': _model,
+    'vision': _vision,
+    'sources': _sources,
+    'tool': ?tool,
+    'approval': ?approval,
+    'error': ?error,
+  };
+
+  Map<String, Object?> _snapshot() {
+    final failed = _failed;
+    if (failed != null) return _frame('error', error: failed);
+
+    final chat = _container.read(chatProvider);
+    final active = _container.read(conv.activeConversationIdProvider);
+
+    final turn = <Message>[
+      if (chat.messages.length > _base) ...chat.messages.skip(_base),
+    ];
+    final live = chat.streamingMessage;
+    if (live != null &&
+        (_convId == null || live.conversationId == _convId) &&
+        !chat.messages.take(_base).any((m) => m.id == live.id)) {
+      final index = turn.indexWhere((m) => m.id == live.id);
+      if (index >= 0) {
+        turn[index] = live;
+      } else {
+        turn.add(live);
+      }
+    }
+    if (_convId == null && turn.isNotEmpty) {
+      _convId = turn.first.conversationId;
+      _lastConvId = _convId;
+    }
+    if (_convId != null && active != _convId) return _frame('elsewhere');
+
+    final assistants = turn
+        .where((m) => m.role == MessageRole.assistant)
+        .toList();
+    _text = assistants
+        .map((m) => m.content.trim())
+        .where((t) => t.isNotEmpty)
+        .join('\n\n');
+    final events = [for (final m in assistants) ...?m.toolEvents];
+    _sources = mindSourcesFrom(events);
+
+    final pending = chat.pendingToolApproval;
+    if (pending != null) {
+      return _frame(
+        'approval',
+        approval: _callMap(pending.toolCall.name, pending.toolCall.arguments),
+      );
+    }
+    final tool = events.isEmpty
+        ? null
+        : {
+            ..._callMap(events.last.toolName, events.last.arguments),
+            'status': _status(events.last.status),
+          };
+
+    if (turn.isEmpty) {
+      if (!_sendFinished) return _frame('waiting');
+      return _frame(
+        'error',
+        error: {
+          'code': 'not_sent',
+          'message': chat.errorMessage ?? 'The question was not sent',
+        },
+      );
+    }
+    if (chat.isStreaming || chat.isLoading) {
+      return _frame('streaming', tool: tool);
+    }
+    if (_stopped) return _frame('stopped', tool: tool);
+    final last = assistants.lastOrNull;
+    if (chat.errorMessage != null || last?.status == MessageStatus.error) {
+      return _frame(
+        'error',
+        tool: tool,
+        error: {
+          'code': 'chat',
+          'message': chat.errorMessage ?? last?.errorMessage ?? 'Error',
+        },
+      );
+    }
+    return _frame('done', tool: tool);
+  }
+
+  Map<String, Object?> _callMap(String name, Map<String, dynamic>? arguments) {
+    final query = arguments?['query'];
+    final url = arguments?['url'];
+    return {
+      'name': name,
+      if (query is String && query.trim().isNotEmpty) 'query': query,
+      if (url is String && url.trim().isNotEmpty) 'url': url,
+    };
+  }
+
+  String _status(ToolEventStatus status) {
+    switch (status) {
+      case ToolEventStatus.completed:
+        return 'done';
+      case ToolEventStatus.failed:
+      case ToolEventStatus.rejected:
+        return 'failed';
+      case ToolEventStatus.requested:
+      case ToolEventStatus.approved:
+      case ToolEventStatus.running:
+        return 'running';
+    }
+  }
+}
