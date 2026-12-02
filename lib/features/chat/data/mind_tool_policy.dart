@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import '../../../core/models/enums.dart';
 import 'chat_service.dart' show ToolCallData;
 import 'models/mcp_integration.dart';
 import 'tools/tool_definition.dart';
+import 'tools/tool_event.dart';
 import 'tools/web/web_tool_provider.dart';
 
 /// Whether the web tools may be offered although MCP is off in the chat: only
@@ -77,3 +80,36 @@ bool mindKeepsToolCall(
   if (serverType != ServerType.lmStudio || call.output != null) return true;
   return offered.any((tool) => tool.name == call.tool);
 }
+
+/// How many rounds of tool calls one reply may use. After the last round the
+/// model is offered no tools, so it has to answer in text.
+const mindMaxToolRounds = 4;
+
+/// Whether a request that follows [toolRound] finished rounds still offers
+/// tools.
+bool mindOffersTools(int toolRound) => toolRound < mindMaxToolRounds;
+
+/// The calls of one reply the app acts on, without repeats. A call without a
+/// result runs once per name and arguments, so two searches with different
+/// queries both run. Calls that carry a result (LM Studio ran them itself and
+/// may report one call more than once) collapse by name, the last report wins,
+/// and a call without a result of the same name is the same call and dropped.
+List<ToolCallData> mindUniqueToolCalls(List<ToolCallData> calls) {
+  final reported = <String, ToolCallData>{
+    for (final call in calls)
+      if (call.output != null) call.tool: call,
+  };
+  final own = <String, ToolCallData>{};
+  for (final call in calls) {
+    if (call.output != null || reported.containsKey(call.tool)) continue;
+    own.putIfAbsent('${call.tool}\n${jsonEncode(call.arguments)}', () => call);
+  }
+  return [...reported.values, ...own.values];
+}
+
+/// Whether [event] ends a call in a way the model is told about: a result, an
+/// error, or a refusal.
+bool mindIsToolAnswer(ToolEvent event) =>
+    event.status == ToolEventStatus.completed ||
+    event.status == ToolEventStatus.failed ||
+    event.status == ToolEventStatus.rejected;

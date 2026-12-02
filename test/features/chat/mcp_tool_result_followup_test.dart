@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localmind/core/models/enums.dart';
+import 'package:localmind/features/chat/data/mind_tool_policy.dart';
 import 'package:localmind/features/chat/data/models/message.dart'
     as m
     show Message, ToolCallData;
@@ -71,9 +72,9 @@ String _toolCallIdFor(ToolEvent event) {
   required m.Message previousAssistant,
   required List<ToolEvent> toolEvents,
 }) {
-  final completed = toolEvents
-      .where((e) => e.status == ToolEventStatus.completed)
-      .toList();
+  // The same rule as `_sendFollowupWithToolResults`: failed and rejected calls
+  // are answered too.
+  final completed = toolEvents.where(mindIsToolAnswer).toList();
 
   final toolCallEntries = completed
       .map(
@@ -189,7 +190,7 @@ void main() {
       }
     });
 
-    test('failed tool events are excluded from the follow-up request', () {
+    test('failed and rejected tool events are answered with their error', () {
       final assistant = _previousAssistant(id: 'asst-1', toolName: 'multi');
       final events = [
         _completedEvent(
@@ -206,6 +207,23 @@ void main() {
           arguments: const {},
           error: 'Permission denied',
         ),
+        ToolEvent(
+          eventId: 'session-1_1_no.tool',
+          timestamp: DateTime.utc(2026, 9, 5, 12, 0, 2),
+          status: ToolEventStatus.rejected,
+          toolName: 'no.tool',
+          providerType: ToolProviderType.builtIn,
+          arguments: const {},
+          error: 'Rejected by user',
+        ),
+        ToolEvent(
+          eventId: 'session-1_1_run.tool',
+          timestamp: DateTime.utc(2026, 9, 5, 12, 0, 3),
+          status: ToolEventStatus.running,
+          toolName: 'run.tool',
+          providerType: ToolProviderType.builtIn,
+          arguments: const {},
+        ),
       ];
 
       final built = _buildFollowup(
@@ -213,9 +231,16 @@ void main() {
         toolEvents: events,
       );
 
-      expect(built.assistant.toolCalls!.length, 1);
-      expect(built.toolMessages.length, 1);
-      expect(built.assistant.toolCalls!.first.toolName, 'ok.tool');
+      expect(built.assistant.toolCalls!.map((c) => c.toolName), [
+        'ok.tool',
+        'bad.tool',
+        'no.tool',
+      ]);
+      expect(built.toolMessages.map((m) => m.content), [
+        '{"ok":true}',
+        'Permission denied',
+        'Rejected by user',
+      ]);
     });
 
     test('assistant stopReason is set to tool_use', () {

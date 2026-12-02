@@ -524,8 +524,11 @@ class ChatNotifier extends Notifier<ChatState> {
     }
   }
 
-  void approveTool(bool approved) {
+  /// Mind: [approval] is the request the answer is for. An answer to a
+  /// request that already ended must not settle the next one.
+  void approveTool(bool approved, [PendingToolApproval? approval]) {
     final pending = _pendingToolApproval;
+    if (approval != null && !identical(approval, pending)) return;
     if (pending != null && !pending.completer.isCompleted) {
       pending.completer.complete(approved);
     }
@@ -1717,7 +1720,8 @@ class ChatNotifier extends Notifier<ChatState> {
                   await _saveService?.flush();
                 }
                 final streamConvId = assistantMessage.conversationId;
-                final isCurrentContext = _activeConversationId == streamConvId;
+                // Mind: recomputed after the tool turn, which can take long.
+                var isCurrentContext = _activeConversationId == streamConvId;
                 final streamingMessage = streamingAssistantMessage;
                 // Mind: collected calls count with or without MCP.
                 final hasContent =
@@ -1766,6 +1770,7 @@ class ChatNotifier extends Notifier<ChatState> {
                     );
                     if (toolReply == null) return;
                     finalMessage = toolReply;
+                    isCurrentContext = _activeConversationId == streamConvId;
                   }
 
                   await _saveMessage(finalMessage, persist: session.persisted);
@@ -2781,14 +2786,15 @@ class ChatNotifier extends Notifier<ChatState> {
     try {
       // LM Studio can report the same call more than once, including a
       // completed event with the output already attached.
-      final callsByName = {for (final call in calls) call.tool: call};
+      // Mind: calls the app runs differ by name and arguments, and every one
+      // gets an id of its own.
       final events = <ToolEvent>[];
       final clientCalls = <ParsedToolCall>[];
-      for (final call in callsByName.values) {
+      for (final call in mindUniqueToolCalls(calls)) {
         if (call.output == null) {
           clientCalls.add(
             ParsedToolCall(
-              id: call.tool,
+              id: '${call.tool}_${clientCalls.length + 1}',
               name: call.tool,
               arguments: call.arguments,
             ),
@@ -2812,11 +2818,16 @@ class ChatNotifier extends Notifier<ChatState> {
         final loop = ToolExecutionLoop(
           adapter: createAdapterForServerType(session.server.type),
           registry: ref.read(toolRegistryProvider),
+          // Mind: longer than the 60 s wait below, so that wait always ends
+          // the request first and takes it down.
+          approvalTimeout: const Duration(seconds: 90),
           onRequestApproval: (call) async {
             if (!ref.mounted || session.cancelled) return false;
             // Mind: never ask in another chat. With MCP off a reply keeps
             // running in the background and may still call a web tool.
             if (_activeConversationId != session.conversationId) return false;
+            // Mind: a request that is still open ends before the next one.
+            _clearPendingApproval();
             final approval = PendingToolApproval(
               toolCall: call,
               completer: Completer<bool>(),
@@ -2845,7 +2856,8 @@ class ChatNotifier extends Notifier<ChatState> {
 
       if (!ref.mounted || session.cancelled) return null;
       if (events.isNotEmpty) assistant = assistant.copyWith(toolEvents: events);
-      if (events.any((event) => event.status == ToolEventStatus.completed) &&
+      // Mind: failed and rejected calls are reported to the model as well.
+      if (events.any(mindIsToolAnswer) &&
           _activeConversationId == session.conversationId) {
         await _sendFollowupWithToolResults(
           session,
@@ -2888,9 +2900,9 @@ class ChatNotifier extends Notifier<ChatState> {
     required ModelInfo? selectedModel,
     required String effectiveModelId,
   }) async {
-    final completed = toolEvents
-        .where((e) => e.status == ToolEventStatus.completed)
-        .toList();
+    // Mind: the name stays, but failed and rejected calls are answered too,
+    // with their error text.
+    final completed = toolEvents.where(mindIsToolAnswer).toList();
 
     // Synthesize stable tool-call IDs that match between the assistant
     // message's `tool_calls[].id` and the tool role message's `tool_call_id`.
@@ -2996,8 +3008,12 @@ class ChatNotifier extends Notifier<ChatState> {
       origin.server,
       origin.chatService,
       countsAsPrompt: origin.countsAsPrompt && !origin.promptCounted,
+      // Mind: the reply goes on with the same instruction and web context.
+      turnInstruction: origin.turnInstruction,
     );
     session.libraryContext = origin.libraryContext;
+    session.webContext = origin.webContext;
+    session.toolRound = origin.toolRound + 1;
     await _runAssistantStream(
       session,
       continuationMessage,
@@ -3057,16 +3073,21 @@ class ChatNotifier extends Notifier<ChatState> {
       final activeIntegrations = mcpConfig.integrations
           .where((i) => i.enabled)
           .toList();
-      final toolsEnabled = mcpConfig.enabled && !isToolFollowup;
-      final integrations = toolsEnabled && activeIntegrations.isNotEmpty
+      // Mind: a follow-up never sends the MCP integrations again.
+      final integrations =
+          mcpConfig.enabled && !isToolFollowup && activeIntegrations.isNotEmpty
           ? activeIntegrations
           : null;
 
-      // Mind: follow-ups get no tools. Other requests may get web tools with
-      // MCP off, so `toolsEnabled` does not decide here.
-      final tools = isToolFollowup
-          ? const <ToolDefinition>[]
-          : await _toolsForTurn(mcpConfig.enabled, server, selectedModel);
+      // Mind: every request of a reply gets the same tools until the reply has
+      // used its tool rounds. Web tools may be offered with MCP off, so
+      // `mcpConfig.enabled` does not decide here.
+      final tools = mindOffersTools(session.toolRound)
+          ? await _toolsForTurn(mcpConfig.enabled, server, selectedModel)
+          : const <ToolDefinition>[];
+      // Mind: a follow-up that offers nothing acts on no call.
+      final toolsEnabled =
+          mcpConfig.enabled && (!isToolFollowup || tools.isNotEmpty);
       final collectedToolCalls = <ToolCallData>[];
 
       bool stateNeedsUpdate = false;
@@ -3238,7 +3259,8 @@ class ChatNotifier extends Notifier<ChatState> {
                 return;
               }
               final streamConvId = assistantMessage.conversationId;
-              final isCurrentContext = _activeConversationId == streamConvId;
+              // Mind: recomputed after the tool turn, which can take long.
+              var isCurrentContext = _activeConversationId == streamConvId;
 
               final hasReply = _hasReplyContent(streamingAssistantMessage);
               // Mind: rests on the calls kept above, not on the MCP switch.
@@ -3271,6 +3293,7 @@ class ChatNotifier extends Notifier<ChatState> {
                 );
                 if (toolReply == null) return;
                 finalMessage = toolReply;
+                isCurrentContext = _activeConversationId == streamConvId;
               }
               await _saveMessage(finalMessage, persist: session.persisted);
               if (!ref.mounted) return;
