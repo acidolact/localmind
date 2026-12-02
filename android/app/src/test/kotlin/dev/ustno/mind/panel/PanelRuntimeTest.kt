@@ -82,6 +82,10 @@ class PanelRuntimeTest {
         override fun startDownload() {
             calls.add("startDownload")
         }
+
+        override fun copyText(text: String) {
+            calls.add("copyText:$text")
+        }
     }
 
     private class Rig(env: Env, backend: PanelBackend = FakeBackend()) {
@@ -259,6 +263,16 @@ class PanelRuntimeTest {
         rig.runtime.removeStateListener(listener)
         rig.runtime.dispatch(PanelEvent.Cancel)
         assertEquals(listOf(Phase.Recording), seen)
+    }
+
+    @Test fun copyAnswerGivesTheTextToTheScreen() {
+        val rig = Rig(ready, StubBackend())
+        rig.dictation.stopText = "вопрос"
+        rig.runtime.dispatch(show(ready))
+        rig.runtime.dispatch(PanelEvent.Send)
+        rig.runtime.dispatch(PanelEvent.CopyAnswer)
+        assertEquals("copyText:вопрос", rig.ui.calls.last())
+        assertTrue(rig.runtime.state.copied)
     }
 
     @Test fun stubBackendAnswersWithTheQuestionAtOnce() {

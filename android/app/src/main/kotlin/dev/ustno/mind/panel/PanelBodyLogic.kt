@@ -27,6 +27,8 @@ data class BodyPlan(
     val progress: Boolean = false,
     /** The "Cancel download" button. */
     val cancel: Boolean = false,
+    /** The "Copy" button under the answer. */
+    val copyAnswer: Boolean = false,
 )
 
 /** Decisions of the body with no Android classes, so unit tests can run them. */
@@ -54,7 +56,7 @@ object PanelBodyLogic {
             false, false, false, true, hasAnswer, false,
             if (hasAnswer) BodyMessage.None else BodyMessage.Waiting,
         )
-        Phase.Answer -> BodyPlan(false, false, false, true, true, false, BodyMessage.None)
+        Phase.Answer -> BodyPlan(false, false, false, true, true, false, BodyMessage.None, copyAnswer = hasAnswer)
         Phase.Error -> BodyPlan(false, false, false, true, false, false, errorMessage(errorCode))
     }
 

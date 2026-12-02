@@ -16,6 +16,9 @@ interface PanelUi {
 
     /** Start the model download. */
     fun startDownload()
+
+    /** Put [text] on the clipboard (marked sensitive). */
+    fun copyText(text: String)
 }
 
 /** A short vibration when recording starts. */
@@ -97,6 +100,7 @@ class PanelRuntime(
             is PanelEffect.OpenInChat -> backend.openInChat()
             is PanelEffect.RequestMic -> ui?.requestMic()
             is PanelEffect.StartDownload -> ui?.startDownload()
+            is PanelEffect.CopyAnswer -> ui?.copyText(effect.text)
         }
     }
 

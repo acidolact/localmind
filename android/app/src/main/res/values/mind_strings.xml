@@ -31,4 +31,6 @@
     <string name="mind_panel_download_failed">The download failed. Tap Download model to try again, or type your question.</string>
     <string name="mind_panel_download_no_storage">No storage for the model. Free some space or type your question.</string>
     <string name="mind_panel_cancel_download">Cancel download</string>
+    <string name="mind_panel_copy">Copy</string>
+    <string name="mind_panel_copied">Copied</string>
 </resources>

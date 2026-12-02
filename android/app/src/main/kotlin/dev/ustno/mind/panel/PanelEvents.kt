@@ -55,6 +55,9 @@ sealed interface PanelEvent {
 
     /** Model download: what to show in [Phase.NeedsModel]. Ignored in other phases. */
     data class DownloadChanged(val download: DownloadUi, val percent: Int) : PanelEvent
+
+    /** The "Copy" button under the answer. */
+    object CopyAnswer : PanelEvent
 }
 
 /** What the outside world must do, in the given order. */
@@ -82,4 +85,7 @@ sealed interface PanelEffect {
 
     /** Start the model download. */
     object StartDownload : PanelEffect
+
+    /** Put [text] (the answer) on the clipboard. */
+    data class CopyAnswer(val text: String) : PanelEffect
 }
