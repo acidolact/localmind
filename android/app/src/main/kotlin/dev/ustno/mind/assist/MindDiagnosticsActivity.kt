@@ -32,6 +32,7 @@ class MindDiagnosticsActivity : Activity() {
     private lateinit var reportView: TextView
     private lateinit var checkButton: Button
     private lateinit var micButton: Button
+    private lateinit var engineButton: Button
     private val handler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
     private var startedAt = 0L
@@ -75,12 +76,18 @@ class MindDiagnosticsActivity : Activity() {
             setAllCaps(false)
             setOnClickListener { startMicProbe() }
         }
+        engineButton = Button(this).apply {
+            setText(R.string.mind_diag_engine)
+            setAllCaps(false)
+            setOnClickListener { startEngineProbe() }
+        }
         val scroll = ScrollView(this).apply { addView(reportView) }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(share, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(checkButton, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(micButton, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(engineButton, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             setOnApplyWindowInsetsListener { view, insets ->
                 applyInsets(view, insets)
@@ -165,6 +172,17 @@ class MindDiagnosticsActivity : Activity() {
             refresh()
         }
         if (!started) micButton.isEnabled = true
+        refresh()
+    }
+
+    /** Button tap: starts the shared engine without a screen and reports how long Dart took to answer. */
+    private fun startEngineProbe() {
+        engineButton.isEnabled = false
+        val started = MindEngineProbe.start(applicationContext) {
+            engineButton.isEnabled = true
+            refresh()
+        }
+        if (!started) engineButton.isEnabled = true
         refresh()
     }
 
