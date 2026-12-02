@@ -47,6 +47,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   final ScrollController _scrollController = ScrollController();
   final FocusNode _inputFocusNode = FocusNode();
   bool _isApprovalDialogOpen = false;
+  // Mind: the request the open dialog belongs to.
+  PendingToolApproval? _dialogApproval;
   late final ChatAutoScrollController _autoScroll;
 
   @override
@@ -85,6 +87,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     ref.listen<PendingToolApproval?>(
       chatProvider.select((s) => s.pendingToolApproval),
       (previous, next) {
+        // Mind: the request ended (timeout, cancel, another chat): close its
+        // dialog, so a tap on it cannot answer a later request.
+        if (next == null && _isApprovalDialogOpen) {
+          _isApprovalDialogOpen = false;
+          _dialogApproval = null;
+          Navigator.of(context, rootNavigator: true).pop(false);
+        }
         if (next != null && !_isApprovalDialogOpen) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted || _isApprovalDialogOpen) return;
@@ -211,7 +220,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     BuildContext context,
     PendingToolApproval approval,
   ) {
-    setState(() => _isApprovalDialogOpen = true);
+    setState(() {
+      _isApprovalDialogOpen = true;
+      _dialogApproval = approval;
+    });
     final l10n = AppLocalizations.of(context)!;
 
     showShadDialog<bool>(
@@ -260,8 +272,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
       // setState — calling `ref.read` on a deactivated State throws
       // "Using 'ref' when a widget is about to or has been unmounted is unsafe".
       if (!mounted) return;
-      setState(() => _isApprovalDialogOpen = false);
-      ref.read(chatProvider.notifier).approveTool(value ?? false);
+      // Mind: only the dialog that is still current frees the slot, and the
+      // answer goes to its own request.
+      if (identical(_dialogApproval, approval)) {
+        setState(() {
+          _isApprovalDialogOpen = false;
+          _dialogApproval = null;
+        });
+      }
+      ref.read(chatProvider.notifier).approveTool(value ?? false, approval);
     });
   }
 }

@@ -10,6 +10,7 @@ import 'package:localmind/core/services/chat_background_service.dart';
 import 'package:localmind/features/chat/data/chat_service.dart';
 import 'package:localmind/features/chat/data/models/chat_parameters.dart';
 import 'package:localmind/features/chat/data/models/message.dart' show Message;
+import 'package:localmind/features/chat/data/tools/adapters/tool_transport_adapter.dart';
 import 'package:localmind/features/chat/data/tools/tool_definition.dart';
 import 'package:localmind/features/chat/data/tools/tool_event.dart';
 import 'package:localmind/features/chat/data/tools/tool_registry.dart';
@@ -117,7 +118,10 @@ void main() {
     await _pump();
     expect(tools.executed, ['web.search']);
     expect(chat.requests, hasLength(2));
-    expect(chat.offered.last, isEmpty);
+    expect(chat.offered.last!.map((t) => t.name), [
+      'web.search',
+      'web.fetch',
+    ]);
 
     chat.emit('The answer.');
     await chat.finish();
@@ -165,6 +169,158 @@ void main() {
     );
   });
 
+  /// One tool round: the model calls [name], the app is allowed to run it and
+  /// the result goes back, which starts a new request.
+  Future<void> round(
+    _Notifier notifier,
+    String name,
+    Map<String, dynamic> arguments,
+  ) async {
+    chat.callTool(name, arguments);
+    await chat.finish();
+    await _pump();
+    notifier.approveTool(true);
+    await _pump();
+  }
+
+  test('one reply can search, read a page and answer', () async {
+    final (container, notifier) = await open();
+
+    await notifier.sendMessage('Find and read about X.');
+    await _pump();
+    await round(notifier, 'web.search', {'query': 'x'});
+    await round(notifier, 'web.fetch', {'url': 'https://example.com/x'});
+
+    expect(chat.requests, hasLength(3));
+    for (final offered in chat.offered) {
+      expect(offered!.map((t) => t.name), ['web.search', 'web.fetch']);
+    }
+    expect(tools.executed, ['web.search', 'web.fetch']);
+
+    chat.emit('The answer.');
+    await chat.finish();
+    await _pump();
+    final state = container.read(chatProvider);
+    expect(state.messages.last.content, 'The answer.');
+    expect(state.isStreaming, isFalse);
+  });
+
+  test('after four tool rounds the model gets no tools', () async {
+    final (container, notifier) = await open();
+
+    await notifier.sendMessage('Dig deep.');
+    await _pump();
+    for (var i = 1; i <= 4; i++) {
+      await round(notifier, 'web.search', {'query': 'q$i'});
+    }
+
+    expect(chat.requests, hasLength(5));
+    for (var i = 0; i < 4; i++) {
+      expect(chat.offered[i], isNotEmpty, reason: 'request $i');
+    }
+    expect(chat.offered[4], isEmpty);
+    expect(tools.executed, hasLength(4));
+
+    chat.emit('Enough.');
+    chat.callTool('web.search', {'query': 'q5'});
+    await chat.finish();
+    await _pump();
+    expect(tools.executed, hasLength(4));
+    expect(chat.requests, hasLength(5));
+    expect(container.read(chatProvider).messages.last.content, 'Enough.');
+  });
+
+  test('two searches with different queries both run', () async {
+    final (_, notifier) = await open();
+
+    await notifier.sendMessage('Compare a and b.');
+    await _pump();
+    chat.callTool('web.search', {'query': 'a'});
+    chat.callTool('web.search', {'query': 'b'});
+    chat.callTool('web.search', {'query': 'a'});
+    await chat.finish();
+    await _pump();
+    notifier.approveTool(true);
+    await _pump();
+    notifier.approveTool(true);
+    await _pump();
+
+    expect(tools.executedArgs.map((a) => a['query']), ['a', 'b']);
+    expect(chat.requests, hasLength(2));
+    final results = chat.requests[1]
+        .where((m) => m.role == MessageRole.tool)
+        .toList();
+    expect(results, hasLength(2));
+    expect(results.map((m) => m.toolCallId).toSet(), hasLength(2));
+  });
+
+  test('a failed call is reported to the model', () async {
+    tools.failing = true;
+    final (_, notifier) = await open();
+
+    await notifier.sendMessage('Look it up.');
+    await _pump();
+    await round(notifier, 'web.search', {'query': 'x'});
+
+    expect(chat.requests, hasLength(2));
+    final results = chat.requests[1].where((m) => m.role == MessageRole.tool);
+    expect(results.map((m) => m.content), ['Tool broke']);
+    chat.emit('Sorry.');
+    await chat.finish();
+    await _pump();
+  });
+
+  test('a rejected call is reported to the model', () async {
+    final (_, notifier) = await open();
+
+    await notifier.sendMessage('Look it up.');
+    await _pump();
+    chat.callTool('web.search', {'query': 'x'});
+    await chat.finish();
+    await _pump();
+    notifier.approveTool(false);
+    await _pump();
+
+    expect(tools.executed, isEmpty);
+    expect(chat.requests, hasLength(2));
+    final results = chat.requests[1].where((m) => m.role == MessageRole.tool);
+    expect(results.map((m) => m.content), ['Rejected by user']);
+    chat.emit('Understood.');
+    await chat.finish();
+    await _pump();
+  });
+
+  test('an answer to another request does not settle the open one', () async {
+    final (container, notifier) = await open();
+
+    await notifier.sendMessage('Look it up.');
+    await _pump();
+    chat.callTool('web.search', {'query': 'x'});
+    await chat.finish();
+    await _pump();
+    final open1 = container.read(chatProvider).pendingToolApproval!;
+    final old = PendingToolApproval(
+      toolCall: const ParsedToolCall(
+        id: 'old',
+        name: 'web.search',
+        arguments: {},
+      ),
+      completer: Completer<bool>(),
+    );
+
+    notifier.approveTool(true, old);
+    await _pump();
+    expect(tools.executed, isEmpty);
+    expect(container.read(chatProvider).pendingToolApproval, same(open1));
+
+    notifier.approveTool(true, open1);
+    await _pump();
+    expect(tools.executed, ['web.search']);
+    chat.emit('Done.');
+    await chat.finish();
+    await _pump();
+  });
+
   test('a model without tool use gets no tools', () async {
     final (_, notifier) = await open(toolModel: false);
 
@@ -201,7 +357,7 @@ void main() {
 }
 
 Future<void> _pump() async {
-  for (var i = 0; i < 5; i++) {
+  for (var i = 0; i < 20; i++) {
     await Future<void>.delayed(Duration.zero);
   }
 }
@@ -253,11 +409,11 @@ class _ChatService implements ChatService {
     );
   }
 
-  void callTool(String name) {
+  void callTool(String name, [Map<String, dynamic> arguments = const {}]) {
     controllers.last.add(
       ChatResponse(
         type: ChatResponseType.toolCall,
-        toolCall: ToolCallData(tool: name, arguments: const {}),
+        toolCall: ToolCallData(tool: name, arguments: arguments),
       ),
     );
   }
@@ -290,7 +446,9 @@ class _ChatService implements ChatService {
 
 class _Tools implements ToolProvider {
   bool broken = false;
+  bool failing = false;
   final executed = <String>[];
+  final executedArgs = <Map<String, dynamic>>[];
 
   @override
   Future<List<ToolDefinition>> listTools() async {
@@ -312,6 +470,8 @@ class _Tools implements ToolProvider {
     Map<String, dynamic> args,
   ) async {
     executed.add(name);
+    executedArgs.add(args);
+    if (failing) return const ToolExecutionResult.failure('Tool broke');
     return const ToolExecutionResult.success('Result');
   }
 }

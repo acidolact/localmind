@@ -67,6 +67,10 @@ class GenerationSession {
   /// Kept for tool follow-ups like [webContext].
   String? libraryContext;
 
+  /// Mind: how many rounds of tool calls this reply has finished. Carried to
+  /// each follow-up, which counts one more.
+  int toolRound = 0;
+
   bool get isOnDevice => server.isOnDevice;
 
   StreamSubscription<ChatResponse>? subscription;
