@@ -38,4 +38,5 @@
     <string name="mind_diag_share">Share report</string>
     <string name="mind_diag_share_chooser">Share the report</string>
     <string name="mind_diag_check">Check system speech recognition</string>
+    <string name="mind_diag_mic">Check microphone (about 6 s)</string>
 </resources>
