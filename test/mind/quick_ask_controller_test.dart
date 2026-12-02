@@ -1,0 +1,615 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:localmind/core/models/enums.dart';
+import 'package:localmind/core/providers/app_providers.dart';
+import 'package:localmind/core/providers/chat_background_service_provider.dart';
+import 'package:localmind/core/providers/storage_providers.dart';
+import 'package:localmind/core/services/chat_background_service.dart';
+import 'package:localmind/features/chat/data/chat_service.dart';
+import 'package:localmind/features/chat/data/models/chat_parameters.dart';
+import 'package:localmind/features/chat/data/models/mcp_integration.dart';
+import 'package:localmind/features/chat/data/models/message.dart' show Message;
+import 'package:localmind/features/chat/data/tools/tool_definition.dart';
+import 'package:localmind/features/chat/data/tools/tool_event.dart';
+import 'package:localmind/features/chat/data/tools/tool_registry.dart';
+import 'package:localmind/features/chat/providers/chat_mcp_providers.dart';
+import 'package:localmind/features/chat/providers/chat_notifier.dart';
+import 'package:localmind/features/chat/providers/chat_params_providers.dart';
+import 'package:localmind/features/chat/providers/chat_service_providers.dart';
+import 'package:localmind/features/chat/providers/confirm_search_next_provider.dart';
+import 'package:localmind/features/chat/providers/model_selection_providers.dart';
+import 'package:localmind/features/chat/providers/tooling_providers.dart';
+import 'package:localmind/features/conversations/data/models/conversation.dart';
+import 'package:localmind/features/conversations/providers/conversation_providers.dart'
+    as conv;
+import 'package:localmind/features/models/data/models/model_info.dart';
+import 'package:localmind/features/servers/data/models/server.dart';
+import 'package:localmind/features/servers/providers/server_providers.dart';
+import 'package:localmind/features/settings/data/models/app_settings.dart';
+import 'package:localmind/features/voice_mode/providers/voice_mode_provider.dart';
+import 'package:localmind/mind/quick_ask_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+var _created = 0;
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late _ChatService chat;
+  late _Tools tools;
+
+  setUp(() {
+    chat = _ChatService();
+    tools = _Tools();
+    _created = 0;
+  });
+
+  Future<_Rig> open({
+    bool withServer = true,
+    Duration throttle = Duration.zero,
+  }) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final server = Server(
+      id: 'server',
+      name: 'Server',
+      type: ServerType.lmStudio,
+      host: '127.0.0.1',
+      port: 1234,
+      createdAt: DateTime.utc(2026),
+      lastConnectedAt: DateTime.utc(2026),
+      status: ConnectionStatus.connected,
+    );
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        activeServerProvider.overrideWith(() => _ActiveServer(server)),
+        activeChatTargetProvider.overrideWithValue(
+          withServer
+              ? ActiveChatTarget(
+                  server: server,
+                  selectedModel: ModelInfo(
+                    id: 'model',
+                    name: 'Model',
+                    serverType: ServerType.lmStudio,
+                    serverId: server.id,
+                    supportsToolUse: true,
+                  ),
+                  effectiveModelId: 'model',
+                  modelLabel: 'Model',
+                )
+              : const ActiveChatTarget(
+                  server: null,
+                  selectedModel: null,
+                  effectiveModelId: null,
+                  modelLabel: 'No model',
+                ),
+        ),
+        chatProvider.overrideWith(_Notifier.new),
+        chatServiceProvider.overrideWithValue(chat),
+        chatServiceFactoryProvider.overrideWithValue((_) => chat),
+        chatParamsProvider.overrideWithValue(ChatParameters.defaults()),
+        chatMcpConfigProvider.overrideWith(_McpOff.new),
+        toolRegistryProvider.overrideWithValue(
+          ToolRegistry(providers: [tools]),
+        ),
+        chatBackgroundServiceProvider.overrideWithValue(_Background()),
+        settingsProvider.overrideWith(_Settings.new),
+        voiceModeProvider.overrideWith(_VoiceIdle.new),
+        conv.conversationsProvider.overrideWith(_Conversations.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    final states = <Map<String, Object?>>[];
+    final stamps = <DateTime>[];
+    final controller = QuickAskController(
+      container,
+      (state) {
+        states.add(state);
+        stamps.add(DateTime.now());
+      },
+      throttle: throttle,
+      doneGrace: const Duration(milliseconds: 20),
+    );
+    addTearDown(controller.dispose);
+    return _Rig(
+      container,
+      container.read(chatProvider.notifier) as _Notifier,
+      controller,
+      states,
+      stamps,
+    );
+  }
+
+  Future<void> answer(String text) async {
+    chat.emit(text);
+    await chat.finish();
+    await _settle();
+  }
+
+  test('a new question opens a conversation and streams the answer', () async {
+    final rig = await open();
+
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Hello',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    await answer('Hi there');
+
+    expect(rig.states.first['phase'], 'waiting');
+    final last = rig.states.last;
+    expect(last['requestId'], 'r1');
+    expect(last['phase'], 'done');
+    expect(last['text'], 'Hi there');
+    expect(last['conversationId'], 'new-1');
+    expect(last['model'], 'Model');
+    expect(_created, 1);
+  });
+
+  test('the next question of the same panel continues the conversation',
+      () async {
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'First',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    await answer('One');
+
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r2',
+        'text': 'Second',
+        'newConversation': false,
+      }),
+    );
+    await _pump();
+    await answer('Two');
+
+    expect(_created, 1);
+    expect(chat.requests.last.length, greaterThan(chat.requests.first.length));
+    final last = rig.states.last;
+    expect(last['requestId'], 'r2');
+    expect(last['conversationId'], 'new-1');
+    expect(last['text'], 'Two');
+  });
+
+  test('newConversation starts another conversation', () async {
+    final rig = await open();
+    for (final id in ['r1', 'r2']) {
+      unawaited(
+        rig.controller.ask({
+          'requestId': id,
+          'text': 'Question',
+          'newConversation': true,
+        }),
+      );
+      await _pump();
+      await answer('Answer');
+    }
+
+    expect(_created, 2);
+    expect(rig.states.last['conversationId'], 'new-2');
+  });
+
+  test('the question waits for the resume of the last chat', () async {
+    final rig = await open();
+    final resume = Completer<void>();
+    rig.notifier.resume = resume.future;
+
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Hello',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    expect(chat.controllers, isEmpty);
+    expect(_created, 0);
+    expect(rig.states.last['phase'], 'waiting');
+
+    resume.complete();
+    await _pump();
+    expect(chat.controllers, hasLength(1));
+    await answer('Hi');
+    expect(rig.states.last['phase'], 'done');
+  });
+
+  test('without a server the error is reported and nothing is sent', () async {
+    final rig = await open(withServer: false);
+
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Hello',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+
+    final last = rig.states.last;
+    expect(last['phase'], 'error');
+    expect((last['error'] as Map)['code'], 'no_model');
+    expect(chat.controllers, isEmpty);
+    expect(_created, 0);
+  });
+
+  test('a tool request is shown and approve lets the tool run', () async {
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'What is new?',
+        'newConversation': true,
+        'confirmSearch': true,
+      }),
+    );
+    await _pump();
+    chat.callTool('web.search', {'query': 'cats'});
+    await chat.finish();
+    await _pump();
+
+    final waiting = rig.states.last;
+    expect(waiting['phase'], 'approval');
+    expect(waiting['approval'], {'name': 'web.search', 'query': 'cats'});
+    expect(tools.executed, isEmpty);
+
+    rig.controller.approve(true);
+    await _pump();
+    expect(tools.executed, ['web.search']);
+    await answer('Cats are fine.');
+    expect(rig.states.last['phase'], 'done');
+    expect(rig.states.last['text'], contains('Cats are fine.'));
+  });
+
+  test('a request is rejected when the panel is gone', () async {
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'What is new?',
+        'newConversation': true,
+        'confirmSearch': true,
+      }),
+    );
+    await _pump();
+    chat.callTool('web.search', {'query': 'cats'});
+    await chat.finish();
+    await _pump();
+    expect(rig.states.last['phase'], 'approval');
+
+    rig.controller.panelClosed();
+    await _pump();
+    expect(tools.executed, isEmpty);
+    expect(
+      rig.container.read(chatProvider).pendingToolApproval,
+      isNull,
+    );
+    await answer('Without search.');
+  });
+
+  test('after the answer a closed panel no longer rejects requests', () async {
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Hello',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    await answer('Hi');
+    expect(rig.states.last['phase'], 'done');
+    rig.controller.panelClosed();
+
+    // The user's own message in the same chat, now in the app.
+    rig.container.read(confirmSearchNextProvider.notifier).set(true);
+    unawaited(rig.notifier.sendMessage('My own question'));
+    await _pump();
+    chat.callTool('web.search', {'query': 'dogs'});
+    await chat.finish();
+    await _pump();
+    expect(rig.container.read(chatProvider).pendingToolApproval, isNotNull);
+
+    rig.notifier.approveTool(true);
+    await _pump();
+    expect(tools.executed, ['web.search']);
+    await answer('Dogs.');
+  });
+
+  test('stop ends the reply', () async {
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Hello',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    chat.emit('Part');
+    await _pump();
+
+    await rig.controller.stop();
+    await _settle();
+
+    expect(rig.states.last['phase'], 'stopped');
+  });
+
+  test('a chat switched in the app turns the phase into elsewhere', () async {
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Hello',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    rig.container
+        .read(conv.activeConversationIdProvider.notifier)
+        .setActiveConversationId('other');
+    await answer('Hi');
+
+    expect(rig.states.last['phase'], 'elsewhere');
+  });
+
+  test('states are sent no more often than the throttle', () async {
+    final rig = await open(throttle: const Duration(milliseconds: 80));
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Hello',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    chat.emit('a');
+    chat.emit('b');
+    await chat.finish();
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+
+    expect(rig.states.length, greaterThan(1));
+    expect(rig.states.last['phase'], 'done');
+    for (var i = 1; i < rig.stamps.length; i++) {
+      expect(
+        rig.stamps[i].difference(rig.stamps[i - 1]).inMilliseconds,
+        greaterThanOrEqualTo(70),
+      );
+    }
+  });
+
+  test('sources come from completed searches, http and https only', () {
+    ToolEvent event(
+      String name,
+      ToolEventStatus status,
+      String? result,
+    ) => ToolEvent(
+      eventId: 'e',
+      timestamp: DateTime.utc(2026),
+      status: status,
+      toolName: name,
+      providerType: ToolProviderType.builtIn,
+      result: result,
+    );
+
+    final sources = mindSourcesFrom([
+      event(
+        'web.search',
+        ToolEventStatus.completed,
+        '[{"title":"A","url":"https://a.com/x"},'
+            '{"title":"B","url":"javascript:alert(1)"},'
+            '{"title":"A again","url":"https://a.com/x"},'
+            '{"title":"","url":"https://b.org"}]',
+      ),
+      event('web.search', ToolEventStatus.failed, '[{"url":"https://c.com"}]'),
+      event('web.fetch', ToolEventStatus.completed, '[{"url":"https://d.com"}]'),
+      event('web.search', ToolEventStatus.completed, 'No results found.'),
+    ]);
+
+    expect(sources, [
+      {'title': 'A', 'url': 'https://a.com/x'},
+      {'title': 'b.org', 'url': 'https://b.org'},
+    ]);
+  });
+}
+
+Future<void> _pump() async {
+  for (var i = 0; i < 40; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+/// Long enough for the "done" grace period of the controller under test.
+Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 80));
+
+class _Rig {
+  _Rig(this.container, this.notifier, this.controller, this.states, this.stamps);
+
+  final ProviderContainer container;
+  final _Notifier notifier;
+  final QuickAskController controller;
+  final List<Map<String, Object?>> states;
+  final List<DateTime> stamps;
+}
+
+class _Notifier extends ChatNotifier {
+  final List<Message> saved = [];
+  Future<void> resume = Future<void>.value();
+
+  @override
+  ChatState build() => const ChatState();
+
+  @override
+  Future<void> get mindResumeDone => resume;
+
+  @override
+  Future<List<Message>> loadConversationMessages(String conversationId) async {
+    final byId = {
+      for (final m in saved)
+        if (m.conversationId == conversationId) m.id: m,
+    };
+    return byId.values.toList();
+  }
+
+  @override
+  Future<void> persistMessage(Message message) async {
+    saved.add(message);
+  }
+}
+
+class _ChatService implements ChatService {
+  final List<StreamController<ChatResponse>> controllers = [];
+  final List<List<Message>> requests = [];
+
+  void emit(String content) {
+    controllers.last.add(
+      ChatResponse(type: ChatResponseType.message, content: content),
+    );
+  }
+
+  void callTool(String name, [Map<String, dynamic> arguments = const {}]) {
+    controllers.last.add(
+      ChatResponse(
+        type: ChatResponseType.toolCall,
+        toolCall: ToolCallData(tool: name, arguments: arguments),
+      ),
+    );
+  }
+
+  Future<void> finish() async {
+    controllers.last.add(const ChatResponse(type: ChatResponseType.done));
+    await controllers.last.close();
+  }
+
+  @override
+  Stream<ChatResponse> sendMessage({
+    required Server server,
+    required String modelId,
+    required List<Message> messages,
+    required ChatParameters params,
+    List<McpIntegration>? integrations,
+    List<ToolDefinition>? tools,
+    bool continueGeneration = false,
+  }) {
+    final controller = StreamController<ChatResponse>();
+    controllers.add(controller);
+    requests.add(messages);
+    return controller.stream;
+  }
+
+  @override
+  void cancelStream() {}
+}
+
+class _Tools implements ToolProvider {
+  final executed = <String>[];
+
+  @override
+  Future<List<ToolDefinition>> listTools() async => [
+    for (final name in ['web.search', 'web.fetch'])
+      ToolDefinition(
+        name: name,
+        description: name,
+        inputSchema: const {'type': 'object'},
+        providerType: ToolProviderType.builtIn,
+      ),
+  ];
+
+  @override
+  Future<ToolExecutionResult> execute(
+    String name,
+    Map<String, dynamic> args,
+  ) async {
+    executed.add(name);
+    return const ToolExecutionResult.success('Result');
+  }
+}
+
+class _Conversations extends conv.ConversationsNotifier {
+  @override
+  Future<List<Conversation>> build() async => [];
+
+  @override
+  Future<Conversation> createConversation({
+    String? title,
+    String? personaId,
+    String? systemPrompt,
+    String? serverId,
+    String? modelId,
+    bool? mcpEnabled,
+    bool isTemporary = false,
+    String? folderId,
+  }) async {
+    _created++;
+    return Conversation(
+      id: 'new-$_created',
+      title: title ?? 'New Chat',
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+      serverId: serverId,
+      modelId: modelId,
+    );
+  }
+
+  @override
+  Future<void> syncConversationStats(
+    String id, {
+    required int messageCount,
+    required int characterCount,
+    String? preview,
+  }) async {}
+
+  @override
+  Future<void> updateTokenCount(String id, int totalTokenCount) async {}
+
+  @override
+  Future<void> incrementPromptsProcessed(String id) async {}
+}
+
+class _ActiveServer extends ActiveServerNotifier {
+  _ActiveServer(this.server);
+
+  final Server server;
+
+  @override
+  Server? build() => server;
+}
+
+class _McpOff extends ChatMcpConfigNotifier {
+  @override
+  ChatMcpConfig build() => const ChatMcpConfig(enabled: false);
+}
+
+class _Background extends ChatBackgroundService {
+  @override
+  Future<void> start() async {}
+
+  @override
+  Future<void> stop() async {}
+}
+
+class _Settings extends SettingsNotifier {
+  @override
+  AppSettings build() => AppSettings(
+    mcpEnabled: false,
+    newChatMcpEnabled: false,
+    resumeLastChat: false,
+    autoGenerateTitle: false,
+  );
+}
+
+class _VoiceIdle extends VoiceModeNotifier {
+  @override
+  VoiceModeState build() => const VoiceModeState();
+}
