@@ -29,6 +29,8 @@ double? mindAnswerTopOffset(ScrollController controller) {
   final parentData = last.parentData;
   if (parentData is! SliverMultiBoxAdaptorParentData) return null;
   final index = parentData.index;
+  // Mind: childManager is protected but only read here, to find the last item.
+  // ignore: invalid_use_of_protected_member
   if (index == null || index + 1 != found.childManager.childCount) {
     return null;
   }

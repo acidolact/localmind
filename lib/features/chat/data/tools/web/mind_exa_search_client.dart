@@ -123,6 +123,6 @@ class ExaSearchClient implements WebSearchClient {
         for (final highlight in highlights)
           if (_plain(highlight).isNotEmpty) _plain(highlight),
     ].join(' … ');
-    return [if (day != null) day, if (text.isNotEmpty) text].join(': ');
+    return [?day, if (text.isNotEmpty) text].join(': ');
   }
 }
