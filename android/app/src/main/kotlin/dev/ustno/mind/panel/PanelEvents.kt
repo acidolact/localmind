@@ -32,6 +32,9 @@ sealed interface PanelEvent {
     /** "Open in chat". */
     object OpenChat : PanelEvent
 
+    /** "New dialog": wipe the feed, the next question starts a new conversation. */
+    object NewDialog : PanelEvent
+
     /** The user changed the text in the edit field. */
     data class TextEdited(val text: String) : PanelEvent
 

@@ -30,7 +30,12 @@ data class Question(
     val text: String,
     val chipIds: List<String>,
     val attachmentIds: List<String>,
+    /** The person pressed "New dialog": this question starts a new conversation at the model. */
+    val newConversation: Boolean = false,
 )
+
+/** One finished exchange of the dialog, shown in the feed above the current question. */
+data class Turn(val question: String, val answer: String, val sources: List<QuickAskSource>)
 
 /**
  * Everything the view draws. [base], [sendWhenDone] and [holdFrom] are the controller's own bookkeeping:
@@ -67,4 +72,8 @@ data class PanelState(
     val inChat: Boolean = false,
     /** The answer is being read aloud. */
     val speaking: Boolean = false,
+    /** Earlier questions and answers of this dialog, oldest first. The current question is not in it. */
+    val history: List<Turn> = emptyList(),
+    /** "New dialog" was pressed and no answer has come yet. The controller's own bookkeeping. */
+    val newDialog: Boolean = false,
 )

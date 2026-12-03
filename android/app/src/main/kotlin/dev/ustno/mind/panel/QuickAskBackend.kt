@@ -217,7 +217,7 @@ class QuickAskBackend(
             "files" to emptyList<String>(),
             "search" to wantsSearch(question),
             "confirmSearch" to true,
-            "newConversation" to newConversation,
+            "newConversation" to (newConversation || question.newConversation),
         )
         newConversation = false
         val id = question.id

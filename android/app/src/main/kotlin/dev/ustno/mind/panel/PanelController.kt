@@ -38,6 +38,7 @@ class PanelController(
         is PanelEvent.MainUp -> mainUp(event.heldMs)
         is PanelEvent.Cancel -> cancel(openChat = false)
         is PanelEvent.OpenChat -> cancel(openChat = true)
+        is PanelEvent.NewDialog -> startNewDialog()
         is PanelEvent.TextEdited -> textEdited(event.text)
         is PanelEvent.RecordingText -> recordingText(event.text)
         is PanelEvent.RecordingFinished -> recordingFinished(event.text)
@@ -57,12 +58,22 @@ class PanelController(
         is PanelEvent.SearchInfoChanged -> searchInfoChanged(event.ready, event.on)
     }
 
-    private fun fresh(phase: Phase): PanelState = PanelState(
+    private fun fresh(phase: Phase, closing: Boolean = false): PanelState = PanelState(
         phase = phase,
         // Mind: the search switch keeps its value between questions.
         chips = state.chips.map { if (it.id == Chip.SEARCH) it else it.copy(selected = false) },
         questionId = state.questionId,
+        // Mind: the feed of the dialog survives a new question; closing the panel wipes it.
+        history = if (closing) emptyList() else historyAfter(),
+        newDialog = !closing && state.newDialog,
     )
+
+    /** The feed after the current state is left: an answered question joins it; an answer in the chat ends it. */
+    private fun historyAfter(): List<Turn> {
+        if (state.phase != Phase.Answer || state.text.isBlank()) return state.history
+        if (state.inChat) return emptyList()
+        return state.history + Turn(state.text.trim(), state.answer, state.sources)
+    }
 
     private fun recordingNow(): Boolean =
         state.phase == Phase.Recording || state.phase == Phase.Finishing
@@ -113,7 +124,7 @@ class PanelController(
     private fun onHide(forCamera: Boolean): List<PanelEffect> {
         if (forCamera) return emptyList()
         val effects = stopWork()
-        state = fresh(Phase.Idle)
+        state = fresh(Phase.Idle, closing = true)
         return effects
     }
 
@@ -143,6 +154,7 @@ class PanelController(
             text = state.text.trim(),
             chipIds = state.chips.filter { it.selected && it.enabled }.map { it.id },
             attachmentIds = state.attachments.map { it.id },
+            newConversation = state.newDialog,
         )
         state = state.copy(
             phase = Phase.Sending,
@@ -156,6 +168,13 @@ class PanelController(
             inChat = false,
         )
         return listOf(PanelEffect.Ask(question))
+    }
+
+    /** "New dialog" after an answer or an error: the feed and the current exchange go, recording starts. */
+    private fun startNewDialog(): List<PanelEffect> {
+        if (state.phase != Phase.Answer && state.phase != Phase.Error) return emptyList()
+        state = state.copy(history = emptyList(), text = "", answer = "", sources = emptyList(), newDialog = true)
+        return begin(vibrate = false)
     }
 
     private fun editText(): List<PanelEffect> = when (state.phase) {
@@ -231,7 +250,7 @@ class PanelController(
         if (state.phase == Phase.Sending && !openChat) effects.add(PanelEffect.StopBackend)
         if (openChat) effects.add(PanelEffect.OpenInChat)
         effects.add(PanelEffect.Hide)
-        state = fresh(Phase.Idle)
+        state = fresh(Phase.Idle, closing = true)
         return effects
     }
 
@@ -285,12 +304,12 @@ class PanelController(
     private fun current(id: Int): Boolean = state.phase == Phase.Sending && id == state.questionId
 
     private fun answerPart(id: Int, text: String): List<PanelEffect> {
-        if (current(id)) state = state.copy(answer = text)
+        if (current(id)) state = state.copy(answer = text, newDialog = false)
         return emptyList()
     }
 
     private fun answerDone(id: Int, text: String): List<PanelEffect> {
-        if (current(id)) state = state.copy(phase = Phase.Answer, answer = text, approval = null)
+        if (current(id)) state = state.copy(phase = Phase.Answer, answer = text, approval = null, newDialog = false)
         return emptyList()
     }
 
