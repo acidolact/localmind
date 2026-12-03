@@ -58,6 +58,23 @@ sealed interface PanelEvent {
 
     /** The "Copy" button under the answer. */
     object CopyAnswer : PanelEvent
+
+    /** Backend: tool step, sources and pending request of question [id]. */
+    data class AnswerFrame(
+        val id: Int,
+        val tool: QuickAskCall?,
+        val sources: List<QuickAskSource>,
+        val approval: QuickAskCall?,
+    ) : PanelEvent
+
+    /** Backend: the answer to question [id] goes on in the chat screen. */
+    data class AnswerElsewhere(val id: Int) : PanelEvent
+
+    /** Backend: the answer to question [id] was stopped; [text] is what was written. */
+    data class AnswerStopped(val id: Int, val text: String) : PanelEvent
+
+    /** The "Yes" or "No" of the request card. */
+    data class Approve(val ok: Boolean) : PanelEvent
 }
 
 /** What the outside world must do, in the given order. */
@@ -88,4 +105,7 @@ sealed interface PanelEffect {
 
     /** Put [text] (the answer) on the clipboard. */
     data class CopyAnswer(val text: String) : PanelEffect
+
+    /** Pass the person's yes or no to [PanelBackend.approve]. */
+    data class Approve(val ok: Boolean) : PanelEffect
 }

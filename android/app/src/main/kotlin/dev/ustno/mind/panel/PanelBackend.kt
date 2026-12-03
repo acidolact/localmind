@@ -29,4 +29,13 @@ interface AnswerSink {
 
     /** [code] is a short code, never the question or the answer. */
     fun onFailed(code: String)
+
+    /** Every frame of the question, before [onPart] or the final call: tool step, sources, pending request. */
+    fun onFrame(frame: QuickAskFrame) {}
+
+    /** The person switched the chat in the app: the answer goes on there and no more calls come. */
+    fun onElsewhere() {}
+
+    /** The answer was stopped; [text] is what was written. No more calls come. */
+    fun onStopped(text: String) {}
 }

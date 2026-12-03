@@ -50,4 +50,12 @@ data class PanelState(
     val downloadPercent: Int = 0,
     /** The answer was copied: the "Copy" button says "Copied". */
     val copied: Boolean = false,
+    /** The last tool step of the answer ("Searching: …"). Null when there is none. */
+    val tool: QuickAskCall? = null,
+    /** Sources of the answer, newest frame wins. */
+    val sources: List<QuickAskSource> = emptyList(),
+    /** A request the person must answer with yes or no, only in [Phase.Sending]. */
+    val approval: QuickAskCall? = null,
+    /** The person switched the chat in the app: the answer goes on there. */
+    val inChat: Boolean = false,
 )
