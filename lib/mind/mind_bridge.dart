@@ -13,7 +13,8 @@ import 'quick_ask_controller.dart' show QuickAskController;
 
 /// Channel between the Flutter engine and the Kotlin quick-ask panel.
 /// Probe: `ping` (Kotlin to Dart) and `ready` (Dart to Kotlin). Quick ask:
-/// `ask`, `stop`, `approve`, `openInChat`, `panelClosed` (Kotlin to Dart) and
+/// `ask`, `stop`, `approve`, `openInChat`, `speak`, `stopSpeaking`,
+/// `panelClosed` (Kotlin to Dart) and
 /// `state` (Dart to Kotlin); the work is done by [QuickAskController].
 /// Channel calls must run on the platform main thread; Dart handlers
 /// already do.
@@ -84,6 +85,12 @@ class MindBridge {
         return null;
       case 'openInChat':
         return await _quickAsk?.openInChat() ?? false;
+      case 'speak':
+        unawaited(_quickAsk?.speak());
+        return null;
+      case 'stopSpeaking':
+        _quickAsk?.stopSpeaking();
+        return null;
       case 'panelClosed':
         _quickAsk?.panelClosed();
         return null;

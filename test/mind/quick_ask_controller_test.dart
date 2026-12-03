@@ -28,6 +28,7 @@ import 'package:localmind/features/models/data/models/model_info.dart';
 import 'package:localmind/features/servers/data/models/server.dart';
 import 'package:localmind/features/servers/providers/server_providers.dart';
 import 'package:localmind/features/settings/data/models/app_settings.dart';
+import 'package:localmind/features/tts/providers/tts_providers.dart';
 import 'package:localmind/features/voice_mode/providers/voice_mode_provider.dart';
 import 'package:localmind/mind/quick_ask_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -99,6 +100,7 @@ void main() {
         settingsProvider.overrideWith(_Settings.new),
         voiceModeProvider.overrideWith(_VoiceIdle.new),
         conv.conversationsProvider.overrideWith(_Conversations.new),
+        ttsProvider.overrideWith(_SpeechTts.new),
       ],
     );
     addTearDown(container.dispose);
@@ -128,6 +130,71 @@ void main() {
     await chat.finish();
     await _settle();
   }
+
+  test('speak reads the answer and reports speaking until it ends', () async {
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Hello',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    await answer('Hi there');
+    expect(rig.states.last['speaking'], false);
+
+    await rig.controller.speak();
+    await _settle();
+    final tts = rig.container.read(ttsProvider.notifier) as _SpeechTts;
+    expect(tts.spoken, ['Hi there']);
+    expect(rig.states.last['speaking'], true);
+
+    tts.finish();
+    await _settle();
+    expect(rig.states.last['speaking'], false);
+  });
+
+  test('stopSpeaking stops the engine and a new question drops speech',
+      () async {
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Hello',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    await answer('Hi there');
+    await rig.controller.speak();
+    await _settle();
+    final tts = rig.container.read(ttsProvider.notifier) as _SpeechTts;
+
+    rig.controller.stopSpeaking();
+    await _settle();
+    expect(tts.stops, 1);
+    expect(rig.states.last['speaking'], false);
+
+    await rig.controller.speak();
+    await _settle();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r2',
+        'text': 'Again',
+        'newConversation': false,
+      }),
+    );
+    await _pump();
+    expect(tts.stops, 2);
+  });
+
+  test('speak does nothing before the answer is over', () async {
+    final rig = await open();
+    await rig.controller.speak();
+    final tts = rig.container.read(ttsProvider.notifier) as _SpeechTts;
+    expect(tts.spoken, isEmpty);
+  });
 
   test('a new question opens a conversation and streams the answer', () async {
     final rig = await open();
@@ -432,6 +499,35 @@ Future<void> _pump() async {
 
 /// Long enough for the "done" grace period of the controller under test.
 Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 80));
+
+class _SpeechTts extends TtsNotifier {
+  final List<String> spoken = [];
+  int stops = 0;
+
+  @override
+  TtsState build() => const TtsState();
+
+  @override
+  Future<void> speak(
+    String text, {
+    EngineId? engineId,
+    String? voiceId,
+    bool isPreview = false,
+    String? messageId,
+    String? conversationId,
+  }) async {
+    spoken.add(text);
+    state = state.copyWith(isSpeaking: true, playingContent: text);
+  }
+
+  @override
+  Future<void> stop() async {
+    stops++;
+    state = const TtsState();
+  }
+
+  void finish() => state = const TtsState();
+}
 
 class _Rig {
   _Rig(this.container, this.notifier, this.controller, this.states, this.stamps);
