@@ -41,6 +41,7 @@ void main() {
       isStreaming: true,
     );
     auto.scheduleAutoScroll(controller: controller, streaming: true);
+    tester.binding.scheduleFrame();
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
   }
@@ -70,6 +71,7 @@ void main() {
       isStreaming: false,
     );
     auto.scheduleAutoScroll(controller: controller, streaming: false);
+    tester.binding.scheduleFrame();
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(controller.offset, controller.position.maxScrollExtent);
