@@ -18,7 +18,6 @@ import 'package:localmind/features/servers/providers/server_providers.dart';
 import 'package:localmind/features/settings/data/models/app_settings.dart';
 import 'package:localmind/features/stt/providers/stt_providers.dart';
 import 'package:localmind/features/tts/providers/tts_providers.dart';
-import 'package:localmind/features/voice_mode/providers/voice_mode_provider.dart';
 import 'package:localmind/l10n/app_localizations.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
@@ -63,11 +62,6 @@ class _StubSttNotifier extends SttNotifier {
 
   @override
   SttState build() => const SttState(isAvailable: false);
-}
-
-class _StubVoiceModeNotifier extends VoiceModeNotifier {
-  @override
-  VoiceModeState build() => VoiceModeState();
 }
 
 class _ConnectedStatus extends ConnectionStatusNotifier {
@@ -147,7 +141,6 @@ Widget _inputHost({required ChatState chatState, bool showIndicator = true}) {
       conv.conversationsProvider.overrideWith(_EmptyConversations.new),
       ttsProvider.overrideWith(_StubTtsNotifier.new),
       sttProvider.overrideWith(_StubSttNotifier.new),
-      voiceModeProvider.overrideWith(_StubVoiceModeNotifier.new),
       appHapticsProvider.overrideWith((ref) => AppHaptics(() => false)),
       connectionStatusProvider.overrideWith(_ConnectedStatus.new),
       activeServerProvider.overrideWith(_ActiveServer.new),

@@ -28,7 +28,6 @@ import 'package:localmind/features/models/data/models/model_info.dart';
 import 'package:localmind/features/servers/data/models/server.dart';
 import 'package:localmind/features/servers/providers/server_providers.dart';
 import 'package:localmind/features/settings/data/models/app_settings.dart';
-import 'package:localmind/features/voice_mode/providers/voice_mode_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -88,7 +87,6 @@ void main() {
         ),
         chatBackgroundServiceProvider.overrideWithValue(_Background()),
         settingsProvider.overrideWith(_Settings.new),
-        voiceModeProvider.overrideWith(_VoiceIdle.new),
         conv.conversationsProvider.overrideWith(_Conversations.new),
       ],
     );
@@ -618,9 +616,4 @@ class _Settings extends SettingsNotifier {
     resumeLastChat: false,
     autoGenerateTitle: false,
   );
-}
-
-class _VoiceIdle extends VoiceModeNotifier {
-  @override
-  VoiceModeState build() => const VoiceModeState();
 }

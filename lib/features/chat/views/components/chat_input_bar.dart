@@ -15,13 +15,8 @@ import '../../../../core/services/app_haptics.dart';
 import '../../../../core/utils/safe_file_picker.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../conversations/providers/conversation_providers.dart' as conv;
 import '../../../saved_messages/views/components/saved_message_picker_sheet.dart';
 import '../../../servers/providers/server_providers.dart';
-import '../../../stt/providers/stt_providers.dart';
-import '../../../stt/utils/stt_error_messages.dart';
-import '../../../tts/providers/tts_providers.dart';
-import '../../../voice_mode/providers/voice_mode_provider.dart';
 import '../../providers/chat_providers.dart';
 import '../../providers/tooling_providers.dart';
 import '../../utils/attachment_helpers.dart';
@@ -35,7 +30,6 @@ import 'library_in_chat_chip.dart';
 import '../../providers/library_in_chat_provider.dart';
 import '../../../library/providers/library_providers.dart';
 import 'image_preview_dialog.dart';
-import '../../../voice_mode/views/voice_mode_overlay.dart';
 
 class ChatInputBar extends ConsumerStatefulWidget {
   const ChatInputBar({
@@ -107,25 +101,14 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
 
   late Animation<double> _sendButtonScale;
 
-  late AnimationController _micAnimController;
-
   /// Drives the clockwise ring drawn around the send button while it's held
   /// down. Reaching the end (3s) triggers AI-generated-user-message instead
   /// of the normal tap/short-hold actions.
   late AnimationController _holdProgressController;
 
-  String _preSpeechText = '';
-  String? _lastStreamingConversationId;
-
   @override
   void initState() {
     super.initState();
-
-    if (ref.read(isStreamingProvider)) {
-      _lastStreamingConversationId = ref.read(
-        conv.activeConversationIdProvider,
-      );
-    }
 
     _focusNode = widget.focusNode ?? FocusNode();
     _incognitoFocus = FocusNode();
@@ -138,12 +121,6 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
 
     _sendButtonScale = Tween<double>(begin: 1.0, end: 1.1).animate(
       CurvedAnimation(parent: _sendButtonAnimController, curve: Curves.easeOut),
-    );
-
-    _micAnimController = AnimationController(
-      duration: const Duration(milliseconds: 800),
-
-      vsync: this,
     );
 
     _holdProgressController =
@@ -208,8 +185,6 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
     _incognitoFocus.dispose();
 
     _sendButtonAnimController.dispose();
-
-    _micAnimController.dispose();
 
     _holdProgressController.dispose();
 
@@ -397,143 +372,6 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
       case AttachAction.turnInstruction:
         await showTurnInstructionDialog(context, ref);
     }
-  }
-
-  Future<void> _handleMicToggle() async {
-    final stt = ref.read(sttProvider.notifier);
-
-    final isListening = ref.read(sttProvider).isListening;
-
-    ref.read(appHapticsProvider).light();
-
-    if (isListening) {
-      await stt.stopListening();
-    } else {
-      _preSpeechText = _controller.text;
-
-      await stt.startListening(onResult: _onSpeechResult);
-    }
-  }
-
-  void _onSpeechResult(String words) {
-    if (words.isEmpty || !mounted) return;
-    setState(() {
-      if (_preSpeechText.isEmpty) {
-        _controller.text = words;
-      } else {
-        _controller.text = '$_preSpeechText $words';
-      }
-
-      _controller.selection = TextSelection.fromPosition(
-        TextPosition(offset: _controller.text.length),
-      );
-    });
-  }
-
-  Widget _buildMicButton(bool isListening, ThemeData theme) {
-    final l10n = AppLocalizations.of(context)!;
-
-    final isDark = theme.brightness == Brightness.dark;
-
-    return AnimatedBuilder(
-      animation: _micAnimController,
-
-      builder: (context, child) {
-        final pulseValue = isListening ? _micAnimController.value : 0.0;
-
-        return Container(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-
-            boxShadow: [
-              if (isListening)
-                BoxShadow(
-                  color: Colors.red.withValues(alpha: 0.4 * pulseValue),
-
-                  blurRadius: 8 + (8 * pulseValue),
-
-                  spreadRadius: 1 + (3 * pulseValue),
-                ),
-            ],
-          ),
-
-          child: Container(
-            width: 40,
-
-            height: 40,
-
-            decoration: BoxDecoration(
-              color: isListening
-                  ? Colors.red
-                  : theme.colorScheme.onSurface.withValues(alpha: 0.05),
-
-              shape: BoxShape.circle,
-            ),
-
-            child: IconButton(
-              padding: EdgeInsets.zero,
-
-              icon: HugeIcon(
-                icon: HugeIcons.strokeRoundedMic01,
-                size: 22,
-                color: isListening
-                    ? (isDark ? Colors.white : Colors.black)
-                    : theme.colorScheme.onSurface.withValues(alpha: 0.7),
-              ),
-
-              onPressed: _handleMicToggle,
-
-              tooltip: isListening
-                  ? l10n.stop_listening_tooltip
-                  : l10n.start_listening_tooltip,
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildVoiceModeButton(ThemeData theme) {
-    final isDark = theme.brightness == Brightness.dark;
-    final modelReady = ref.watch(activeChatTargetProvider).isReady;
-    final l10n = AppLocalizations.of(context)!;
-
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF6366F1).withValues(alpha: 0.15)
-            : const Color(0xFF4F46E5).withValues(alpha: 0.1),
-        shape: BoxShape.circle,
-      ),
-      child: IconButton(
-        padding: EdgeInsets.zero,
-        icon: HugeIcon(
-          icon: HugeIcons.strokeRoundedAudioWave01,
-          size: 20,
-          color: isDark ? const Color(0xFF6366F1) : const Color(0xFF4F46E5),
-        ),
-        onPressed: !modelReady
-            ? () {
-                ref.read(appHapticsProvider).light();
-                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                  SnackBar(content: Text(l10n.model_required_toast)),
-                );
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  builder: (_) => const ModelPickerSheet(),
-                );
-              }
-            : () {
-                ref.read(appHapticsProvider).light();
-                VoiceModeOverlay.show(context);
-              },
-        tooltip: modelReady ? 'Voice mode' : l10n.model_required_toast,
-      ),
-    );
   }
 
   Widget _buildAddButton(
@@ -923,22 +761,6 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
         ? l10n.chat_input_hint_assistant
         : l10n.chat_input_hint;
 
-    final sttState = ref.watch(sttProvider);
-
-    final isListening = sttState.isListening;
-
-    if (isListening) {
-      if (!_micAnimController.isAnimating) {
-        _micAnimController.repeat(reverse: true);
-      }
-    } else {
-      if (_micAnimController.isAnimating) {
-        _micAnimController.stop();
-
-        _micAnimController.reset();
-      }
-    }
-
     ref.listen<String?>(widgetPendingPromptProvider, (previous, next) {
       if (next != null && next.isNotEmpty) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -952,91 +774,6 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
         });
       }
     });
-
-    ref.listen<String?>(sttProvider.select((s) => s.error), (previous, next) {
-      if (next != null && mounted) {
-        final voiceState = ref.read(voiceModeProvider);
-        final voiceActive =
-            voiceState.isActive || voiceState.phase != VoiceModePhase.idle;
-        if (voiceActive) return;
-
-        final message = sttErrorMessage(AppLocalizations.of(context), next);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          ScaffoldMessenger.maybeOf(
-            context,
-          )?.showSnackBar(SnackBar(content: Text(message)));
-        });
-      }
-    });
-
-    // Voice-to-voice: when the LLM stops producing output and any auto-TTS
-    // playback has finished (or was never scheduled), restart the mic so the
-    // user can speak again without pressing the mic button.
-    //
-    // NOTE: This callback is intentionally not async. Riverpod's `ref.listen`
-    // subscribes synchronously and tears the listener down when the widget
-    // deactivates, but an async listener that touches `ref` after an `await`
-    // throws
-    // "Using 'ref' when a widget is about to or has been unmounted is unsafe"
-    // if the State deactivates between the await and the next ref read.
-    // Schedule the actual restart on the microtask queue instead.
-    ref.listen<bool>(isStreamingProvider, (previous, next) {
-      if (next == true) {
-        _lastStreamingConversationId = ref.read(
-          conv.activeConversationIdProvider,
-        );
-        return;
-      }
-      if (previous != true || next != false || !mounted) return;
-      // When the user switches from a streaming chat to a non-streaming one,
-      // isStreamingProvider flips true → false because the *open* chat changed,
-      // not because a reply finished. Ignore that flip so auto-speak doesn't
-      // restart the mic on a chat switch (#94 concurrent generation).
-      final priorConvId = _lastStreamingConversationId;
-      _lastStreamingConversationId = null;
-      if (priorConvId != null &&
-          ref.read(activeGenerationsProvider).containsKey(priorConvId)) {
-        return;
-      }
-
-      final shouldAutoSpeak = ref.read(settingsProvider).autoSpeakEnabled;
-      final voiceState = ref.read(voiceModeProvider);
-      final voiceActive =
-          voiceState.isActive || voiceState.phase != VoiceModePhase.idle;
-      final ttsSpeaking = ref.read(ttsProvider).isSpeaking;
-      final sttActive = ref.read(sttProvider).isListening;
-      if (!shouldAutoSpeak || voiceActive || ttsSpeaking || sttActive) return;
-
-      _preSpeechText = _controller.text;
-      final preSpeechText = _preSpeechText;
-      Future.microtask(() async {
-        // Small delay so the OS finishes releasing the audio session before
-        // we ask for the microphone again.
-        await Future.delayed(const Duration(milliseconds: 200));
-        if (!mounted) return;
-        if (ref.read(sttProvider).isListening) return;
-        if (ref.read(isStreamingProvider)) return;
-        await ref
-            .read(sttProvider.notifier)
-            .startListening(onResult: _onSpeechResult);
-        // Ensure _preSpeechText didn't drift while the async chain ran.
-        if (mounted && _preSpeechText == preSpeechText) {
-          _preSpeechText = _controller.text;
-        }
-      });
-    });
-
-    final aiUserHoldEnabled = ref.watch(
-      settingsProvider.select((s) => s.aiUserResponseEnabled),
-    );
-    final showVoiceModeInSendSlot =
-        !isImageGeneration &&
-        !widget.isStreaming &&
-        !_isGeneratingAiUser &&
-        !aiUserHoldEnabled &&
-        _controller.text.trim().isEmpty &&
-        _attachedFiles.isEmpty;
 
     final canSend =
         widget.enabled &&
@@ -1364,23 +1101,16 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
                     ],
                   ),
                 ),
-                if (!isImageGeneration) _buildMicButton(isListening, theme),
                 const SizedBox(width: 6),
-                // An empty composer offers voice mode where send would be,
-                // unless holding send is set to draft the user's reply with
-                // AI — that gesture needs the send button.
-                if (showVoiceModeInSendSlot)
-                  _buildVoiceModeButton(theme)
-                else
-                  SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: OverflowBox(
-                      maxWidth: 44,
-                      maxHeight: 44,
-                      child: _buildActionButton(canSend, theme),
-                    ),
+                SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: OverflowBox(
+                    maxWidth: 44,
+                    maxHeight: 44,
+                    child: _buildActionButton(canSend, theme),
                   ),
+                ),
               ],
             ),
           ],

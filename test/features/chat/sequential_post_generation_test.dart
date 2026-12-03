@@ -20,7 +20,6 @@ import 'package:localmind/features/on_device/providers/on_device_providers.dart'
 import 'package:localmind/features/servers/data/models/server.dart';
 import 'package:localmind/features/servers/providers/server_providers.dart';
 import 'package:localmind/features/settings/data/models/app_settings.dart';
-import 'package:localmind/features/voice_mode/providers/voice_mode_provider.dart';
 
 void main() {
   test(
@@ -85,7 +84,6 @@ void main() {
           activeServerProvider.overrideWith(_TestServerNotifier.new),
           selectedModelProvider.overrideWith(_TestModelNotifier.new),
           onDeviceEngineProvider.overrideWith(_TestOnDeviceEngineNotifier.new),
-          voiceModeProvider.overrideWith(_TestVoiceModeNotifier.new),
           settingsProvider.overrideWith(_TestSettingsNotifier.new),
         ],
       );
@@ -173,7 +171,6 @@ void main() {
           activeServerProvider.overrideWith(_TestServerNotifier.new),
           selectedModelProvider.overrideWith(_TestModelNotifier.new),
           onDeviceEngineProvider.overrideWith(_TestOnDeviceEngineNotifier.new),
-          voiceModeProvider.overrideWith(_TestVoiceModeNotifier.new),
           settingsProvider.overrideWith(_TestSettingsNotifier.new),
         ],
       );
@@ -277,7 +274,6 @@ ProviderContainer _smartReplyContainer({
       activeServerProvider.overrideWith(_TestServerNotifier.new),
       selectedModelProvider.overrideWith(_TestModelNotifier.new),
       onDeviceEngineProvider.overrideWith(_TestOnDeviceEngineNotifier.new),
-      voiceModeProvider.overrideWith(_TestVoiceModeNotifier.new),
       settingsProvider.overrideWith(
         () => _TestSettingsNotifier(smartReplyEnabled: smartReplyEnabled),
       ),
@@ -331,11 +327,6 @@ class _SequentialTrackingChatService implements ChatService {
 
   @override
   void cancelStream() {}
-}
-
-class _TestVoiceModeNotifier extends VoiceModeNotifier {
-  @override
-  VoiceModeState build() => const VoiceModeState();
 }
 
 class _TestConversationsNotifier extends ConversationsNotifier {

@@ -28,7 +28,6 @@ import 'package:localmind/features/servers/data/models/server.dart';
 import 'package:localmind/features/servers/providers/server_providers.dart';
 import 'package:localmind/features/settings/data/models/app_settings.dart';
 import 'package:localmind/features/tts/providers/tts_providers.dart';
-import 'package:localmind/features/voice_mode/providers/voice_mode_provider.dart';
 import 'package:localmind/mind/quick_ask_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -97,7 +96,6 @@ void main() {
         ),
         chatBackgroundServiceProvider.overrideWithValue(_Background()),
         settingsProvider.overrideWith(_Settings.new),
-        voiceModeProvider.overrideWith(_VoiceIdle.new),
         conv.conversationsProvider.overrideWith(_Conversations.new),
         ttsProvider.overrideWith(_SpeechTts.new),
       ],
@@ -702,9 +700,4 @@ class _Settings extends SettingsNotifier {
     resumeLastChat: false,
     autoGenerateTitle: false,
   );
-}
-
-class _VoiceIdle extends VoiceModeNotifier {
-  @override
-  VoiceModeState build() => const VoiceModeState();
 }

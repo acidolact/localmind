@@ -22,7 +22,6 @@ import 'package:localmind/features/library/utils/library_search_index.dart';
 import 'package:localmind/features/models/data/models/model_info.dart';
 import 'package:localmind/features/servers/data/models/server.dart';
 import 'package:localmind/features/servers/providers/server_providers.dart';
-import 'package:localmind/features/voice_mode/providers/voice_mode_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _server = Server(
@@ -66,7 +65,6 @@ Future<(List<Message>, bool)> _send({required bool useLibrary}) async {
       chatProvider.overrideWith(() => _ChatNotifier(false)),
       chatMcpConfigProvider.overrideWith(_McpConfig.new),
       chatBackgroundServiceProvider.overrideWithValue(_Background()),
-      voiceModeProvider.overrideWith(_VoiceMode.new),
       chatServiceFactoryProvider.overrideWithValue((_) => chat),
       chatParamsProvider.overrideWithValue(ChatParameters.defaults()),
       librarySearchIndexProvider.overrideWith((_) async => index),
@@ -218,9 +216,4 @@ class _Background extends ChatBackgroundService {
 
   @override
   Future<void> stop() async {}
-}
-
-class _VoiceMode extends VoiceModeNotifier {
-  @override
-  VoiceModeState build() => const VoiceModeState();
 }

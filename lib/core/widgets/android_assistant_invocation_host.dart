@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/voice_mode/providers/voice_mode_provider.dart';
-import '../../features/voice_mode/views/voice_mode_overlay.dart';
 import '../services/android_assistant_service.dart';
 
 class AndroidAssistantInvocationHost extends ConsumerStatefulWidget {
@@ -20,7 +18,6 @@ class AndroidAssistantInvocationHost extends ConsumerStatefulWidget {
 class _AndroidAssistantInvocationHostState
     extends ConsumerState<AndroidAssistantInvocationHost> {
   StreamSubscription<void>? _subscription;
-  bool _isShowingVoiceMode = false;
 
   @override
   void initState() {
@@ -28,24 +25,12 @@ class _AndroidAssistantInvocationHostState
     final service = ref.read(androidAssistantServiceProvider);
     if (!service.isSupportedPlatform) return;
 
-    _subscription = service.invocations.listen((_) {
-      unawaited(_showVoiceMode());
-    });
+    // Mind: voice mode removed; the assistant gesture opens the quick-ask
+    // panel natively, so there is nothing to show from Dart.
+    _subscription = service.invocations.listen((_) {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(service.initialize());
     });
-  }
-
-  Future<void> _showVoiceMode() async {
-    if (!mounted || _isShowingVoiceMode) return;
-    if (ref.read(voiceModeProvider).isActive) return;
-
-    _isShowingVoiceMode = true;
-    try {
-      await VoiceModeOverlay.show(context);
-    } finally {
-      _isShowingVoiceMode = false;
-    }
   }
 
   @override
