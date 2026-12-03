@@ -19,6 +19,7 @@ import 'package:localmind/features/chat/providers/chat_notifier.dart';
 import 'package:localmind/features/chat/providers/chat_params_providers.dart';
 import 'package:localmind/features/chat/providers/chat_service_providers.dart';
 import 'package:localmind/features/chat/providers/confirm_search_next_provider.dart';
+import 'package:localmind/features/chat/providers/mind_search_off_next_provider.dart';
 import 'package:localmind/features/chat/providers/model_selection_providers.dart';
 import 'package:localmind/features/chat/providers/tooling_providers.dart';
 import 'package:localmind/features/conversations/data/models/conversation.dart';
@@ -171,6 +172,27 @@ void main() {
 
     expect(container.read(chatProvider).pendingToolApproval, isNull);
     expect(tools.executed, ['web.search', 'web.fetch']);
+    chat.emit('Done.');
+    await chat.finish();
+    await _pump();
+  });
+
+  test('with search switched off no web tools are offered', () async {
+    final (container, notifier) = await open(confirm: false);
+    container.read(mindSearchOffNextProvider.notifier).set(true);
+
+    await notifier.sendMessage('What is new today?');
+    await _pump();
+    expect(chat.offered.single, isEmpty);
+    expect(container.read(mindSearchOffNextProvider), isFalse);
+    chat.emit('From memory.');
+    await chat.finish();
+    await _pump();
+    expect(container.read(chatProvider).messages.last.content, 'From memory.');
+
+    await notifier.sendMessage('And now?');
+    await _pump();
+    expect(chat.offered.last!.map((t) => t.name), ['web.search', 'web.fetch']);
     chat.emit('Done.');
     await chat.finish();
     await _pump();

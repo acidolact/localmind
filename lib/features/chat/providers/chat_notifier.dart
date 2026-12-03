@@ -65,6 +65,8 @@ import 'turn_instruction_provider.dart';
 import 'web_search_next_provider.dart';
 // Mind: ask before web tools on this turn.
 import 'confirm_search_next_provider.dart';
+// Mind: web search switched off for this turn.
+import 'mind_search_off_next_provider.dart';
 import '../utils/message_variants.dart';
 import '../../tts/providers/tts_providers.dart';
 import '../../stt/providers/stt_providers.dart' as stt;
@@ -327,8 +329,9 @@ class ChatNotifier extends Notifier<ChatState> {
   Future<List<ToolDefinition>> _toolsForTurn(
     bool mcpEnabled,
     Server server,
-    ModelInfo? model,
-  ) async {
+    ModelInfo? model, {
+    bool webOff = false,
+  }) async {
     final toolModel = model?.supportsToolUse ?? false;
     final mayOfferWeb = mindMayOfferWebTools(
       serverType: server.type,
@@ -352,13 +355,15 @@ class ChatNotifier extends Notifier<ChatState> {
       return const [];
     }
     if (!ref.mounted) return const [];
-    return mindSelectTools(
+    final picked = mindSelectTools(
       all,
       mcpEnabled: mcpEnabled,
       serverType: server.type,
       modelSupportsToolUse: toolModel,
       integrations: ref.read(chatMcpConfigProvider).integrations,
     );
+    // Mind: web search switched off for this reply.
+    return webOff ? mindWithoutOwnWebTools(picked) : picked;
   }
 
   /// Whether the open chat's reply may keep streaming after the user leaves
@@ -1331,9 +1336,14 @@ class ChatNotifier extends Notifier<ChatState> {
     final turnInstruction = target.isImageGeneration
         ? null
         : ref.read(turnInstructionProvider.notifier).take();
+    // Mind: consumed by this send like searchWeb.
+    final searchOff =
+        !target.isImageGeneration &&
+        ref.read(mindSearchOffNextProvider.notifier).take();
     final searchWeb =
         !target.isImageGeneration &&
         ref.read(webSearchNextProvider.notifier).take() &&
+        !searchOff &&
         content.trim().isNotEmpty;
     // Mind: consumed by this send like searchWeb.
     final confirmSearch =
@@ -1490,6 +1500,7 @@ class ChatNotifier extends Notifier<ChatState> {
     session.resetStreamMetrics();
     session.resetCheckpointMetrics();
     session.updateSavedMetrics(assistantMessage);
+    session.searchOff = searchOff;
 
     final estimatedPrefillMs = PrefillEstimator.estimatePrefillMs(
       inputChars: trimmedContent.length,
@@ -1563,6 +1574,7 @@ class ChatNotifier extends Notifier<ChatState> {
           mcpConfig.enabled,
           server,
           selectedModel,
+          webOff: session.searchOff,
         );
         final requestMessages = await _readImagesIfNeeded(
           server,
@@ -3082,6 +3094,7 @@ class ChatNotifier extends Notifier<ChatState> {
     session.webContext = origin.webContext;
     session.toolRound = origin.toolRound + 1;
     session.confirmSearch = origin.confirmSearch;
+    session.searchOff = origin.searchOff;
     session.searchResults = origin.searchResults;
     await _runAssistantStream(
       session,
@@ -3152,7 +3165,12 @@ class ChatNotifier extends Notifier<ChatState> {
       // used its tool rounds. Web tools may be offered with MCP off, so
       // `mcpConfig.enabled` does not decide here.
       final tools = mindOffersTools(session.toolRound)
-          ? await _toolsForTurn(mcpConfig.enabled, server, selectedModel)
+          ? await _toolsForTurn(
+              mcpConfig.enabled,
+              server,
+              selectedModel,
+              webOff: session.searchOff,
+            )
           : const <ToolDefinition>[];
       // Mind: a follow-up that offers nothing acts on no call.
       final toolsEnabled =

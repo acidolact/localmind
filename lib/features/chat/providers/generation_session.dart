@@ -75,6 +75,10 @@ class GenerationSession {
   /// this reply. Carried to each follow-up.
   bool confirmSearch = false;
 
+  /// Mind: web search is switched off for this reply: no web tools and no
+  /// forced search. Carried to each follow-up.
+  bool searchOff = false;
+
   /// Mind: results of the `web.search` calls of this reply. Addresses in them
   /// may be read without asking. Carried to each follow-up.
   String searchResults = '';
