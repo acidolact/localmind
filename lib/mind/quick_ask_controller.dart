@@ -27,6 +27,8 @@ import '../features/on_device/providers/on_device_providers.dart'
     show onDeviceEngineProvider;
 import '../features/servers/providers/server_providers.dart'
     show activeServerIdProvider, availableModelsProvider, serversProvider;
+import '../features/tts/providers/tts_providers.dart'
+    show TtsState, ttsProvider;
 
 /// Sources of the completed `web.search` calls: `{title, url}`, http(s) only,
 /// each address once, in the order of the calls.
@@ -91,6 +93,7 @@ class QuickAskController {
     this.throttle = const Duration(milliseconds: 80),
     this.doneGrace = const Duration(milliseconds: 400),
     this.readyTimeout = const Duration(seconds: 15),
+    this.speechGrace = const Duration(seconds: 3),
   });
 
   final ProviderContainer _container;
@@ -103,6 +106,9 @@ class QuickAskController {
   /// like "not streaming").
   final Duration doneGrace;
   final Duration readyTimeout;
+
+  /// How long a started speech may stay silent before it counts as failed.
+  final Duration speechGrace;
 
   int _epoch = 0;
   ProviderSubscription<dynamic>? _sub;
@@ -128,6 +134,14 @@ class QuickAskController {
   /// The answer of this question is over (done, stopped, error, elsewhere).
   bool _ended = false;
   Map<String, Object?>? _failed;
+
+  /// The panel started a speech and it has not ended.
+  bool _speaking = false;
+
+  /// The speech engine was seen playing since [_speaking] became true.
+  bool _speechSeen = false;
+  ProviderSubscription<dynamic>? _speechSub;
+  Timer? _speechTimer;
 
   /// Starts a question. Never throws; problems are sent as an `error` state.
   Future<void> ask(Map<Object?, Object?> args) async {
@@ -165,6 +179,7 @@ class QuickAskController {
   /// the reply is over nothing is rejected any more and the watch ends.
   void panelClosed() {
     _panelOpen = false;
+    _dropSpeech();
     if (!_sendStarted) return;
     if (_ended) {
       _closeSub();
@@ -196,7 +211,87 @@ class QuickAskController {
     return true;
   }
 
+  /// Reads the answer aloud with the app's speech engine, the same one as the
+  /// "read aloud" button of a chat message. Only when the answer is over.
+  Future<void> speak() async {
+    if (_speaking || !_ended || _text.trim().isEmpty) return;
+    final epoch = _epoch;
+    final tts = _container.read(ttsProvider.notifier);
+    _speaking = true;
+    _speechSeen = false;
+    _speechSub?.close();
+    _speechSub = _container.listen(
+      ttsProvider,
+      (_, next) => _onSpeech(epoch, next),
+    );
+    _schedule();
+    try {
+      if (_speechActive(_container.read(ttsProvider))) await tts.stop();
+      await tts.speak(_text, conversationId: _convId);
+    } catch (_) {
+      // A speech error only ends the speech.
+    }
+    if (!_speaking || epoch != _epoch) return;
+    if (_speechActive(_container.read(ttsProvider)) || _speechSeen) return;
+    _speechTimer?.cancel();
+    _speechTimer = Timer(speechGrace, () {
+      _speechTimer = null;
+      if (epoch == _epoch && _speaking && !_speechSeen) _endSpeech();
+    });
+  }
+
+  /// Stops the speech the panel started.
+  void stopSpeaking() {
+    if (!_speaking) return;
+    _dropSpeech();
+    _schedule();
+  }
+
+  bool _speechActive(TtsState s) =>
+      s.isSpeaking || s.isPaused || s.isInitializing;
+
+  void _onSpeech(int epoch, TtsState next) {
+    if (epoch != _epoch || !_speaking) return;
+    if (_speechActive(next)) {
+      _speechSeen = true;
+      return;
+    }
+    if (_speechSeen) _endSpeech();
+  }
+
+  /// The speech is over by itself: tell Kotlin, do not touch the engine.
+  void _endSpeech() {
+    _speaking = false;
+    _speechSeen = false;
+    _speechSub?.close();
+    _speechSub = null;
+    _speechTimer?.cancel();
+    _speechTimer = null;
+    _schedule();
+  }
+
+  /// The speech must stop now (new question, panel closed, dispose).
+  void _dropSpeech() {
+    if (!_speaking) return;
+    _speaking = false;
+    _speechSeen = false;
+    _speechSub?.close();
+    _speechSub = null;
+    _speechTimer?.cancel();
+    _speechTimer = null;
+    unawaited(_stopTts());
+  }
+
+  Future<void> _stopTts() async {
+    try {
+      await _container.read(ttsProvider.notifier).stop();
+    } catch (_) {
+      // The container may be gone already.
+    }
+  }
+
   void dispose() {
+    _dropSpeech();
     _epoch++;
     _closeSub();
     _timer?.cancel();
@@ -212,6 +307,7 @@ class QuickAskController {
     _timer = null;
     _doneTimer?.cancel();
     _doneTimer = null;
+    _dropSpeech();
     _doneSettled = false;
     _lastKey = null;
     _lastEmit = null;
@@ -457,6 +553,7 @@ class QuickAskController {
     'model': _model,
     'vision': _vision,
     'sources': _sources,
+    'speaking': _speaking,
     'tool': ?tool,
     'approval': ?approval,
     'error': ?error,
