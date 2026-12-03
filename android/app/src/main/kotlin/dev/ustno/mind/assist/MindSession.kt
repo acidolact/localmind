@@ -58,7 +58,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     /** What the panel asks of this window: keyboard, closing. Microphone permission and the model download. */
     private inner class SessionUi : PanelUi {
         override fun showKeyboard() {
-            val view = panel ?: buildPanel()
+            val view = panel ?: return
             // The state listeners run after the effects, so wait until the edit field is on screen.
             view.post {
                 val field = view.editField
