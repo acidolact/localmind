@@ -16,6 +16,8 @@ class MindAssistantService : VoiceInteractionService() {
     override fun onReady() {
         super.onReady()
         ready = this
+        MindReport.init(this)
+        MindReport.add("assistant service ready")
     }
 
     override fun onShutdown() {
@@ -42,7 +44,16 @@ class MindAssistantService : VoiceInteractionService() {
 
 /** Creates the window shown on an assistant invocation. */
 class MindSessionService : VoiceInteractionSessionService() {
-    override fun onNewSession(args: Bundle?): VoiceInteractionSession = MindSession(this)
+    override fun onNewSession(args: Bundle?): VoiceInteractionSession {
+        MindReport.init(this)
+        MindReport.add("onNewSession")
+        try {
+            return MindSession(this)
+        } catch (e: Throwable) {
+            MindReport.addFailure("MindSession.create", e)
+            throw e
+        }
+    }
 }
 
 /**
