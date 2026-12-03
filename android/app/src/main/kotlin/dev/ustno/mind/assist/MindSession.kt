@@ -58,7 +58,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     /** What the panel asks of this window: keyboard, closing. Microphone permission and the model download. */
     private inner class SessionUi : PanelUi {
         override fun showKeyboard() {
-            val view = panel ?: return
+            val view = panel ?: buildPanel()
             // The state listeners run after the effects, so wait until the edit field is on screen.
             view.post {
                 val field = view.editField
@@ -229,7 +229,9 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     }
 
     private fun attach() {
-        val view = buildPanel()
+        // Mind: do not call buildPanel() here. Its "existing" branch takes the view out of the window's
+        // content frame, which left the window empty: haptic feedback, no panel, touches swallowed (T25b).
+        val view = panel ?: buildPanel()
         val runtime = PanelHolder.runtime(context)
         runtime.ui = ui
         runtime.levelListener = { level -> view.setLevel(level) }
