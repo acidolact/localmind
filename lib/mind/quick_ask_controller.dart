@@ -9,6 +9,8 @@ import '../core/models/enums.dart'
     show MessageRole, MessageStatus, OnDeviceEngineStatus;
 import '../core/providers/app_providers.dart' show settingsProvider;
 import '../features/chat/data/models/message.dart' show Message;
+import '../features/chat/data/mind_tool_policy.dart'
+    show mindMayOfferWebTools, mindSearchHint;
 import '../features/chat/data/tools/tool_event.dart'
     show ToolEvent, ToolEventStatus;
 import '../features/chat/data/tools/web/web_tool_provider.dart'
@@ -16,6 +18,12 @@ import '../features/chat/data/tools/web/web_tool_provider.dart'
 import '../features/chat/providers/chat_notifier.dart' show chatProvider;
 import '../features/chat/providers/confirm_search_next_provider.dart'
     show confirmSearchNextProvider;
+import '../features/chat/providers/mind_search_off_next_provider.dart'
+    show mindSearchOffNextProvider;
+import '../features/chat/providers/tooling_providers.dart'
+    show webSearchReadyProvider;
+import '../features/chat/providers/turn_instruction_provider.dart'
+    show turnInstructionProvider;
 import '../features/chat/providers/model_selection_providers.dart'
     show activeChatTargetProvider, selectedModelProvider;
 import '../features/chat/providers/web_search_next_provider.dart'
@@ -73,11 +81,19 @@ List<Map<String, String>> mindSourcesFrom(Iterable<ToolEvent> events) {
 }
 
 class _Target {
-  const _Target.ok(this.label, this.vision) : code = null, message = null;
-  const _Target.fail(this.code, this.message) : label = '', vision = false;
+  const _Target.ok(this.label, this.vision, [this.tools = false])
+    : code = null,
+      message = null;
+  const _Target.fail(this.code, this.message)
+    : label = '',
+      vision = false,
+      tools = false;
 
   final String label;
   final bool vision;
+
+  /// The model gets the web tools and searches by itself (D15).
+  final bool tools;
   final String? code;
   final String? message;
 }
@@ -164,6 +180,27 @@ class QuickAskController {
     }
     await _container.read(chatProvider.notifier).cancelStream();
     _schedule();
+  }
+
+  /// What the panel needs for its search switch: `ready` (search is set up
+  /// and on) and `byTools` (the model of the app searches by itself, the first
+  /// value of the switch). Never throws.
+  Future<Map<String, Object?>> searchInfo() async {
+    final target = _container.read(activeChatTargetProvider);
+    final server = target.server;
+    final byTools =
+        server != null &&
+        mindMayOfferWebTools(
+          serverType: server.type,
+          modelSupportsToolUse: target.selectedModel?.supportsToolUse ?? false,
+        );
+    var ready = false;
+    try {
+      ready = await _container.read(webSearchReadyProvider.future);
+    } catch (_) {
+      // Search is not ready; the switch stays off.
+    }
+    return {'ready': ready, 'byTools': byTools};
   }
 
   /// Answers the open tool request.
@@ -375,8 +412,15 @@ class QuickAskController {
     _base = _container.read(chatProvider).messages.length;
 
     _sub = _container.listen(chatProvider, (_, _) => _onChat(epoch));
-    if (args['search'] == true) {
+    // Mind: one switch (D15). On: a model with tools searches by itself, any
+    // other gets the forced search. Off: no web tools and no forced search.
+    final search = args['search'];
+    if (search == true && target.tools) {
+      _container.read(turnInstructionProvider.notifier).set(mindSearchHint);
+    } else if (search == true) {
       _container.read(webSearchNextProvider.notifier).set(true);
+    } else if (search == false) {
+      _container.read(mindSearchOffNextProvider.notifier).set(true);
     }
     if (args['confirmSearch'] == true) {
       _container.read(confirmSearchNextProvider.notifier).set(true);
@@ -389,6 +433,8 @@ class QuickAskController {
     );
     _container.read(webSearchNextProvider.notifier).set(false);
     _container.read(confirmSearchNextProvider.notifier).set(false);
+    _container.read(mindSearchOffNextProvider.notifier).set(false);
+    _container.read(turnInstructionProvider.notifier).clear();
     _schedule();
 
     await sent;
@@ -445,7 +491,14 @@ class QuickAskController {
       }
       _container.read(activeServerIdProvider.notifier).setActiveServer(server);
       _container.read(selectedModelProvider.notifier).setModel(model);
-      return _Target.ok(model.displayName, model.supportsVision);
+      return _Target.ok(
+        model.displayName,
+        model.supportsVision,
+        mindMayOfferWebTools(
+          serverType: server.type,
+          modelSupportsToolUse: model.supportsToolUse,
+        ),
+      );
     }
     final current = _container.read(activeChatTargetProvider);
     if (!current.isReady) {
@@ -454,9 +507,15 @@ class QuickAskController {
         'No server or model is set up in Mind',
       );
     }
+    final currentServer = current.server;
     return _Target.ok(
       current.modelLabel,
       current.selectedModel?.supportsVision ?? false,
+      currentServer != null &&
+          mindMayOfferWebTools(
+            serverType: currentServer.type,
+            modelSupportsToolUse: current.selectedModel?.supportsToolUse ?? false,
+          ),
     );
   }
 

@@ -17,7 +17,10 @@ import 'package:localmind/features/chat/providers/chat_mcp_providers.dart';
 import 'package:localmind/features/chat/providers/chat_notifier.dart';
 import 'package:localmind/features/chat/providers/chat_params_providers.dart';
 import 'package:localmind/features/chat/providers/chat_service_providers.dart';
+import 'package:localmind/features/chat/data/mind_tool_policy.dart';
 import 'package:localmind/features/chat/providers/confirm_search_next_provider.dart';
+import 'package:localmind/features/chat/providers/mind_search_off_next_provider.dart';
+import 'package:localmind/features/chat/providers/web_search_next_provider.dart';
 import 'package:localmind/features/chat/providers/model_selection_providers.dart';
 import 'package:localmind/features/chat/providers/tooling_providers.dart';
 import 'package:localmind/features/conversations/data/models/conversation.dart';
@@ -127,6 +130,51 @@ void main() {
     await chat.finish();
     await _settle();
   }
+
+  test('search off: no web tools and no forced search', () async {
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'What is new?',
+        'newConversation': true,
+        'search': false,
+      }),
+    );
+    await _pump();
+    expect(chat.offered.single, isEmpty);
+    expect(rig.container.read(mindSearchOffNextProvider), isFalse);
+    expect(rig.container.read(webSearchNextProvider), isFalse);
+    await answer('From memory.');
+  });
+
+  test('search on with a tool model: tools and the hint, no forced search',
+      () async {
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'What is new?',
+        'newConversation': true,
+        'search': true,
+      }),
+    );
+    await _pump();
+    expect(chat.offered.single!.map((t) => t.name), [
+      'web.search',
+      'web.fetch',
+    ]);
+    expect(chat.requests.single.first.content, contains(mindSearchHint));
+    expect(rig.container.read(webSearchNextProvider), isFalse);
+    await answer('Found.');
+  });
+
+  test('searchInfo tells whether the model searches by itself', () async {
+    final rig = await open();
+    final info = await rig.controller.searchInfo();
+    expect(info['byTools'], isTrue);
+    expect(info['ready'], isA<bool>());
+  });
 
   test('speak reads the answer and reports speaking until it ends', () async {
     final rig = await open();
@@ -564,6 +612,7 @@ class _Notifier extends ChatNotifier {
 class _ChatService implements ChatService {
   final List<StreamController<ChatResponse>> controllers = [];
   final List<List<Message>> requests = [];
+  final List<List<ToolDefinition>?> offered = [];
 
   void emit(String content) {
     controllers.last.add(
@@ -598,6 +647,7 @@ class _ChatService implements ChatService {
     final controller = StreamController<ChatResponse>();
     controllers.add(controller);
     requests.add(messages);
+    offered.add(tools);
     return controller.stream;
   }
 

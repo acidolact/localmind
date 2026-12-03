@@ -85,6 +85,18 @@ bool mindKeepsToolCall(
 /// model is offered no tools, so it has to answer in text.
 const mindMaxToolRounds = 4;
 
+/// [tools] without the built-in web tools (an MCP tool of the same name stays).
+/// Used for a turn on which the person switched web search off.
+List<ToolDefinition> mindWithoutOwnWebTools(List<ToolDefinition> tools) => [
+  for (final tool in tools)
+    if (!_isOwnWebTool(tool)) tool,
+];
+
+/// The turn instruction of a turn with web search on and a model that calls
+/// tools.
+const mindSearchHint =
+    'Search the web before answering if the answer depends on current facts.';
+
 /// Whether a request that follows [toolRound] finished rounds still offers
 /// tools.
 bool mindOffersTools(int toolRound) => toolRound < mindMaxToolRounds;

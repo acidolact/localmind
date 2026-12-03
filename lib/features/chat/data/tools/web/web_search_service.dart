@@ -153,6 +153,8 @@ class WebSearchService {
     int pagesToRead = 2,
     int charsPerPage = 2500,
     DateTime? now,
+    // Mind: gets the found results (also an empty list) before the pages are read.
+    void Function(List<WebSearchResult> results)? onResults,
   }) async {
     final date = (now ?? DateTime.now()).toIso8601String().split('T').first;
     final header =
@@ -163,6 +165,7 @@ class WebSearchService {
     final List<WebSearchResult> found;
     try {
       found = await search(query, count: results);
+      onResults?.call(found);
     } on WebSearchException catch (e) {
       return 'A web search was requested but failed: ${e.message} '
           'Tell the user the search did not work.';

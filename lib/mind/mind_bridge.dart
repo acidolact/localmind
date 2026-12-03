@@ -76,6 +76,9 @@ class MindBridge {
         }
         unawaited(controller.ask(askArgs));
         return <String, Object?>{'accepted': true};
+      case 'searchInfo':
+        return await _quickAsk?.searchInfo() ??
+            <String, Object?>{'ready': false, 'byTools': false};
       case 'stop':
         await _quickAsk?.stop();
         return null;
