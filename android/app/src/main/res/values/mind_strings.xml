@@ -40,4 +40,9 @@
     <string name="mind_diag_check">Check system speech recognition</string>
     <string name="mind_diag_mic">Check microphone (about 6 s)</string>
     <string name="mind_diag_engine">Check app engine (up to 30 s)</string>
+    <string name="mind_diag_asr_download">Debug: download speech model (Wi-Fi)</string>
+    <string name="mind_diag_asr_progress">Downloading speech model: %1$d%%</string>
+    <string name="mind_diag_asr_installing">Checking the model files</string>
+    <string name="mind_diag_asr_dictate">Debug: dictate with the app engine</string>
+    <string name="mind_diag_asr_stop">Stop dictation</string>
 </resources>

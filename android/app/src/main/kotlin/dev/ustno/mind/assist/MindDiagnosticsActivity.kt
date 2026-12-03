@@ -33,6 +33,7 @@ class MindDiagnosticsActivity : Activity() {
     private lateinit var checkButton: Button
     private lateinit var micButton: Button
     private lateinit var engineButton: Button
+    private lateinit var asrDebug: MindAsrDebug
     private val handler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
     private var startedAt = 0L
@@ -81,6 +82,21 @@ class MindDiagnosticsActivity : Activity() {
             setAllCaps(false)
             setOnClickListener { startEngineProbe() }
         }
+        val asrDownload = Button(this).apply {
+            setText(R.string.mind_diag_asr_download)
+            setAllCaps(false)
+        }
+        val asrDictate = Button(this).apply {
+            setText(R.string.mind_diag_asr_dictate)
+            setAllCaps(false)
+        }
+        val asrText = TextView(this).apply {
+            setTextIsSelectable(true)
+            textSize = 16f
+        }
+        asrDebug = MindAsrDebug(this, asrDownload, asrDictate, asrText) { refresh() }
+        asrDownload.setOnClickListener { asrDebug.downloadClicked() }
+        asrDictate.setOnClickListener { asrDebug.dictateClicked() }
         val scroll = ScrollView(this).apply { addView(reportView) }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -88,6 +104,9 @@ class MindDiagnosticsActivity : Activity() {
             addView(checkButton, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(micButton, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(engineButton, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(asrDownload, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(asrDictate, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(asrText, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             setOnApplyWindowInsetsListener { view, insets ->
                 applyInsets(view, insets)
@@ -106,6 +125,7 @@ class MindDiagnosticsActivity : Activity() {
         handler.removeCallbacks(giveUp)
         recognizer?.destroy()
         recognizer = null
+        asrDebug.close()
         super.onDestroy()
     }
 
@@ -137,6 +157,10 @@ class MindDiagnosticsActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == MindAsrDebug.REQUEST_CODE) {
+            asrDebug.onMicAnswer(grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)
+            return
+        }
         if (requestCode == REQUEST_PROBE) {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 runMicProbe()
