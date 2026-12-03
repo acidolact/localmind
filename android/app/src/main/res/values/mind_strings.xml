@@ -45,6 +45,8 @@
     <string name="mind_panel_approve_search">Search the web for this?</string>
     <string name="mind_panel_approve_fetch">Open this address?</string>
     <string name="mind_panel_approve_other">Allow the tool %1$s?</string>
+    <string name="mind_panel_search">Search</string>
+    <string name="mind_panel_search_setup">Set up search in Mind</string>
     <string name="mind_panel_diagnostics">Diagnostics</string>
     <string name="mind_diag_title">Mind diagnostics</string>
     <string name="mind_diag_share">Share report</string>

@@ -34,6 +34,18 @@ object PanelHolder {
         }
     }
 
+    /** The search switch, kept in the private preferences of the app. */
+    private class PrefsSearchStore(context: Context) : SearchStore {
+        private val prefs = context.getSharedPreferences("mind_panel_prefs", Context.MODE_PRIVATE)
+
+        override fun get(): Boolean? =
+            if (prefs.contains("mind_search_on")) prefs.getBoolean("mind_search_on", false) else null
+
+        override fun set(on: Boolean) {
+            prefs.edit().putBoolean("mind_search_on", on).apply()
+        }
+    }
+
     /** Lock, microphone and model state right now. */
     fun readEnv(context: Context): Env {
         val app = context.applicationContext
@@ -51,7 +63,7 @@ object PanelHolder {
         val app = context.applicationContext
         val made = PanelRuntime(
             dictation = MindAsr.dictation(app),
-            backend = QuickAskBackend(EngineLink(app), MainTimer()).also { backend = it },
+            backend = QuickAskBackend(EngineLink(app), MainTimer(), store = PrefsSearchStore(app)).also { backend = it },
             haptics = VibratorHaptics(app),
             initialEnv = readEnv(app),
         )

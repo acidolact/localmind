@@ -441,8 +441,15 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         }
     }
 
+    private fun chipLabel(chip: Chip): String = when {
+        chip.id != Chip.SEARCH -> chip.label
+        chip.enabled -> context.getString(R.string.mind_panel_search)
+        else -> context.getString(R.string.mind_panel_search_setup)
+    }
+
     private fun chipView(chip: Chip, p: BodyColors): TextView = TextView(context).apply {
-        text = (if (chip.selected) "✓ " else "+ ") + chip.label
+        text = (if (chip.selected) "✓ " else "+ ") + chipLabel(chip)
+        setOnClickListener { send(PanelEvent.ToggleChip(chip.id)) }
         textSize = 13f
         setPadding(dp(12), dp(6), dp(12), dp(6))
         isEnabled = chip.enabled

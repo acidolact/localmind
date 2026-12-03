@@ -20,6 +20,13 @@ interface QuickAskLink {
     fun openChat()
 }
 
+/** Remembers the search switch between launches. Null from [get] means "never set". */
+interface SearchStore {
+    fun get(): Boolean?
+
+    fun set(on: Boolean)
+}
+
 /** Runs [block] once after [delayMs] on the main thread. Returns a function that cancels it. */
 fun interface QuickAskTimer {
     fun after(delayMs: Long, block: () -> Unit): () -> Unit
@@ -35,6 +42,7 @@ class QuickAskBackend(
     private val timer: QuickAskTimer,
     private val readyLimitMs: Long = 30_000L,
     private val pingEveryMs: Long = 500L,
+    private val store: SearchStore? = null,
 ) : PanelBackend {
     private var started = false
     private var ready = false
@@ -44,6 +52,12 @@ class QuickAskBackend(
     private var pending: Question? = null
     private var activeId: Int? = null
     private var sink: AnswerSink? = null
+
+    /** Who waits for [SearchInfo] until the engine is ready (the last one only). */
+    private var infoWaiter: ((SearchInfo) -> Unit)? = null
+
+    /** Dart has answered `searchInfo`: the label of the panel decides `search`. */
+    private var searchKnown = false
 
     /** The last finished question: only it may report `speaking`. */
     private var endedId: Int? = null
@@ -120,6 +134,28 @@ class QuickAskBackend(
         if (ready) link.invoke("stopSpeaking", null, null)
     }
 
+    override fun searchInfo(onInfo: (SearchInfo) -> Unit) {
+        if (ready) fetchInfo(onInfo) else infoWaiter = onInfo
+    }
+
+    override fun setSearch(on: Boolean) {
+        store?.set(on)
+    }
+
+    private fun fetchInfo(onInfo: (SearchInfo) -> Unit) {
+        link.invoke("searchInfo", null) { reply ->
+            val map = reply as? Map<*, *>
+            searchKnown = map != null
+            val isReady = map?.get("ready") == true
+            val byTools = map?.get("byTools") == true
+            onInfo(SearchInfo(ready = isReady, on = isReady && (store?.get() ?: byTools)))
+        }
+    }
+
+    /** The value of `search` for [question]: the label when Dart has told about search, else the saved value. */
+    private fun wantsSearch(question: Question): Boolean =
+        if (searchKnown) question.chipIds.contains(Chip.SEARCH) else store?.get() ?: true
+
     override fun panelClosed() {
         newConversation = true
         endedId = null
@@ -150,12 +186,17 @@ class QuickAskBackend(
         if (ready) return
         ready = true
         stopWaiting()
+        infoWaiter?.let { waiter ->
+            infoWaiter = null
+            fetchInfo(waiter)
+        }
         val question = pending ?: return
         pending = null
         send(question)
     }
 
     private fun giveUp() {
+        infoWaiter = null
         stopWaiting()
         failPending()
     }
@@ -174,7 +215,7 @@ class QuickAskBackend(
             "requestId" to question.id.toString(),
             "text" to question.text,
             "files" to emptyList<String>(),
-            "search" to true,
+            "search" to wantsSearch(question),
             "confirmSearch" to true,
             "newConversation" to newConversation,
         )

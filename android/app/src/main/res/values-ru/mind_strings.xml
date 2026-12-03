@@ -45,6 +45,8 @@
     <string name="mind_panel_approve_search">Поискать это в интернете?</string>
     <string name="mind_panel_approve_fetch">Открыть этот адрес?</string>
     <string name="mind_panel_approve_other">Разрешить инструмент %1$s?</string>
+    <string name="mind_panel_search">Поиск</string>
+    <string name="mind_panel_search_setup">Настройте поиск в Mind</string>
     <string name="mind_panel_diagnostics">Диагностика</string>
     <string name="mind_diag_title">Диагностика Mind</string>
     <string name="mind_diag_share">Поделиться отчетом</string>
