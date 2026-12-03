@@ -101,6 +101,7 @@ class PanelRuntime(
             is PanelEffect.RequestMic -> ui?.requestMic()
             is PanelEffect.StartDownload -> ui?.startDownload()
             is PanelEffect.CopyAnswer -> ui?.copyText(effect.text)
+            is PanelEffect.Approve -> backend.approve(effect.ok)
         }
     }
 
@@ -141,6 +142,18 @@ class PanelRuntime(
 
             override fun onFailed(code: String) {
                 dispatch(PanelEvent.AnswerFailed(id, code))
+            }
+
+            override fun onFrame(frame: QuickAskFrame) {
+                dispatch(PanelEvent.AnswerFrame(id, frame.tool, frame.sources, frame.approval))
+            }
+
+            override fun onElsewhere() {
+                dispatch(PanelEvent.AnswerElsewhere(id))
+            }
+
+            override fun onStopped(text: String) {
+                dispatch(PanelEvent.AnswerStopped(id, text))
             }
         })
     }

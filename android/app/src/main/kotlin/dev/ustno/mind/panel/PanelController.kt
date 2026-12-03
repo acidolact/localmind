@@ -36,6 +36,10 @@ class PanelController(
         is PanelEvent.AnswerFailed -> answerFailed(event.id, event.code)
         is PanelEvent.DownloadChanged -> downloadChanged(event.download, event.percent)
         is PanelEvent.CopyAnswer -> copyAnswer()
+        is PanelEvent.AnswerFrame -> answerFrame(event)
+        is PanelEvent.AnswerElsewhere -> answerElsewhere(event.id)
+        is PanelEvent.AnswerStopped -> answerStopped(event.id, event.text)
+        is PanelEvent.Approve -> approve(event.ok)
     }
 
     private fun fresh(phase: Phase): PanelState = PanelState(
@@ -124,7 +128,17 @@ class PanelController(
             chipIds = state.chips.filter { it.selected && it.enabled }.map { it.id },
             attachmentIds = state.attachments.map { it.id },
         )
-        state = state.copy(phase = Phase.Sending, questionId = id, answer = "", sendWhenDone = false, holdFrom = null)
+        state = state.copy(
+            phase = Phase.Sending,
+            questionId = id,
+            answer = "",
+            sendWhenDone = false,
+            holdFrom = null,
+            tool = null,
+            sources = emptyList(),
+            approval = null,
+            inChat = false,
+        )
         return listOf(PanelEffect.Ask(question))
     }
 
@@ -189,7 +203,7 @@ class PanelController(
         Phase.NeedsMic -> listOf(PanelEffect.RequestMic)
         Phase.NeedsModel -> listOf(PanelEffect.StartDownload)
         Phase.Sending -> {
-            state = state.copy(phase = Phase.Answer)
+            state = state.copy(phase = Phase.Answer, approval = null)
             listOf(PanelEffect.StopBackend)
         }
         else -> emptyList()
@@ -260,7 +274,7 @@ class PanelController(
     }
 
     private fun answerDone(id: Int, text: String): List<PanelEffect> {
-        if (current(id)) state = state.copy(phase = Phase.Answer, answer = text)
+        if (current(id)) state = state.copy(phase = Phase.Answer, answer = text, approval = null)
         return emptyList()
     }
 
@@ -268,6 +282,29 @@ class PanelController(
         if (state.phase != Phase.Answer || state.answer.isBlank()) return emptyList()
         state = state.copy(copied = true)
         return listOf(PanelEffect.CopyAnswer(state.answer))
+    }
+
+    private fun answerFrame(event: PanelEvent.AnswerFrame): List<PanelEffect> {
+        if (current(event.id)) {
+            state = state.copy(tool = event.tool, sources = event.sources, approval = event.approval)
+        }
+        return emptyList()
+    }
+
+    private fun answerElsewhere(id: Int): List<PanelEffect> {
+        if (current(id)) state = state.copy(phase = Phase.Answer, approval = null, inChat = true)
+        return emptyList()
+    }
+
+    private fun answerStopped(id: Int, text: String): List<PanelEffect> {
+        if (current(id)) state = state.copy(phase = Phase.Answer, answer = text, approval = null)
+        return emptyList()
+    }
+
+    private fun approve(ok: Boolean): List<PanelEffect> {
+        if (state.phase != Phase.Sending || state.approval == null) return emptyList()
+        state = state.copy(approval = null)
+        return listOf(PanelEffect.Approve(ok))
     }
 
     private fun downloadChanged(download: DownloadUi, percent: Int): List<PanelEffect> {
@@ -278,7 +315,7 @@ class PanelController(
     }
 
     private fun answerFailed(id: Int, code: String): List<PanelEffect> {
-        if (current(id)) state = state.copy(phase = Phase.Error, errorCode = code)
+        if (current(id)) state = state.copy(phase = Phase.Error, errorCode = code, approval = null)
         return emptyList()
     }
 
