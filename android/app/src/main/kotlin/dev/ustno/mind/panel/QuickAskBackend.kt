@@ -45,6 +45,10 @@ class QuickAskBackend(
     private var activeId: Int? = null
     private var sink: AnswerSink? = null
 
+    /** The last finished question: only it may report `speaking`. */
+    private var endedId: Int? = null
+    private var endedSink: AnswerSink? = null
+
     /** True until the first question of an open panel is sent. */
     private var newConversation = true
 
@@ -77,6 +81,8 @@ class QuickAskBackend(
         activeId = question.id
         this.sink = sink
         lastFrame = null
+        endedId = null
+        endedSink = null
         if (ready) {
             send(question)
             return
@@ -106,8 +112,18 @@ class QuickAskBackend(
         link.invoke("openInChat", null) { link.openChat() }
     }
 
+    override fun speak() {
+        if (ready) link.invoke("speak", null, null)
+    }
+
+    override fun stopSpeaking() {
+        if (ready) link.invoke("stopSpeaking", null, null)
+    }
+
     override fun panelClosed() {
         newConversation = true
+        endedId = null
+        endedSink = null
         pending = null
         activeId = null
         sink = null
@@ -176,7 +192,12 @@ class QuickAskBackend(
 
     private fun handleState(raw: Any?) {
         val frame = parseQuickAskFrame(raw) ?: return
-        val id = activeId ?: return
+        val id = activeId
+        if (id == null) {
+            val ended = endedId
+            if (ended != null && frame.requestId == ended.toString()) endedSink?.onSpeaking(frame.speaking)
+            return
+        }
         if (frame.requestId != id.toString()) return
         lastFrame = frame
         val target = sink ?: return
@@ -188,12 +209,16 @@ class QuickAskBackend(
                 target.onElsewhere()
             }
             "stopped" -> {
+                endedId = id
+                endedSink = target
                 activeId = null
                 sink = null
                 target.onStopped(frame.text)
             }
             "streaming" -> target.onPart(frame.text)
             "done" -> {
+                endedId = id
+                endedSink = target
                 activeId = null
                 sink = null
                 target.onDone(frame.text)

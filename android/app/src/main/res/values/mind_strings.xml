@@ -32,6 +32,8 @@
     <string name="mind_panel_download_no_storage">No storage for the model. Free some space or type your question.</string>
     <string name="mind_panel_cancel_download">Cancel download</string>
     <string name="mind_panel_copy">Copy</string>
+    <string name="mind_panel_speak">Read aloud</string>
+    <string name="mind_panel_speak_stop">Stop reading</string>
     <string name="mind_panel_copied">Copied</string>
     <string name="mind_panel_yes">Yes</string>
     <string name="mind_panel_no">No</string>

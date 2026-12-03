@@ -21,6 +21,8 @@ data class QuickAskFrame(
     val tool: QuickAskCall?,
     val approval: QuickAskCall?,
     val errorCode: String?,
+    /** The answer is being read aloud (Dart side). */
+    val speaking: Boolean = false,
 )
 
 private fun callOf(raw: Any?): QuickAskCall? {
@@ -50,5 +52,6 @@ fun parseQuickAskFrame(raw: Any?): QuickAskFrame? {
         tool = callOf(map["tool"]),
         approval = callOf(map["approval"]),
         errorCode = if (phase == "error") (error?.get("code") as? String ?: "error") else null,
+        speaking = map["speaking"] == true,
     )
 }
