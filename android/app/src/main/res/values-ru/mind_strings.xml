@@ -32,6 +32,8 @@
     <string name="mind_panel_download_no_storage">Нет места для модели. Освободите память или наберите вопрос текстом.</string>
     <string name="mind_panel_cancel_download">Отменить скачивание</string>
     <string name="mind_panel_copy">Копировать</string>
+    <string name="mind_panel_speak">Озвучить</string>
+    <string name="mind_panel_speak_stop">Остановить озвучку</string>
     <string name="mind_panel_copied">Скопировано</string>
     <string name="mind_panel_yes">Да</string>
     <string name="mind_panel_no">Нет</string>

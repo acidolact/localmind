@@ -115,6 +115,15 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         setOnClickListener { send(PanelEvent.CopyAnswer) }
     }
+    private val speakButton = Button(context).apply {
+        setAllCaps(false)
+        textSize = 14f
+        minHeight = dp(48)
+        minimumHeight = dp(48)
+        setPadding(dp(16), 0, dp(16), 0)
+        setText(R.string.mind_panel_speak)
+        setOnClickListener { send(PanelEvent.Speak) }
+    }
     private var shownSources: List<QuickAskSource> = emptyList()
     private val toolLine = TextView(context).apply {
         textSize = 14f
@@ -208,6 +217,10 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             copyButton,
             LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { bottomMargin = dp(10) },
         )
+        content.addView(
+            speakButton,
+            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { bottomMargin = dp(10) },
+        )
         content.addView(approvalCard, wide(dp(10)))
         content.addView(message, wide(dp(10)))
         content.addView(progressBar, wide(dp(4), dp(8)))
@@ -272,6 +285,11 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         show(copyButton, showCopy)
         if (showCopy) {
             copyButton.setText(if (state.copied) R.string.mind_panel_copied else R.string.mind_panel_copy)
+        }
+
+        show(speakButton, showCopy)
+        if (showCopy) {
+            speakButton.setText(if (state.speaking) R.string.mind_panel_speak_stop else R.string.mind_panel_speak)
         }
 
         val toolCall = state.tool
@@ -401,6 +419,11 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         progressBar.progressBackgroundTintList = ColorStateList.valueOf(p.card)
         copyButton.setTextColor(p.text)
         copyButton.background = GradientDrawable().apply {
+            setColor(p.card)
+            cornerRadius = dp(24).toFloat()
+        }
+        speakButton.setTextColor(p.text)
+        speakButton.background = GradientDrawable().apply {
             setColor(p.card)
             cornerRadius = dp(24).toFloat()
         }
