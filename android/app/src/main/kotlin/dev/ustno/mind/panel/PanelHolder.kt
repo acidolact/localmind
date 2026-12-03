@@ -18,6 +18,7 @@ import dev.ustno.mind.asr.MindAsr
 object PanelHolder {
     private val main = Handler(Looper.getMainLooper())
     private var current: PanelRuntime? = null
+    private var backend: PanelBackend? = null
 
     private class VibratorHaptics(context: Context) : Haptics {
         private val vibrator: Vibrator? = context.getSystemService(Vibrator::class.java)
@@ -50,7 +51,7 @@ object PanelHolder {
         val app = context.applicationContext
         val made = PanelRuntime(
             dictation = MindAsr.dictation(app),
-            backend = StubBackend(),
+            backend = QuickAskBackend(EngineLink(app), MainTimer()).also { backend = it },
             haptics = VibratorHaptics(app),
             initialEnv = readEnv(app),
         )
@@ -74,7 +75,10 @@ object PanelHolder {
     /** The panel left the screen. [forCamera]: only to let the camera open. */
     fun hide(context: Context, forCamera: Boolean) {
         val app = context.applicationContext
-        onMain { runtime(app).dispatch(PanelEvent.Hide(forCamera)) }
+        onMain {
+            runtime(app).dispatch(PanelEvent.Hide(forCamera))
+            if (!forCamera) backend?.panelClosed()
+        }
     }
 
     /** Lock, microphone or model may have changed: read them again. */

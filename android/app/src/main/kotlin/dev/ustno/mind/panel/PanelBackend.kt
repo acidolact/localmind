@@ -16,6 +16,9 @@ interface PanelBackend {
 
     /** Opens the conversation in the chat screen. */
     fun openInChat()
+
+    /** The panel left the screen for good (not for the camera): the next question starts a new conversation. */
+    fun panelClosed() {}
 }
 
 /** Receives the answer to one question. Every call carries the full text so far, not a delta. */
