@@ -12,6 +12,7 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.ViewTreeObserver
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
@@ -124,6 +125,20 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         setText(R.string.mind_panel_speak)
         setOnClickListener { send(PanelEvent.Speak) }
     }
+    private val newDialogButton = Button(context).apply {
+        setAllCaps(false)
+        textSize = 14f
+        minHeight = dp(48)
+        minimumHeight = dp(48)
+        setPadding(dp(16), 0, dp(16), 0)
+        setText(R.string.mind_panel_new_dialog)
+        setOnClickListener { send(PanelEvent.NewDialog) }
+    }
+
+    /** Earlier questions and answers of the dialog, oldest first. Rebuilt only when the feed or the palette changes. */
+    private val feedBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private var shownHistory: List<Turn> = emptyList()
+    private var feedPalette: BodyColors? = null
     private var shownSources: List<QuickAskSource> = emptyList()
     private val toolLine = TextView(context).apply {
         textSize = 14f
@@ -209,6 +224,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         content.addView(heard, wide(0))
         content.addView(editField, wide(0))
         content.addView(wave, wide(0, dp(34)).apply { topMargin = dp(6); bottomMargin = dp(6) })
+        content.addView(feedBox, wide(0))
         content.addView(question, wide(dp(10)))
         content.addView(toolLine, wide(dp(6)))
         content.addView(answer, wide(dp(10)))
@@ -219,6 +235,10 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         )
         content.addView(
             speakButton,
+            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { bottomMargin = dp(10) },
+        )
+        content.addView(
+            newDialogButton,
             LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { bottomMargin = dp(10) },
         )
         content.addView(approvalCard, wide(dp(10)))
@@ -241,6 +261,14 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         val plan = PanelBodyLogic.planFor(state.phase, state.errorCode, state.answer.isNotBlank(), state.download)
         val previous = phase
         phase = state.phase
+
+        show(feedBox, state.history.isNotEmpty() && state.phase != Phase.Idle)
+        if (state.history != shownHistory || palette !== feedPalette) {
+            shownHistory = state.history
+            feedPalette = palette
+            feedBox.removeAllViews()
+            for (turn in state.history) feedBox.addView(feedView(turn, palette))
+        }
 
         show(heard, plan.heard)
         if (plan.heard) {
@@ -291,6 +319,8 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         if (showCopy) {
             speakButton.setText(if (state.speaking) R.string.mind_panel_speak_stop else R.string.mind_panel_speak)
         }
+
+        show(newDialogButton, PanelLayout.newDialogVisible(state.phase, state.history.isNotEmpty()))
 
         val toolCall = state.tool
         val showTool = state.phase == Phase.Sending && toolCall != null && PanelAnswerLogic.toolVisible(toolCall)
@@ -345,6 +375,54 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         if (showChips) {
             for (chip in state.chips) chipsRow.addView(chipView(chip, palette))
         }
+
+        if (previous != state.phase) scrollForPhase(state.phase)
+    }
+
+    /** Sending: the new question goes to the top, so the answer is read from its start. Input: the newest part. */
+    private fun scrollForPhase(next: Phase) {
+        when (next) {
+            Phase.Sending -> afterLayout { scrollTo(0, question.top) }
+            Phase.Recording, Phase.Editing -> afterLayout { scrollTo(0, getChildAt(0).height) }
+            else -> Unit
+        }
+    }
+
+    /** Runs [block] once, after the next layout pass. */
+    private fun afterLayout(block: () -> Unit) {
+        viewTreeObserver.addOnGlobalLayoutListener(object : ViewTreeObserver.OnGlobalLayoutListener {
+            override fun onGlobalLayout() {
+                if (viewTreeObserver.isAlive) viewTreeObserver.removeOnGlobalLayoutListener(this)
+                block()
+            }
+        })
+    }
+
+    /** One earlier exchange: the question in a card, the answer, its sources. */
+    private fun feedView(turn: Turn, p: BodyColors): LinearLayout = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        val ask = TextView(context).apply {
+            textSize = 16f
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setTextColor(p.text)
+            background = GradientDrawable().apply {
+                setColor(p.card)
+                cornerRadius = dp(16).toFloat()
+            }
+            text = turn.question
+        }
+        addView(ask, wide(dp(10)))
+        if (turn.answer.isNotBlank()) {
+            val reply = TextView(context).apply {
+                textSize = 16f
+                setTextIsSelectable(true)
+                setTextColor(p.text)
+                text = styled(PanelAnswerLogic.markdown(turn.answer))
+            }
+            addView(reply, wide(dp(10)))
+        }
+        for (source in turn.sources) addView(sourceView(source, p))
+        setPadding(0, 0, 0, dp(6))
     }
 
     /** Input level 0..1 of the current recording. Main thread. */
@@ -424,6 +502,11 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         }
         speakButton.setTextColor(p.text)
         speakButton.background = GradientDrawable().apply {
+            setColor(p.card)
+            cornerRadius = dp(24).toFloat()
+        }
+        newDialogButton.setTextColor(p.text)
+        newDialogButton.background = GradientDrawable().apply {
             setColor(p.card)
             cornerRadius = dp(24).toFloat()
         }

@@ -30,6 +30,13 @@ object PanelLayout {
 
     fun maxCardHeightPx(containerHeightPx: Int): Int = containerHeightPx * MAX_HEIGHT_PERCENT / 100
 
+    /** The "New dialog" button: after an answer; after an error only when earlier questions are in the feed. */
+    fun newDialogVisible(phase: Phase, hasHistory: Boolean): Boolean = when (phase) {
+        Phase.Answer -> true
+        Phase.Error -> hasHistory
+        else -> false
+    }
+
     /** How long the main button was held. Both times come from the same clock (MotionEvent.downTime, eventTime). */
     fun heldMs(downTime: Long, upTime: Long): Long = maxOf(0L, upTime - downTime)
 
