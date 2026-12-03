@@ -33,6 +33,16 @@
     <string name="mind_panel_cancel_download">Отменить скачивание</string>
     <string name="mind_panel_copy">Копировать</string>
     <string name="mind_panel_copied">Скопировано</string>
+    <string name="mind_panel_yes">Да</string>
+    <string name="mind_panel_no">Нет</string>
+    <string name="mind_panel_sources">Источники</string>
+    <string name="mind_panel_in_chat">Ответ в чате</string>
+    <string name="mind_panel_tool_search">Ищу: %1$s</string>
+    <string name="mind_panel_tool_fetch">Читаю: %1$s</string>
+    <string name="mind_panel_tool_other">Использую инструмент: %1$s</string>
+    <string name="mind_panel_approve_search">Поискать это в интернете?</string>
+    <string name="mind_panel_approve_fetch">Открыть этот адрес?</string>
+    <string name="mind_panel_approve_other">Разрешить инструмент %1$s?</string>
     <string name="mind_panel_diagnostics">Диагностика</string>
     <string name="mind_diag_title">Диагностика Mind</string>
     <string name="mind_diag_share">Поделиться отчетом</string>
