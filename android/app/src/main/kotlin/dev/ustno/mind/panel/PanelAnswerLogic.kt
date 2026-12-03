@@ -97,6 +97,27 @@ object PanelAnswerLogic {
     /** The step line is shown while the tool runs (or has no status). */
     fun toolVisible(call: QuickAskCall): Boolean = call.status == null || call.status == "running"
 
+    /** The host of a web address without a leading "www.", or empty when there is none. */
+    fun sourceHost(url: String): String {
+        val host: String? = try {
+            java.net.URI(url.trim()).host
+        } catch (e: java.net.URISyntaxException) {
+            null
+        }
+        return (host ?: "").removePrefix("www.")
+    }
+
+    /** `Title · host`; only the host when the title is empty or the same; the address when there is no host. */
+    fun sourceLabel(title: String, url: String): String {
+        val host = sourceHost(url)
+        val name = title.trim()
+        return when {
+            name.isEmpty() -> host.ifEmpty { url }
+            host.isEmpty() || name.equals(host, ignoreCase = true) -> name
+            else -> "$name · $host"
+        }
+    }
+
     /** Only web addresses are opened from a source. */
     fun isOpenable(url: String): Boolean {
         val lower = url.trim().lowercase()

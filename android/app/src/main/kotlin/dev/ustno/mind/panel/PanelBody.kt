@@ -477,7 +477,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
     }
 
     private fun sourceView(source: QuickAskSource, p: BodyColors): TextView = TextView(context).apply {
-        text = source.title.ifBlank { source.url }
+        text = PanelAnswerLogic.sourceLabel(source.title, source.url)
         textSize = 14f
         minHeight = dp(48)
         gravity = Gravity.CENTER_VERTICAL
