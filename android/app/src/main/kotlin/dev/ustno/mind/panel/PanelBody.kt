@@ -20,6 +20,14 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.graphics.Typeface
+import android.net.Uri
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.StyleSpan
+import android.text.style.TypefaceSpan
 import pro.momin.localmind.R
 
 /** Colours the body needs, taken from the palette of [PanelView]. */
@@ -107,6 +115,53 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         setOnClickListener { send(PanelEvent.CopyAnswer) }
     }
+    private var shownSources: List<QuickAskSource> = emptyList()
+    private val toolLine = TextView(context).apply {
+        textSize = 14f
+        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+    private val sourcesTitle = TextView(context).apply { textSize = 13f }
+    private val sourcesBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private val approvalTitle = TextView(context).apply {
+        textSize = 16f
+        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+    private val approvalDetail = TextView(context).apply {
+        textSize = 15f
+        setTextIsSelectable(true)
+    }
+    private val approveYes = Button(context).apply {
+        setAllCaps(false)
+        textSize = 14f
+        minHeight = dp(48)
+        minimumHeight = dp(48)
+        setText(R.string.mind_panel_yes)
+        setOnClickListener { send(PanelEvent.Approve(true)) }
+    }
+    private val approveNo = Button(context).apply {
+        setAllCaps(false)
+        textSize = 14f
+        minHeight = dp(48)
+        minimumHeight = dp(48)
+        setText(R.string.mind_panel_no)
+        setOnClickListener { send(PanelEvent.Approve(false)) }
+    }
+    private val approvalCard = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(12), dp(10), dp(12), dp(10))
+        val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        row.addView(approveYes, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
+        row.addView(approveNo, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        addView(approvalTitle, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, WRAP_CONTENT))
+        addView(
+            approvalDetail,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, WRAP_CONTENT).apply {
+                topMargin = dp(4)
+                bottomMargin = dp(8)
+            },
+        )
+        addView(row, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+    }
     private val bars = List(PanelBodyLogic.BARS) { View(context) }
     private val timer = TextView(context).apply { textSize = 13f }
     private val wave = LinearLayout(context).apply {
@@ -146,11 +201,14 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         content.addView(editField, wide(0))
         content.addView(wave, wide(0, dp(34)).apply { topMargin = dp(6); bottomMargin = dp(6) })
         content.addView(question, wide(dp(10)))
+        content.addView(toolLine, wide(dp(6)))
         content.addView(answer, wide(dp(10)))
+        content.addView(sourcesBox, wide(dp(10)))
         content.addView(
             copyButton,
             LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { bottomMargin = dp(10) },
         )
+        content.addView(approvalCard, wide(dp(10)))
         content.addView(message, wide(dp(10)))
         content.addView(progressBar, wide(dp(4), dp(8)))
         content.addView(
@@ -205,7 +263,10 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
 
         val showAnswer = plan.answer && state.answer.isNotBlank()
         show(answer, showAnswer)
-        if (showAnswer && answer.text.toString() != state.answer) answer.text = state.answer
+        if (showAnswer) {
+            val md = PanelAnswerLogic.markdown(state.answer)
+            if (answer.text.toString() != md.text) answer.text = styled(md)
+        }
 
         val showCopy = plan.copyAnswer && showAnswer
         show(copyButton, showCopy)
@@ -213,7 +274,38 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             copyButton.setText(if (state.copied) R.string.mind_panel_copied else R.string.mind_panel_copy)
         }
 
-        val res = messageRes(plan.message)
+        val toolCall = state.tool
+        val showTool = state.phase == Phase.Sending && toolCall != null && PanelAnswerLogic.toolVisible(toolCall)
+        show(toolLine, showTool)
+        if (showTool && toolCall != null) toolLine.text = toolText(toolCall)
+
+        val showSources = (state.phase == Phase.Sending || state.phase == Phase.Answer) && state.sources.isNotEmpty()
+        show(sourcesBox, showSources)
+        if (showSources && state.sources != shownSources) {
+            shownSources = state.sources
+            sourcesTitle.setText(R.string.mind_panel_sources)
+            sourcesBox.removeAllViews()
+            sourcesBox.addView(sourcesTitle)
+            for (source in state.sources) sourcesBox.addView(sourceView(source, palette))
+        }
+
+        val request = state.approval
+        val showApproval = state.phase == Phase.Sending && request != null
+        show(approvalCard, showApproval)
+        if (showApproval && request != null) {
+            approvalTitle.text = approvalText(request)
+            val detail = PanelAnswerLogic.detail(request)
+            show(approvalDetail, detail.isNotBlank())
+            approvalDetail.text = detail
+        }
+
+        val res = if (showApproval) {
+            0
+        } else if (state.inChat && state.phase == Phase.Answer) {
+            R.string.mind_panel_in_chat
+        } else {
+            messageRes(plan.message)
+        }
         show(message, res != 0)
         if (res != 0) {
             if (PanelBodyLogic.hasPercent(plan.message)) {
@@ -290,6 +382,21 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             cornerRadius = dp(16).toFloat()
         }
         answer.setTextColor(p.text)
+        toolLine.setTextColor(p.sub)
+        sourcesTitle.setTextColor(p.sub)
+        approvalTitle.setTextColor(p.text)
+        approvalDetail.setTextColor(p.text)
+        approvalCard.background = GradientDrawable().apply {
+            setColor(p.card)
+            cornerRadius = dp(16).toFloat()
+        }
+        for (item in listOf(approveYes, approveNo)) {
+            item.setTextColor(p.accentInk)
+            item.background = GradientDrawable().apply {
+                setColor(p.accent)
+                cornerRadius = dp(24).toFloat()
+            }
+        }
         progressBar.progressTintList = ColorStateList.valueOf(p.accent)
         progressBar.progressBackgroundTintList = ColorStateList.valueOf(p.card)
         copyButton.setTextColor(p.text)
@@ -323,6 +430,48 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             cornerRadius = dp(16).toFloat()
         }
         layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(6) }
+    }
+
+    private fun styled(md: MdText): SpannableStringBuilder {
+        val result = SpannableStringBuilder(md.text)
+        for (span in md.spans) {
+            val what: Any = if (span.kind == MdKind.Bold) StyleSpan(Typeface.BOLD) else TypefaceSpan("monospace")
+            result.setSpan(what, span.start, span.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return result
+    }
+
+    private fun toolText(call: QuickAskCall): String = when (PanelAnswerLogic.toolKind(call.name)) {
+        ToolKind.Search -> context.getString(R.string.mind_panel_tool_search, PanelAnswerLogic.detail(call))
+        ToolKind.Fetch -> context.getString(R.string.mind_panel_tool_fetch, PanelAnswerLogic.detail(call))
+        ToolKind.Other -> context.getString(R.string.mind_panel_tool_other, call.name)
+    }
+
+    private fun approvalText(call: QuickAskCall): String = when (PanelAnswerLogic.toolKind(call.name)) {
+        ToolKind.Search -> context.getString(R.string.mind_panel_approve_search)
+        ToolKind.Fetch -> context.getString(R.string.mind_panel_approve_fetch)
+        ToolKind.Other -> context.getString(R.string.mind_panel_approve_other, call.name)
+    }
+
+    private fun sourceView(source: QuickAskSource, p: BodyColors): TextView = TextView(context).apply {
+        text = source.title.ifBlank { source.url }
+        textSize = 14f
+        minHeight = dp(48)
+        gravity = Gravity.CENTER_VERTICAL
+        setTextColor(p.accent)
+        setOnClickListener { openSource(source.url) }
+    }
+
+    /** Opens a web address in the browser. Other schemes are ignored. */
+    private fun openSource(url: String) {
+        if (!PanelAnswerLogic.isOpenable(url)) return
+        try {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(url.trim())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        } catch (e: ActivityNotFoundException) {
+            // No browser: nothing to open.
+        }
     }
 
     private fun messageRes(kind: BodyMessage): Int = when (kind) {

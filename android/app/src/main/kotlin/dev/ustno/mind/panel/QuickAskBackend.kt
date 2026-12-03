@@ -180,7 +180,18 @@ class QuickAskBackend(
         if (frame.requestId != id.toString()) return
         lastFrame = frame
         val target = sink ?: return
+        target.onFrame(frame)
         when (frame.phase) {
+            "elsewhere" -> {
+                activeId = null
+                sink = null
+                target.onElsewhere()
+            }
+            "stopped" -> {
+                activeId = null
+                sink = null
+                target.onStopped(frame.text)
+            }
             "streaming" -> target.onPart(frame.text)
             "done" -> {
                 activeId = null
