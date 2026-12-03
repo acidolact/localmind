@@ -91,7 +91,10 @@ class PanelRuntime(
                 dictation.cancel()
             }
             is PanelEffect.Vibrate -> haptics.tick()
-            is PanelEffect.Prewarm -> backend.prewarm()
+            is PanelEffect.Prewarm -> {
+                backend.prewarm()
+                backend.searchInfo { info -> dispatch(PanelEvent.SearchInfoChanged(info.ready, info.on)) }
+            }
             is PanelEffect.ShowKeyboard -> ui?.showKeyboard()
             is PanelEffect.HideKeyboard -> ui?.hideKeyboard()
             is PanelEffect.Hide -> ui?.hidePanel()
@@ -104,6 +107,7 @@ class PanelRuntime(
             is PanelEffect.Approve -> backend.approve(effect.ok)
             is PanelEffect.SpeakAnswer -> backend.speak()
             is PanelEffect.StopSpeaking -> backend.stopSpeaking()
+            is PanelEffect.ChipChanged -> if (effect.id == Chip.SEARCH) backend.setSearch(effect.selected)
         }
     }
 

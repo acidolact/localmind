@@ -53,11 +53,14 @@ class PanelController(
         is PanelEvent.Approve -> approve(event.ok)
         is PanelEvent.Speak -> speak()
         is PanelEvent.SpeechChanged -> speechChanged(event.id, event.on)
+        is PanelEvent.ToggleChip -> toggleChip(event.id)
+        is PanelEvent.SearchInfoChanged -> searchInfoChanged(event.ready, event.on)
     }
 
     private fun fresh(phase: Phase): PanelState = PanelState(
         phase = phase,
-        chips = state.chips.map { it.copy(selected = false) },
+        // Mind: the search switch keeps its value between questions.
+        chips = state.chips.map { if (it.id == Chip.SEARCH) it else it.copy(selected = false) },
         questionId = state.questionId,
     )
 
@@ -327,6 +330,24 @@ class PanelController(
 
     private fun speechChanged(id: Int, on: Boolean): List<PanelEffect> {
         if (state.phase == Phase.Answer && id == state.questionId) state = state.copy(speaking = on)
+        return emptyList()
+    }
+
+    /** A touch on a label: only where the row of labels is shown and only when the label is enabled. */
+    private fun toggleChip(id: String): List<PanelEffect> {
+        val shown = state.phase == Phase.Recording || state.phase == Phase.Finishing || state.phase == Phase.Editing
+        if (!shown) return emptyList()
+        val chip = state.chips.firstOrNull { it.id == id } ?: return emptyList()
+        if (!chip.enabled) return emptyList()
+        val selected = !chip.selected
+        state = state.copy(chips = state.chips.map { if (it.id == id) it.copy(selected = selected) else it })
+        return listOf(PanelEffect.ChipChanged(id, selected))
+    }
+
+    /** Puts the search label first; it is off and disabled when search is not [ready]. */
+    private fun searchInfoChanged(ready: Boolean, on: Boolean): List<PanelEffect> {
+        val chip = Chip(Chip.SEARCH, "", selected = ready && on, enabled = ready)
+        state = state.copy(chips = listOf(chip) + state.chips.filter { it.id != Chip.SEARCH })
         return emptyList()
     }
 

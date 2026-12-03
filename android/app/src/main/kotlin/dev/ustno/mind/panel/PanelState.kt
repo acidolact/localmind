@@ -6,8 +6,15 @@ enum class Phase { Idle, Locked, NeedsMic, NeedsModel, Recording, Finishing, Edi
 /** Model download shown in [Phase.NeedsModel]. [None] is "nothing started or shown". */
 enum class DownloadUi { None, Running, WaitingNetwork, Installing, Failed, NoStorage }
 
-/** A label under the text (screen, photo). Nothing creates chips yet; the place is kept for later tasks. */
-data class Chip(val id: String, val label: String, val selected: Boolean, val enabled: Boolean)
+/**
+ * A label under the text. The label with the id [SEARCH] is the web search switch: its [label] is empty, the view
+ * writes the text; it keeps [selected] between questions.
+ */
+data class Chip(val id: String, val label: String, val selected: Boolean, val enabled: Boolean) {
+    companion object {
+        const val SEARCH = "search"
+    }
+}
 
 /** Something attached to the question (a photo). Nothing creates attachments yet. */
 data class Attachment(val id: String, val label: String)

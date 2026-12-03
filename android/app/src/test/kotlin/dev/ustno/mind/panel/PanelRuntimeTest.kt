@@ -108,6 +108,35 @@ class PanelRuntimeTest {
         assertEquals(1, (rig.backend as FakeBackend).prewarms)
     }
 
+    @Test fun prewarmAsksForSearchInfoAndAToggleIsSaved() {
+        val saved = ArrayList<Boolean>()
+        val backend = object : PanelBackend {
+            override fun prewarm() {}
+
+            override fun ask(question: Question, sink: AnswerSink) {}
+
+            override fun stop() {}
+
+            override fun approve(ok: Boolean) {}
+
+            override fun openInChat() {}
+
+            override fun searchInfo(onInfo: (SearchInfo) -> Unit) {
+                onInfo(SearchInfo(ready = true, on = true))
+            }
+
+            override fun setSearch(on: Boolean) {
+                saved.add(on)
+            }
+        }
+        val rig = Rig(ready, backend)
+        rig.runtime.dispatch(show(ready))
+        assertEquals(listOf(Chip("search", "", selected = true, enabled = true)), rig.runtime.state.chips)
+        rig.runtime.dispatch(PanelEvent.ToggleChip("search"))
+        assertEquals(listOf(false), saved)
+        assertTrue(!rig.runtime.state.chips[0].selected)
+    }
+
     @Test fun dictationTextReachesTheState() {
         val rig = Rig(ready)
         rig.runtime.dispatch(show(ready))
