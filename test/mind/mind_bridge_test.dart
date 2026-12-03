@@ -97,6 +97,19 @@ void main() {
     });
   });
 
+  test('searchInfo answers with both flags', () async {
+    MindBridge.attach(make(null, null));
+    const codec = StandardMethodCodec();
+    Object? result;
+    await binding.defaultBinaryMessenger.handlePlatformMessage(
+      MindBridge.channelName,
+      codec.encodeMethodCall(const MethodCall('searchInfo')),
+      (data) => result = codec.decodeEnvelope(data!),
+    );
+    expect(result, isA<Map<Object?, Object?>>());
+    expect((result! as Map).keys, containsAll(['ready', 'byTools']));
+  });
+
   test('ping reports missing server and model', () async {
     MindBridge.attach(make(null, null));
     expect(await _ping(binding), {
