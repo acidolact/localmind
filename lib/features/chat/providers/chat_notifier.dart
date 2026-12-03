@@ -34,6 +34,9 @@ import 'package:localmind/objectbox.g.dart';
 import '../data/chat_service.dart';
 // Mind: which tools a turn offers and which calls are run.
 import '../data/mind_tool_policy.dart';
+// Mind: the forced search of a message, with the query written by the model.
+import '../data/mind_forced_search.dart';
+import '../data/mind_search_query.dart';
 import '../data/image_generation_service.dart';
 import '../utils/picture_tags.dart';
 import '../data/models/live_generation.dart';
@@ -1504,8 +1507,30 @@ class ChatNotifier extends Notifier<ChatState> {
 
     session.confirmSearch = confirmSearch;
     if (searchWeb) {
-      session.webContext = await _webContextFor(trimmedContent);
+      // Mind: the model writes the query; the search shows up as a
+      // `web.search` call and is asked about when the turn has `confirmSearch`.
+      final forced = await mindRunForcedSearch(
+        service: ref.read(webSearchServiceProvider),
+        eventId: generateUuid(),
+        fallbackQuery: trimmedContent,
+        confirm: confirmSearch,
+        makeQuery: () => mindSearchQuery(
+          chatService: chatService,
+          server: server,
+          modelId: effectiveModelId,
+          history: state.messages,
+          params: chatParams,
+          fallback: trimmedContent,
+          isCancelled: () => !ref.mounted || session.cancelled,
+        ),
+        approve: (query) => _askSearchApproval(session, query),
+      );
       if (!ref.mounted || session.cancelled) return;
+      session.webContext = forced.context;
+      assistantMessage = assistantMessage.copyWith(toolEvents: [forced.event]);
+      if (_currentConversationId == convId) {
+        state = state.copyWith(streamingMessage: assistantMessage);
+      }
     }
     if (searchLibrary) {
       session.libraryContext = await buildLibraryContext(ref, trimmedContent);
@@ -1989,15 +2014,35 @@ class ChatNotifier extends Notifier<ChatState> {
     }
   }
 
-  /// Runs the per-message web search. Never throws: a failure becomes a note
-  /// telling the model the search didn't work.
-  Future<String> _webContextFor(String query) async {
+  /// Mind: asks about the forced search with [query], like the approval of a
+  /// tool call. False when nobody can answer: another chat is open, the reply
+  /// was cancelled or 60 seconds passed.
+  Future<bool> _askSearchApproval(
+    GenerationSession session,
+    String query,
+  ) async {
+    if (!ref.mounted || session.cancelled) return false;
+    if (_activeConversationId != session.conversationId) return false;
+    _clearPendingApproval();
+    final approval = PendingToolApproval(
+      toolCall: ParsedToolCall(
+        id: 'web.search_forced',
+        name: 'web.search',
+        arguments: {'query': query},
+      ),
+      completer: Completer<bool>(),
+    );
+    _pendingToolApproval = approval;
+    state = state.copyWith(pendingToolApproval: approval);
     try {
-      return await ref.read(webSearchServiceProvider).buildContext(query);
-    } catch (e) {
-      Log.warning('Web search for the message failed: $e');
-      return 'A web search was requested but failed. Tell the user the '
-          'search did not work.';
+      return await approval.completer.future.timeout(
+        const Duration(seconds: 60),
+        onTimeout: () => false,
+      );
+    } finally {
+      if (identical(_pendingToolApproval, approval)) {
+        _clearPendingApproval();
+      }
     }
   }
 
@@ -2872,7 +2917,12 @@ class ChatNotifier extends Notifier<ChatState> {
       }
 
       if (!ref.mounted || session.cancelled) return null;
-      if (events.isNotEmpty) assistant = assistant.copyWith(toolEvents: events);
+      // Mind: keeps the event of the forced search of this reply.
+      if (events.isNotEmpty) {
+        assistant = assistant.copyWith(
+          toolEvents: [...?assistant.toolEvents, ...events],
+        );
+      }
       // Mind: failed and rejected calls are reported to the model as well.
       if (events.any(mindIsToolAnswer) &&
           _activeConversationId == session.conversationId) {
