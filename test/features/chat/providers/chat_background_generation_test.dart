@@ -26,7 +26,6 @@ import 'package:localmind/features/conversations/providers/conversation_provider
 import 'package:localmind/features/servers/data/models/server.dart';
 import 'package:localmind/features/servers/providers/server_providers.dart';
 import 'package:localmind/features/settings/data/models/app_settings.dart';
-import 'package:localmind/features/voice_mode/providers/voice_mode_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -66,7 +65,6 @@ void main() {
         ),
         chatBackgroundServiceProvider.overrideWithValue(bgService),
         settingsProvider.overrideWith(_TestSettingsNotifier.new),
-        voiceModeProvider.overrideWith(_IdleVoiceModeNotifier.new),
         conv.conversationsProvider.overrideWith(_FakeConversationsNotifier.new),
       ],
     );
@@ -364,7 +362,6 @@ void main() {
         ),
         chatBackgroundServiceProvider.overrideWithValue(bgService),
         settingsProvider.overrideWith(_TestSettingsNotifier.new),
-        voiceModeProvider.overrideWith(_IdleVoiceModeNotifier.new),
         conv.conversationsProvider.overrideWith(_FakeConversationsNotifier.new),
       ],
     );
@@ -430,7 +427,6 @@ void main() {
         ),
         chatBackgroundServiceProvider.overrideWithValue(bgService),
         settingsProvider.overrideWith(_TestSettingsNotifier.new),
-        voiceModeProvider.overrideWith(_IdleVoiceModeNotifier.new),
         conv.conversationsProvider.overrideWith(_FakeConversationsNotifier.new),
       ],
     );
@@ -785,9 +781,4 @@ class _TestSettingsNotifier extends SettingsNotifier {
     resumeLastChat: false,
     autoGenerateTitle: false,
   );
-}
-
-class _IdleVoiceModeNotifier extends VoiceModeNotifier {
-  @override
-  VoiceModeState build() => const VoiceModeState();
 }

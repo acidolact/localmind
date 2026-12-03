@@ -15,8 +15,6 @@ import '../../models/data/models/model_info.dart';
 import '../../on_device/data/models/on_device_model.dart';
 import '../../on_device/providers/on_device_providers.dart';
 import '../../servers/providers/server_providers.dart';
-import '../../voice_mode/providers/voice_mode_provider.dart';
-import '../../voice_mode/views/voice_mode_overlay.dart';
 import '../data/models/os_widget_models.dart';
 import '../providers/os_widget_providers.dart';
 import 'components/model_loading_overlay.dart';
@@ -39,7 +37,6 @@ class _OsWidgetInvocationHostState
   String _loadingModelName = '';
   String? _loadingServerName;
   String _loadingStatusMessage = 'Loading model into memory...';
-  bool _isShowingVoiceMode = false;
   bool _isCanceled = false;
   bool _isDisposed = false;
 
@@ -59,9 +56,8 @@ class _OsWidgetInvocationHostState
     Log.info('Handling OS Widget invocation: ${invocation.action}');
 
     switch (invocation.action) {
+      // Mind: voice mode removed; the voice action opens a new chat.
       case OsWidgetAction.voice:
-        await _handleVoiceInvocation(prompt: invocation.prompt);
-        break;
       case OsWidgetAction.newChat:
         await _handleChatInvocation(
           prompt: invocation.prompt,
@@ -74,26 +70,6 @@ class _OsWidgetInvocationHostState
           startNewChat: false,
         );
         break;
-    }
-  }
-
-  Future<void> _handleVoiceInvocation({String? prompt}) async {
-    if (!mounted || _isShowingVoiceMode) return;
-    if (ref.read(voiceModeProvider).isActive) return;
-
-    // If a text prompt was attached to the voice invocation, surface it as
-    // a pending chat prompt rather than dropping it on the floor — the user
-    // will still land on voice mode but the text won't be lost if they
-    // dismiss voice and continue in chat.
-    if (prompt != null && prompt.isNotEmpty) {
-      ref.read(widgetPendingPromptProvider.notifier).setPrompt(prompt);
-    }
-
-    _isShowingVoiceMode = true;
-    try {
-      await VoiceModeOverlay.show(context);
-    } finally {
-      _isShowingVoiceMode = false;
     }
   }
 

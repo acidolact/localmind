@@ -240,12 +240,6 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
           ),
         ],
         _ToggleSetting(
-          label: l10n.settings_concise_voice_responses,
-          description: l10n.settings_concise_voice_responses_desc,
-          value: settings.conciseVoiceResponsesEnabled,
-          onChanged: notifier.setConciseVoiceResponsesEnabled,
-        ),
-        _ToggleSetting(
           label: l10n.tts_process_markdown,
           description: l10n.tts_process_markdown_desc,
           value: settings.ttsProcessMarkdown,

@@ -65,7 +65,6 @@ import 'confirm_search_next_provider.dart';
 import '../utils/message_variants.dart';
 import '../../tts/providers/tts_providers.dart';
 import '../../stt/providers/stt_providers.dart' as stt;
-import '../../voice_mode/providers/voice_mode_provider.dart';
 
 class PendingToolApproval {
   final ParsedToolCall toolCall;
@@ -368,7 +367,7 @@ class ChatNotifier extends Notifier<ChatState> {
     if (_activeSession!.isImageGeneration) return true;
     if (_pendingToolApproval != null) return false;
     if (ref.read(chatMcpConfigProvider).enabled) return false;
-    return ref.read(voiceModeProvider).phase == VoiceModePhase.idle;
+    return true;
   }
 
   /// The on-device engine serves one reply at a time. Returns true (and
@@ -1826,13 +1825,9 @@ class ChatNotifier extends Notifier<ChatState> {
                     final autoSpeak = ref
                         .read(settingsProvider)
                         .autoSpeakEnabled;
-                    final voiceActive =
-                        ref.read(voiceModeProvider).phase !=
-                        VoiceModePhase.idle;
                     // Don't read a background reply aloud over another
                     // chat (#94).
                     if (autoSpeak &&
-                        !voiceActive &&
                         _activeConversationId == finalMessage.conversationId &&
                         finalMessage.content.trim().isNotEmpty) {
                       ref
@@ -2069,22 +2064,11 @@ class ChatNotifier extends Notifier<ChatState> {
           : '$systemContent\n\n$webContext';
     }
 
-    final isVoiceActive = ref.read(voiceModeProvider).isActive;
-    if (_pictureTagsConfigured(settings) &&
-        !isVoiceActive &&
-        !_isInMemoryChat) {
+    if (_pictureTagsConfigured(settings) && !_isInMemoryChat) {
       systemContent = (systemContent == null || systemContent.trim().isEmpty)
           ? pictureTagInstruction
           : '$systemContent\n\n$pictureTagInstruction';
     }
-    if (isVoiceActive && settings.conciseVoiceResponsesEnabled) {
-      const conciseInstruction =
-          'Respond concisely in a single short paragraph and end with a relevant follow-up question to keep the spoken conversation engaging.';
-      systemContent = (systemContent == null || systemContent.trim().isEmpty)
-          ? conciseInstruction
-          : '$systemContent\n$conciseInstruction';
-    }
-
     if (shouldDisableThinking) {
       // Hybrid reasoning models (Qwen3 and similar) key off this literal
       // token in the prompt to skip their <think> block — send it whenever
@@ -3376,11 +3360,8 @@ class ChatNotifier extends Notifier<ChatState> {
               // enabled and voice mode is not already handling TTS.
               if (ref.mounted) {
                 final autoSpeak = ref.read(settingsProvider).autoSpeakEnabled;
-                final voiceActive =
-                    ref.read(voiceModeProvider).phase != VoiceModePhase.idle;
                 // Don't read a background reply aloud over another chat.
                 if (autoSpeak &&
-                    !voiceActive &&
                     _activeConversationId == finalMessage.conversationId &&
                     finalMessage.content.trim().isNotEmpty) {
                   ref

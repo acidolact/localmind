@@ -26,7 +26,6 @@ import 'package:localmind/features/models/data/models/model_info.dart';
 import 'package:localmind/features/servers/data/models/server.dart';
 import 'package:localmind/features/servers/data/models/stable_diffusion_options.dart';
 import 'package:localmind/features/servers/providers/server_providers.dart';
-import 'package:localmind/features/voice_mode/providers/voice_mode_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _textServer = Server(
@@ -85,7 +84,6 @@ class _Harness {
         chatProvider.overrideWith(_ChatNotifier.new),
         chatMcpConfigProvider.overrideWith(_McpConfig.new),
         chatBackgroundServiceProvider.overrideWithValue(_Background()),
-        voiceModeProvider.overrideWith(_VoiceMode.new),
         imageGenerationServiceProvider.overrideWithValue(imageService),
         chatServiceFactoryProvider.overrideWithValue((_) => chat),
         chatParamsProvider.overrideWithValue(ChatParameters.defaults()),
@@ -457,9 +455,4 @@ class _Background extends ChatBackgroundService {
 
   @override
   Future<void> stop() async {}
-}
-
-class _VoiceMode extends VoiceModeNotifier {
-  @override
-  VoiceModeState build() => const VoiceModeState();
 }
