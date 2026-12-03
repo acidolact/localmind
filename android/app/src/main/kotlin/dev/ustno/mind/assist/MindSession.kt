@@ -21,6 +21,7 @@ import android.service.voice.VoiceInteractionSession.AssistState
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.inputmethod.InputMethodManager
 import dev.ustno.mind.panel.MindMicActivity
 import dev.ustno.mind.panel.ModelDownloadRunner
@@ -99,15 +100,29 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
 
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
-        // The panel is "visible" for the whole process: a second press may reach a new session object.
-        val wasVisible = shownBy != null
-        logShow("onShow #${MindReport.nextShow()}", args, showFlags, wasVisible)
-        shownBy = this
-        lastKeyLine = ""
-        lastKeyboardLine = ""
-        attach()
-        // Returning from the camera is not possible yet: T11 will set this flag.
-        PanelHolder.show(context, wasVisible = wasVisible, fromCamera = false)
+        val began = SystemClock.elapsedRealtime()
+        reported("onShow") {
+            // The panel is "visible" for the whole process: a second press may reach a new session object.
+            val wasVisible = shownBy != null
+            logShow("onShow #${MindReport.nextShow()}", args, showFlags, wasVisible)
+            shownBy = this
+            lastKeyLine = ""
+            lastKeyboardLine = ""
+            attach()
+            MindReport.add("onShow attach took ${SystemClock.elapsedRealtime() - began} ms")
+            // Returning from the camera is not possible yet: T11 will set this flag.
+            PanelHolder.show(context, wasVisible = wasVisible, fromCamera = false)
+            MindReport.add("onShow done in ${SystemClock.elapsedRealtime() - began} ms")
+        }
+        val shown = panel
+        if (shown != null) {
+            shown.post {
+                MindReport.add(
+                    "panel after show +${SystemClock.elapsedRealtime() - began} ms " +
+                        "attached=${shown.isAttachedToWindow} size=${shown.width}x${shown.height}"
+                )
+            }
+        }
     }
 
     override fun onHide() {
@@ -121,6 +136,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     }
 
     override fun onDestroy() {
+        MindReport.add("onDestroy")
         detach()
         if (shownBy === this) {
             shownBy = null
@@ -167,7 +183,22 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
         return super.onKeyDown(keyCode, event)
     }
 
-    override fun onCreateContentView(): View = buildPanel()
+    override fun onCreateContentView(): View {
+        val began = SystemClock.elapsedRealtime()
+        val view = reported("onCreateContentView") { buildPanel() }
+        MindReport.add("onCreateContentView built in ${SystemClock.elapsedRealtime() - began} ms")
+        return view
+    }
+
+    /** Runs [block]. A failure goes to the report (place and type, no text) and is thrown again unchanged. */
+    private inline fun <T> reported(place: String, block: () -> T): T {
+        try {
+            return block()
+        } catch (e: Throwable) {
+            MindReport.addFailure(place, e)
+            throw e
+        }
+    }
 
     private fun buildPanel(): PanelView {
         val existing = panel
@@ -186,6 +217,14 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
             }
         }
         panel = made
+        val firstDraw = object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                made.viewTreeObserver.removeOnPreDrawListener(this)
+                MindReport.add("panel first draw size=${made.width}x${made.height}")
+                return true
+            }
+        }
+        made.viewTreeObserver.addOnPreDrawListener(firstDraw)
         return made
     }
 

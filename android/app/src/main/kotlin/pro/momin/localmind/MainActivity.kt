@@ -167,9 +167,12 @@ class MainActivity : AudioServiceActivity() {
                         result.success(wasPending)
                     }
                     "getAssistantStatus" -> result.success(getAssistantStatus())
-                    "getAssistantLog" -> result.success(
-                        MindReport.text(mindDeviceHeader(this@MainActivity)) // Mind: was only the API level
-                    )
+                    "getAssistantLog" -> {
+                        MindReport.init(this@MainActivity) // Mind: lines of earlier processes come from the file
+                        result.success(
+                            MindReport.text(mindDeviceHeader(this@MainActivity)) // Mind: was only the API level
+                        )
+                    }
                     "requestAssistantRole" -> requestAssistantRole(result)
                     "openAssistantSettings" -> {
                         if (openAssistantSettings()) {
