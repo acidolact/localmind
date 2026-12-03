@@ -58,4 +58,6 @@ data class PanelState(
     val approval: QuickAskCall? = null,
     /** The person switched the chat in the app: the answer goes on there. */
     val inChat: Boolean = false,
+    /** The answer is being read aloud. */
+    val speaking: Boolean = false,
 )

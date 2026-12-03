@@ -75,6 +75,12 @@ sealed interface PanelEvent {
 
     /** The "Yes" or "No" of the request card. */
     data class Approve(val ok: Boolean) : PanelEvent
+
+    /** The "Read aloud" button under the answer. */
+    object Speak : PanelEvent
+
+    /** Backend: the reading of the answer to question [id] started ([on]) or ended. */
+    data class SpeechChanged(val id: Int, val on: Boolean) : PanelEvent
 }
 
 /** What the outside world must do, in the given order. */
@@ -108,4 +114,10 @@ sealed interface PanelEffect {
 
     /** Pass the person's yes or no to [PanelBackend.approve]. */
     data class Approve(val ok: Boolean) : PanelEffect
+
+    /** Read the answer aloud ([PanelBackend.speak]). */
+    object SpeakAnswer : PanelEffect
+
+    /** Stop the reading ([PanelBackend.stopSpeaking]). */
+    object StopSpeaking : PanelEffect
 }
