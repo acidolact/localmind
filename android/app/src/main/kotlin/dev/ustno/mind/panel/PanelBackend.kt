@@ -25,7 +25,16 @@ interface PanelBackend {
 
     /** Stops the reading. */
     fun stopSpeaking() {}
+
+    /** Asks what the search switch shows. [onInfo] is called once, on the main thread, or never. */
+    fun searchInfo(onInfo: (SearchInfo) -> Unit) {}
+
+    /** The person switched the search label: remember [on] for the next time. */
+    fun setSearch(on: Boolean) {}
 }
+
+/** The search switch: [ready] search is set up and on in the app; [on] the value of the switch. */
+data class SearchInfo(val ready: Boolean, val on: Boolean)
 
 /** Receives the answer to one question. Every call carries the full text so far, not a delta. */
 interface AnswerSink {

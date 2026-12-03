@@ -409,6 +409,70 @@ class PanelControllerTest {
         assertEquals(listOf(PanelEffect.Ask(Question(1, "вопрос", listOf("a"), listOf("p")))), effects)
     }
 
+    private fun editingWithSearch(ready: Boolean, on: Boolean): PanelController {
+        val c = PanelController(PanelState(phase = Phase.Editing, text = "q"), this.ready)
+        c.handle(PanelEvent.SearchInfoChanged(ready, on))
+        return c
+    }
+
+    @Test fun searchInfoPutsTheSearchChipFirst() {
+        val c = PanelController(
+            PanelState(phase = Phase.Editing, chips = listOf(Chip("a", "A", selected = false, enabled = true))),
+        )
+        c.handle(PanelEvent.SearchInfoChanged(ready = true, on = true))
+        assertEquals(listOf("search", "a"), c.state.chips.map { it.id })
+        assertEquals(Chip("search", "", selected = true, enabled = true), c.state.chips[0])
+    }
+
+    @Test fun searchNotReadyIsOffAndDisabled() {
+        val c = editingWithSearch(ready = false, on = true)
+        assertEquals(Chip("search", "", selected = false, enabled = false), c.state.chips[0])
+        assertEquals(emptyList<PanelEffect>(), c.handle(PanelEvent.ToggleChip("search")))
+        assertFalse(c.state.chips[0].selected)
+    }
+
+    @Test fun toggleSearchFlipsAndReports() {
+        val c = editingWithSearch(ready = true, on = true)
+        val effects = c.handle(PanelEvent.ToggleChip("search"))
+        assertEquals(listOf<PanelEffect>(PanelEffect.ChipChanged("search", false)), effects)
+        assertFalse(c.state.chips[0].selected)
+    }
+
+    @Test fun searchGoesToTheQuestionOnlyWhenOn() {
+        val on = editingWithSearch(ready = true, on = true)
+        assertEquals(
+            listOf<PanelEffect>(PanelEffect.Ask(Question(1, "q", listOf("search"), emptyList()))),
+            on.handle(PanelEvent.Send),
+        )
+        val off = editingWithSearch(ready = true, on = false)
+        assertEquals(
+            listOf<PanelEffect>(PanelEffect.Ask(Question(1, "q", emptyList(), emptyList()))),
+            off.handle(PanelEvent.Send),
+        )
+    }
+
+    @Test fun toggleIsIgnoredWhereLabelsAreHidden() {
+        val c = PanelController(
+            PanelState(phase = Phase.Answer, chips = listOf(Chip("search", "", selected = true, enabled = true))),
+        )
+        assertEquals(emptyList<PanelEffect>(), c.handle(PanelEvent.ToggleChip("search")))
+        assertEquals(true, c.state.chips[0].selected)
+    }
+
+    @Test fun searchChipKeepsItsValueOnANewQuestion() {
+        val start = PanelState(
+            phase = Phase.Answer,
+            chips = listOf(
+                Chip("search", "", selected = true, enabled = true),
+                Chip("a", "A", selected = true, enabled = true),
+            ),
+        )
+        val c = PanelController(start, ready)
+        c.handle(show(true))
+        assertEquals(true, c.state.chips[0].selected)
+        assertFalse(c.state.chips[1].selected)
+    }
+
     @Test fun freshQuestionDeselectsChipsAndDropsAttachments() {
         val start = PanelState(
             phase = Phase.Answer,

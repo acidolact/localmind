@@ -81,6 +81,12 @@ sealed interface PanelEvent {
 
     /** Backend: the reading of the answer to question [id] started ([on]) or ended. */
     data class SpeechChanged(val id: Int, val on: Boolean) : PanelEvent
+
+    /** A touch on the label [id]. */
+    data class ToggleChip(val id: String) : PanelEvent
+
+    /** Backend: the search switch. [ready]: search is set up (the label may be touched); [on]: the switch value. */
+    data class SearchInfoChanged(val ready: Boolean, val on: Boolean) : PanelEvent
 }
 
 /** What the outside world must do, in the given order. */
@@ -120,4 +126,7 @@ sealed interface PanelEffect {
 
     /** Stop the reading ([PanelBackend.stopSpeaking]). */
     object StopSpeaking : PanelEffect
+
+    /** The label [id] was switched to [selected]. */
+    data class ChipChanged(val id: String, val selected: Boolean) : PanelEffect
 }
