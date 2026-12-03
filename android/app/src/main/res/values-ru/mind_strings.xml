@@ -50,4 +50,9 @@
     <string name="mind_diag_check">Проверить системное распознавание</string>
     <string name="mind_diag_mic">Проверить микрофон (около 6 с)</string>
     <string name="mind_diag_engine">Проверить движок приложения (до 30 с)</string>
+    <string name="mind_diag_asr_download">Отладка: скачать модель речи (Wi-Fi)</string>
+    <string name="mind_diag_asr_progress">Скачивание модели речи: %1$d%%</string>
+    <string name="mind_diag_asr_installing">Проверка файлов модели</string>
+    <string name="mind_diag_asr_dictate">Отладка: надиктовать движком приложения</string>
+    <string name="mind_diag_asr_stop">Остановить диктовку</string>
 </resources>
