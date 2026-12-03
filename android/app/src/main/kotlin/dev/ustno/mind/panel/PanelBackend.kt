@@ -19,6 +19,12 @@ interface PanelBackend {
 
     /** The panel left the screen for good (not for the camera): the next question starts a new conversation. */
     fun panelClosed() {}
+
+    /** Reads the finished answer aloud (the Dart side holds the text). */
+    fun speak() {}
+
+    /** Stops the reading. */
+    fun stopSpeaking() {}
 }
 
 /** Receives the answer to one question. Every call carries the full text so far, not a delta. */
@@ -38,4 +44,7 @@ interface AnswerSink {
 
     /** The answer was stopped; [text] is what was written. No more calls come. */
     fun onStopped(text: String) {}
+
+    /** The reading of the finished answer started or ended. May come after [onDone] or [onStopped]. */
+    fun onSpeaking(on: Boolean) {}
 }

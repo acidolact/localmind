@@ -16,7 +16,18 @@ class PanelController(
 
     private var env: Env = initialEnv
 
-    fun handle(event: PanelEvent): List<PanelEffect> = when (event) {
+    fun handle(event: PanelEvent): List<PanelEffect> {
+        val wasSpeaking = state.speaking
+        val effects = dispatch(event)
+        val stopped = wasSpeaking && !state.speaking && event !is PanelEvent.SpeechChanged
+        return if (stopped && effects.none { it is PanelEffect.StopSpeaking }) {
+            effects + PanelEffect.StopSpeaking
+        } else {
+            effects
+        }
+    }
+
+    private fun dispatch(event: PanelEvent): List<PanelEffect> = when (event) {
         is PanelEvent.Show -> onShow(event)
         is PanelEvent.Hide -> onHide(event.forCamera)
         is PanelEvent.EnvChanged -> onEnv(event.env)
@@ -40,6 +51,8 @@ class PanelController(
         is PanelEvent.AnswerElsewhere -> answerElsewhere(event.id)
         is PanelEvent.AnswerStopped -> answerStopped(event.id, event.text)
         is PanelEvent.Approve -> approve(event.ok)
+        is PanelEvent.Speak -> speak()
+        is PanelEvent.SpeechChanged -> speechChanged(event.id, event.on)
     }
 
     private fun fresh(phase: Phase): PanelState = PanelState(
@@ -298,6 +311,22 @@ class PanelController(
 
     private fun answerStopped(id: Int, text: String): List<PanelEffect> {
         if (current(id)) state = state.copy(phase = Phase.Answer, answer = text, approval = null)
+        return emptyList()
+    }
+
+    /** Starts or stops the reading of the finished answer. */
+    private fun speak(): List<PanelEffect> {
+        if (state.phase != Phase.Answer || state.answer.isBlank()) return emptyList()
+        if (state.speaking) {
+            state = state.copy(speaking = false)
+            return listOf(PanelEffect.StopSpeaking)
+        }
+        state = state.copy(speaking = true)
+        return listOf(PanelEffect.SpeakAnswer)
+    }
+
+    private fun speechChanged(id: Int, on: Boolean): List<PanelEffect> {
+        if (state.phase == Phase.Answer && id == state.questionId) state = state.copy(speaking = on)
         return emptyList()
     }
 

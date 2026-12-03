@@ -102,6 +102,8 @@ class PanelRuntime(
             is PanelEffect.StartDownload -> ui?.startDownload()
             is PanelEffect.CopyAnswer -> ui?.copyText(effect.text)
             is PanelEffect.Approve -> backend.approve(effect.ok)
+            is PanelEffect.SpeakAnswer -> backend.speak()
+            is PanelEffect.StopSpeaking -> backend.stopSpeaking()
         }
     }
 
@@ -154,6 +156,10 @@ class PanelRuntime(
 
             override fun onStopped(text: String) {
                 dispatch(PanelEvent.AnswerStopped(id, text))
+            }
+
+            override fun onSpeaking(on: Boolean) {
+                dispatch(PanelEvent.SpeechChanged(id, on))
             }
         })
     }
