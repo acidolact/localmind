@@ -96,6 +96,10 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     override fun onPrepareShow(args: Bundle?, showFlags: Int) {
         super.onPrepareShow(args, showFlags)
         logShow("onPrepareShow", args, showFlags, shownBy != null)
+        // A new show starts a new screen; files of earlier questions are swept by age.
+        MindScreenStore.shared.beginShow(shownBy != null)
+        MindScreenFiles.sweep(MindScreenFiles.dir(context), System.currentTimeMillis())
+        MindReport.add("screen userDisabledShowContext=${runCatching { userDisabledShowContext }.getOrDefault(-1)}")
     }
 
     override fun onShow(args: Bundle?, showFlags: Int) {
@@ -128,6 +132,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     override fun onHide() {
         MindReport.add("onHide")
         detach()
+        if (shownBy === this) MindScreenStore.shared.clear()
         if (shownBy === this) {
             shownBy = null
             PanelHolder.hide(context, forCamera = false)
@@ -138,6 +143,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     override fun onDestroy() {
         MindReport.add("onDestroy")
         detach()
+        if (shownBy === this) MindScreenStore.shared.clear()
         if (shownBy === this) {
             shownBy = null
             PanelHolder.hide(context, forCamera = false)
@@ -299,6 +305,28 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
         val totals = runCatching { readStructure(structure) }
             .getOrElse { "unreadable(${it.javaClass.simpleName})" }
         MindReport.add("structure index=${state.index} $totals")
+        keepScreen(state)
+    }
+
+    /** Keeps the text of the activity in memory (never on disk, never logged) and reports numbers only. */
+    @TargetApi(Build.VERSION_CODES.Q)
+    private fun keepScreen(state: AssistState) {
+        MindReport.add(mindContentFacts(state.assistContent))
+        val keyguard = context.getSystemService(KeyguardManager::class.java)
+        if (keyguard?.isKeyguardLocked == true) {
+            MindReport.add("screen not kept: phone locked")
+            return
+        }
+        runCatching { mindCaptureScreen(state, context.packageName) }
+            .onSuccess { snapshot ->
+                if (snapshot == null) {
+                    MindReport.add("screen not kept: no structure or own window")
+                } else {
+                    MindScreenStore.shared.put(snapshot)
+                    MindReport.add(snapshot.facts())
+                }
+            }
+            .onFailure { MindReport.add("screen capture failed ${it.javaClass.simpleName}") }
     }
 
     override fun onAssistStructureFailure(failure: Throwable) {
