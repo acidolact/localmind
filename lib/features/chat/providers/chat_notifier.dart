@@ -37,6 +37,8 @@ import '../data/mind_tool_policy.dart';
 // Mind: the forced search of a message, with the query written by the model.
 import '../data/mind_forced_search.dart';
 import '../data/mind_search_query.dart';
+// Mind: the "now" line (date, time, language, model) for the system prompt.
+import 'package:localmind/mind/mind_now_context.dart';
 import '../data/image_generation_service.dart';
 import '../utils/picture_tags.dart';
 import '../data/models/live_generation.dart';
@@ -2114,6 +2116,15 @@ class ChatNotifier extends Notifier<ChatState> {
       );
     }
 
+    // Mind: tell the assistant the current date, time, language and model.
+    systemContent = mindWithNow(
+      systemContent,
+      mindNowContext(
+        now: DateTime.now(),
+        localeName: settings.localeCode ?? Platform.localeName,
+        modelName: selectedModel?.name,
+      ),
+    );
     systemContent = withTurnInstruction(systemContent, turnInstruction);
     if (webContext != null && webContext.trim().isNotEmpty) {
       systemContent = (systemContent == null || systemContent.trim().isEmpty)
