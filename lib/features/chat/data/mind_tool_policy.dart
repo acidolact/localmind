@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../../core/models/enums.dart';
 import 'chat_service.dart' show ToolCallData;
+import 'mind_android_tools.dart';
 import 'models/mcp_integration.dart';
 import 'tools/tool_definition.dart';
 import 'tools/tool_event.dart';
@@ -27,7 +28,10 @@ List<ToolDefinition> mindSelectTools(
       serverType: serverType,
       modelSupportsToolUse: modelSupportsToolUse,
     );
-    return offer ? all.where(_isOwnWebTool).toList() : const [];
+    // Mind: the phone tools (T28) go with the web tools.
+    return offer
+        ? all.where((t) => _isOwnWebTool(t) || _isOwnAndroidTool(t)).toList()
+        : const [];
   }
   // Other servers keep getting every tool.
   if (serverType != ServerType.lmStudio) return all;
@@ -40,6 +44,12 @@ bool _isOwnWebTool(ToolDefinition tool) =>
     tool.providerType == ToolProviderType.builtIn &&
     (tool.name == WebToolProvider.searchTool ||
         tool.name == WebToolProvider.fetchTool);
+
+/// The built-in phone tools (T28): alarm, timer, map. An MCP tool of the same
+/// name is not one of them.
+bool _isOwnAndroidTool(ToolDefinition tool) =>
+    tool.providerType == ToolProviderType.builtIn &&
+    mindIsAndroidToolName(tool.name);
 
 /// Applies `allowed_tools` of temporary MCP integrations, which LM Studio
 /// itself only enforces on its native endpoint.
@@ -157,6 +167,13 @@ bool mindRunsWithoutAsking({
   required String userMessage,
   required String searchResults,
 }) {
+  // Mind: a phone tool (T28) asks the person, except `next_alarm`, which only
+  // reads, and a call with wrong arguments: it does nothing and only returns
+  // the error to the model, so the person is not asked about it.
+  if (definition != null && _isOwnAndroidTool(definition)) {
+    return toolName == mindNextAlarmTool ||
+        mindParseAndroidArgs(toolName, arguments).error != null;
+  }
   if (confirmSearch) return false;
   if (definition == null ||
       definition.providerType != ToolProviderType.builtIn) {

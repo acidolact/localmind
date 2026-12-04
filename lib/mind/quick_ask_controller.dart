@@ -9,6 +9,8 @@ import '../core/models/enums.dart'
     show MessageRole, MessageStatus, OnDeviceEngineStatus;
 import '../core/providers/app_providers.dart' show settingsProvider;
 import '../features/chat/data/models/message.dart' show Message;
+import '../features/chat/data/mind_android_tools.dart'
+    show mindAndroidPanelArgs;
 import '../features/chat/data/mind_tool_policy.dart'
     show mindMayOfferWebTools, mindSearchHint;
 import '../features/chat/data/tools/tool_event.dart'
@@ -704,6 +706,8 @@ class QuickAskController {
       'name': name,
       if (query is String && query.trim().isNotEmpty) 'query': query,
       if (url is String && url.trim().isNotEmpty) 'url': url,
+      // The checked arguments of a phone tool (T28), for the request line.
+      'args': ?mindAndroidPanelArgs(name, arguments),
     };
   }
 

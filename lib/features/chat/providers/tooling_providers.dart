@@ -5,6 +5,7 @@ import '../data/tools/builtin_tool_provider.dart';
 import '../data/tools/calendar_service.dart';
 import '../data/tools/location_service.dart';
 import '../data/tools/mcp_tool_provider.dart';
+import '../data/tools/mind_android_tool_provider.dart';
 import '../data/tools/tool_definition.dart';
 import '../data/mcp_server_manager.dart';
 import '../data/tools/web/web_search_client.dart';
@@ -75,6 +76,8 @@ final toolRegistryProvider = Provider<ToolRegistry>((ref) {
         service: ref.watch(webSearchServiceProvider),
         enabled: ref.watch(settingsProvider.select((s) => s.webSearchEnabled)),
       ),
+      // Mind: alarm, timer and map of the phone (T28), Android only.
+      MindAndroidToolProvider(),
       McpToolProvider(serverManager: mcpServerManager),
     ],
   );
