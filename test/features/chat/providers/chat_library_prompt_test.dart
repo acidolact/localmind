@@ -120,7 +120,7 @@ void main() {
     final user = sent.lastWhere((m) => m.role == MessageRole.user).content;
 
     // The system prompt stays the chat's own, so prompt caches still hit.
-    expect(_systemText(sent), 'You are helpful.');
+    expect(_systemText(sent), startsWith('You are helpful.'));
     expect(user, contains('[1] lease.pdf (part 3)'));
     expect(user, contains('Rent is due on the first day of each month.'));
     expect(user, isNot(contains('Knead the dough')));
@@ -132,7 +132,7 @@ void main() {
   test('the library is not searched while the toggle is off', () async {
     final (sent, _) = await _send(useLibrary: false);
 
-    expect(_systemText(sent), 'You are helpful.');
+    expect(_systemText(sent), startsWith('You are helpful.'));
     expect(
       sent.lastWhere((m) => m.role == MessageRole.user).content,
       'When is the rent due?',

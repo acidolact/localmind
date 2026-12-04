@@ -111,7 +111,8 @@ void main() {
   test('turning memory off leaves the prompt alone', () async {
     final system = _systemText(await _send(memoryEnabled: false));
 
-    expect(system, 'You are a chef.');
+    expect(system, startsWith('You are a chef.'));
+    expect(system, contains('Now: '));
   });
 
   test('temporary chats never receive memory', () async {
