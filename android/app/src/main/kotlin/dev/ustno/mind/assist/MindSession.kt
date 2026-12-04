@@ -33,6 +33,7 @@ import dev.ustno.mind.panel.PanelHolder
 import dev.ustno.mind.panel.PanelState
 import dev.ustno.mind.panel.PanelUi
 import dev.ustno.mind.panel.PanelView
+import dev.ustno.mind.tools.MindToolLauncher
 
 /**
  * The assistant window: shows the [PanelView] and connects it to the process-wide [PanelHolder]. The state and
@@ -240,6 +241,8 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
         val view = panel ?: buildPanel()
         val runtime = PanelHolder.runtime(context)
         runtime.ui = ui
+        // Mind: phone tools start their activities from this window and close it when the map opens (T28).
+        MindToolLauncher.bind(this, { intent -> startAssistantActivity(intent) }, { ui.hidePanel() })
         runtime.levelListener = { level -> view.setLevel(level) }
         runtime.removeStateListener(onState)
         runtime.addStateListener(onState)
@@ -254,6 +257,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
         unregisterUnlock()
         val runtime = PanelHolder.runtime(context)
         runtime.removeStateListener(onState)
+        MindToolLauncher.unbind(this) // Mind: T28
         if (runtime.ui === ui) {
             runtime.ui = null
             runtime.levelListener = null

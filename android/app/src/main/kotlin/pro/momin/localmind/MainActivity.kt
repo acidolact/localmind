@@ -14,6 +14,8 @@ import android.util.Log
 import dev.ustno.mind.assist.MindReport
 // Mind: device facts at the top of the report.
 import dev.ustno.mind.assist.mindDeviceHeader
+// Mind: phone tools of the assistant (T28).
+import dev.ustno.mind.tools.MindAndroidTools
 import android.provider.Settings
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -57,6 +59,8 @@ class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val appContext = applicationContext
+        // Mind: the phone tools work in the chat of the app too (T28).
+        MindAndroidTools.attach(flutterEngine.dartExecutor.binaryMessenger, appContext)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "startForeground" -> {
