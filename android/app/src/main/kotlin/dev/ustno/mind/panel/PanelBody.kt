@@ -29,6 +29,8 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
+import dev.ustno.mind.tools.MindToolPlans
+import java.util.Locale
 import pro.momin.localmind.R
 
 /** Colours the body needs, taken from the palette of [PanelView]. */
@@ -342,7 +344,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         show(approvalCard, showApproval)
         if (showApproval && request != null) {
             approvalTitle.text = approvalText(request)
-            val detail = PanelAnswerLogic.detail(request)
+            val detail = PanelToolText.detail(request, Locale.getDefault())
             show(approvalDetail, detail.isNotBlank())
             approvalDetail.text = detail
         }
@@ -557,14 +559,45 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
     private fun toolText(call: QuickAskCall): String = when (PanelAnswerLogic.toolKind(call.name)) {
         ToolKind.Search -> context.getString(R.string.mind_panel_tool_search, PanelAnswerLogic.detail(call))
         ToolKind.Fetch -> context.getString(R.string.mind_panel_tool_fetch, PanelAnswerLogic.detail(call))
-        ToolKind.Other -> context.getString(R.string.mind_panel_tool_other, call.name)
+        ToolKind.Other -> phoneToolText(call) ?: context.getString(R.string.mind_panel_tool_other, call.name)
     }
 
     private fun approvalText(call: QuickAskCall): String = when (PanelAnswerLogic.toolKind(call.name)) {
         ToolKind.Search -> context.getString(R.string.mind_panel_approve_search)
         ToolKind.Fetch -> context.getString(R.string.mind_panel_approve_fetch)
-        ToolKind.Other -> context.getString(R.string.mind_panel_approve_other, call.name)
+        ToolKind.Other -> phoneApprovalText(call) ?: context.getString(R.string.mind_panel_approve_other, call.name)
     }
+
+    /** The step line of a phone tool (alarm, timer, map); null for any other tool or arguments that are not valid. */
+    private fun phoneToolText(call: QuickAskCall): String? = when (PanelToolText.kind(call.name)) {
+        PhoneTool.Alarm -> PanelToolText.clock(call)?.let { context.getString(R.string.mind_panel_tool_alarm, it) }
+        PhoneTool.Timer -> PanelToolText.seconds(call)?.let {
+            context.getString(R.string.mind_panel_tool_timer, durationText(it))
+        }
+        PhoneTool.ShowAlarms -> context.getString(R.string.mind_panel_tool_alarms)
+        PhoneTool.NextAlarm -> context.getString(R.string.mind_panel_tool_next_alarm)
+        PhoneTool.OpenMap -> context.getString(R.string.mind_panel_tool_map, PanelAnswerLogic.detail(call))
+        null -> null
+    }
+
+    /** The question of a phone tool request ("Set an alarm for 07:30?"); null for any other tool. */
+    private fun phoneApprovalText(call: QuickAskCall): String? = when (PanelToolText.kind(call.name)) {
+        PhoneTool.Alarm -> PanelToolText.clock(call)?.let { context.getString(R.string.mind_panel_approve_alarm, it) }
+        PhoneTool.Timer -> PanelToolText.seconds(call)?.let {
+            context.getString(R.string.mind_panel_approve_timer, durationText(it))
+        }
+        PhoneTool.ShowAlarms -> context.getString(R.string.mind_panel_approve_alarms)
+        PhoneTool.NextAlarm -> context.getString(R.string.mind_panel_approve_next_alarm)
+        PhoneTool.OpenMap -> context.getString(R.string.mind_panel_approve_map)
+        null -> null
+    }
+
+    private fun durationText(seconds: Int): String = MindToolPlans.duration(
+        seconds,
+        context.getString(R.string.mind_unit_hour),
+        context.getString(R.string.mind_unit_minute),
+        context.getString(R.string.mind_unit_second),
+    )
 
     private fun sourceView(source: QuickAskSource, p: BodyColors): TextView = TextView(context).apply {
         text = PanelAnswerLogic.sourceLabel(source.title, source.url)
