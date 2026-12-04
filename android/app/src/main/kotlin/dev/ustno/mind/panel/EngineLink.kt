@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import com.ryanheise.audioservice.AudioServicePlugin
 import dev.ustno.mind.assist.MindEngineProbe
+import dev.ustno.mind.tools.MindAndroidTools
 import io.flutter.plugin.common.MethodChannel
 import pro.momin.localmind.MainActivity
 
@@ -20,6 +21,8 @@ class EngineLink(context: Context) : QuickAskLink {
         } catch (e: RuntimeException) {
             return false
         }
+        // Mind: the phone tools (alarm, timer, map) answer on this engine too (T28).
+        MindAndroidTools.attach(engine.dartExecutor.binaryMessenger, app)
         val made = MethodChannel(engine.dartExecutor.binaryMessenger, MindEngineProbe.CHANNEL)
         made.setMethodCallHandler { call, result ->
             when (call.method) {
