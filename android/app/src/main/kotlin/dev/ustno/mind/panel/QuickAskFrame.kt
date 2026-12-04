@@ -1,7 +1,14 @@
 package dev.ustno.mind.panel
 
 /** A tool call or a pending request in a `state` frame. Parsed for T9b2; the panel does not show it yet. */
-data class QuickAskCall(val name: String, val query: String?, val url: String?, val status: String?)
+data class QuickAskCall(
+    val name: String,
+    val query: String?,
+    val url: String?,
+    val status: String?,
+    /** Checked arguments of a phone tool (alarm, timer, map); empty for web calls. */
+    val args: Map<String, Any?> = emptyMap(),
+)
 
 /** One source of the answer. */
 data class QuickAskSource(val title: String, val url: String)
@@ -28,7 +35,8 @@ data class QuickAskFrame(
 private fun callOf(raw: Any?): QuickAskCall? {
     val map = raw as? Map<*, *> ?: return null
     val name = map["name"] as? String ?: return null
-    return QuickAskCall(name, map["query"] as? String, map["url"] as? String, map["status"] as? String)
+    val args = (map["args"] as? Map<*, *>)?.entries?.associate { it.key.toString() to it.value }.orEmpty()
+    return QuickAskCall(name, map["query"] as? String, map["url"] as? String, map["status"] as? String, args)
 }
 
 /** Reads the argument of the `state` call. Returns null when it is not a frame with a request id and a phase. */
