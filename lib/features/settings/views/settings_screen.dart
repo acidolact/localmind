@@ -1089,20 +1089,25 @@ class _SettingsSectionCard extends StatelessWidget {
               border: Border.all(color: _outlineColor(context, alpha: 0.9)),
             ),
             clipBehavior: Clip.antiAlias,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < visible.length; i++) ...[
-                  if (i > 0)
-                    Divider(
-                      height: 1,
-                      thickness: 1,
-                      indent: 16,
-                      color: _outlineColor(context, alpha: 0.7),
-                    ),
-                  visible[i],
+            // Mind: a Material under the card color, so list tiles inside
+            // paint their ink on it and Flutter does not warn about it.
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < visible.length; i++) ...[
+                    if (i > 0)
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        indent: 16,
+                        color: _outlineColor(context, alpha: 0.7),
+                      ),
+                    visible[i],
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
           if (footer != null)

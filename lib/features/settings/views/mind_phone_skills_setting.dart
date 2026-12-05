@@ -75,14 +75,16 @@ class _MindPhoneSkillsSettingState extends ConsumerState<MindPhoneSkillsSetting>
   }
 
   Future<void> _refresh() async {
-    final calendarCheck =
-        widget.calendarHasAccess ??
-        ref.read(calendarServiceProvider).hasAccess;
-    final locationCheck =
-        widget.locationHasAccess ??
-        ref.read(locationServiceProvider).hasAccess;
-    final calendar = await _check(calendarCheck);
-    final location = await _check(locationCheck);
+    // The services are created inside _check: a platform plugin that is
+    // missing (as in widget tests) then shows as "unknown", not as a crash.
+    final calendar = await _check(
+      widget.calendarHasAccess ??
+          () => ref.read(calendarServiceProvider).hasAccess(),
+    );
+    final location = await _check(
+      widget.locationHasAccess ??
+          () => ref.read(locationServiceProvider).hasAccess(),
+    );
     bool? notifications;
     try {
       final raw = await _channel.invokeMethod<Object?>('state');
@@ -196,9 +198,11 @@ class _MindPhoneSkillsSettingState extends ConsumerState<MindPhoneSkillsSetting>
     );
     final notifier = ref.read(settingsProvider.notifier);
     final calendarRequest =
-        widget.calendarRequest ?? ref.read(calendarServiceProvider).requestAccess;
+        widget.calendarRequest ??
+        () => ref.read(calendarServiceProvider).requestAccess();
     final locationRequest =
-        widget.locationRequest ?? ref.read(locationServiceProvider).requestAccess;
+        widget.locationRequest ??
+        () => ref.read(locationServiceProvider).requestAccess();
     final noSwitch = ru
         ? 'Без переключателя, разрешение не проверяется'
         : 'No switch, permission is not checked';
