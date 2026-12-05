@@ -20,7 +20,8 @@ class ScreenNode(
     val visible: Boolean,
     val blocked: Boolean,
     val selectionStart: Int,
-    val selectionEnd: Int
+    val selectionEnd: Int,
+    val htmlPassword: Boolean = false
 )
 
 /** What was read from the views of one activity. [textChars] counts all visible text before the limit. */
@@ -70,6 +71,7 @@ private val SECRET_NAME = Regex(
 fun mindIsSecretField(node: ScreenNode): Boolean {
     val kind = node.inputType and (InputType.TYPE_MASK_CLASS or InputType.TYPE_MASK_VARIATION)
     if (kind in PASSWORD_TYPES) return true
+    if (node.htmlPassword) return true
     if ((node.inputType and InputType.TYPE_MASK_CLASS) == 0) return false
     return SECRET_NAME.containsMatchIn("${node.hint.orEmpty()} ${node.idName.orEmpty()}")
 }

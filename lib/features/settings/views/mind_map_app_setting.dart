@@ -3,24 +3,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/storage_providers.dart';
 import '../../../core/utils/mind_map_app.dart';
+import '../../../l10n/app_localizations.dart';
 
-const _enLabels = {
-  mindMapAppAuto: 'Automatic',
-  mindMapAppYandex: 'Yandex Maps',
-  mindMapApp2gis: '2GIS',
-  mindMapAppOther: 'Other (any map app)',
-};
-
-const _ruLabels = {
-  mindMapAppAuto: 'Автоматически',
-  mindMapAppYandex: 'Яндекс Карты',
-  mindMapApp2gis: '2ГИС',
-  mindMapAppOther: 'Другое (любая карта)',
-};
+String _mapAppLabel(AppLocalizations l10n, String id) {
+  switch (id) {
+    case mindMapAppAuto:
+      return l10n.mind_map_app_auto;
+    case mindMapAppYandex:
+      return l10n.mind_map_app_yandex;
+    case mindMapApp2gis:
+      return l10n.mind_map_app_2gis;
+    case mindMapAppOther:
+      return l10n.mind_map_app_other;
+    default:
+      return id;
+  }
+}
 
 /// Mind (T33): the row of the assistant section that picks the map app for
-/// "show on the map" and "build a route". Texts are in code, not in ARB, so
-/// no generated localization file has to change.
+/// "show on the map" and "build a route". Texts come from the ARB files.
 class MindMapAppSetting extends ConsumerStatefulWidget {
   const MindMapAppSetting({super.key});
 
@@ -42,8 +43,7 @@ class _MindMapAppSettingState extends ConsumerState<MindMapAppSetting> {
 
   @override
   Widget build(BuildContext context) {
-    final ru = Localizations.localeOf(context).languageCode == 'ru';
-    final labels = ru ? _ruLabels : _enLabels;
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -54,17 +54,9 @@ class _MindMapAppSettingState extends ConsumerState<MindMapAppSetting> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  ru ? 'Приложение карт' : 'Map app',
-                  style: theme.textTheme.bodyLarge,
-                ),
+                Text(l10n.mind_map_app_title, style: theme.textTheme.bodyLarge),
                 const SizedBox(height: 2),
-                Text(
-                  ru
-                      ? 'Для мест и маршрутов из панели'
-                      : 'For places and routes asked in the panel',
-                  style: theme.textTheme.bodySmall,
-                ),
+                Text(l10n.mind_map_app_hint, style: theme.textTheme.bodySmall),
               ],
             ),
           ),
@@ -81,7 +73,7 @@ class _MindMapAppSettingState extends ConsumerState<MindMapAppSetting> {
                     DropdownMenuItem<String>(
                       value: id,
                       child: Text(
-                        labels[id] ?? id,
+                        _mapAppLabel(l10n, id),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),

@@ -10,6 +10,7 @@ import 'package:localmind/features/chat/data/models/mcp_integration.dart';
 import 'package:localmind/features/chat/data/tools/tool_definition.dart';
 import 'package:localmind/features/settings/data/models/app_settings.dart';
 import 'package:localmind/features/settings/views/mind_mcp_auto_setting.dart';
+import 'package:localmind/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 ToolDefinition _def(String name, ToolProviderType type, [String? ref]) =>
@@ -140,8 +141,11 @@ void main() {
             sharedPreferencesProvider.overrideWithValue(prefs),
             settingsProvider.overrideWith(() => _Settings()),
           ],
-          child: const MaterialApp(
-            home: Scaffold(
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('en'),
+            home: const Scaffold(
               body: SingleChildScrollView(child: MindMcpAutoSetting()),
             ),
           ),

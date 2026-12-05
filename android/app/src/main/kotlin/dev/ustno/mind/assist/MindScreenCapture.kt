@@ -10,6 +10,12 @@ import android.view.View
 private const val NODE_TEXT_LIMIT = 20_000
 private const val TITLE_LIMIT = 200
 
+/** True when the view carries the HTML attribute `type="password"`. The browser may not fill it in. */
+private fun htmlPassword(node: AssistStructure.ViewNode): Boolean =
+    node.htmlInfo?.attributes?.any {
+        it.first.equals("type", ignoreCase = true) && it.second.equals("password", ignoreCase = true)
+    } ?: false
+
 private fun screenNode(node: AssistStructure.ViewNode): ScreenNode = ScreenNode(
     text = node.text?.toString()?.take(NODE_TEXT_LIMIT),
     hint = node.hint,
@@ -18,7 +24,8 @@ private fun screenNode(node: AssistStructure.ViewNode): ScreenNode = ScreenNode(
     visible = node.visibility == View.VISIBLE && node.alpha > 0f,
     blocked = node.isAssistBlocked,
     selectionStart = node.textSelectionStart,
-    selectionEnd = node.textSelectionEnd
+    selectionEnd = node.textSelectionEnd,
+    htmlPassword = htmlPassword(node)
 )
 
 /**
