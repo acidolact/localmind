@@ -105,6 +105,12 @@ class PanelBodyLogicTest {
         assertEquals("0:00", PanelBodyLogic.clock(-3))
     }
 
+    @Test fun waitingBarOnlyWhileWaitingAndWithAnimations() {
+        assertTrue(PanelBodyLogic.waitingBar(BodyMessage.Waiting, false))
+        assertFalse(PanelBodyLogic.waitingBar(BodyMessage.Waiting, true))
+        assertFalse(PanelBodyLogic.waitingBar(BodyMessage.None, false))
+    }
+
     @Test fun elapsedSecondsIsWholeAndNeverNegative() {
         assertEquals(0, PanelBodyLogic.elapsedSeconds(1000L, 1999L))
         assertEquals(2, PanelBodyLogic.elapsedSeconds(1000L, 3000L))

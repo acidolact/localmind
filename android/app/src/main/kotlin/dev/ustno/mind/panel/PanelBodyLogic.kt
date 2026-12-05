@@ -61,6 +61,10 @@ object PanelBodyLogic {
         Phase.Error -> BodyPlan(false, false, false, true, false, false, errorMessage(errorCode))
     }
 
+    /** The moving bar under "Waiting for the answer…"; off when the user removed animations. */
+    fun waitingBar(message: BodyMessage, reducedMotion: Boolean): Boolean =
+        message == BodyMessage.Waiting && !reducedMotion
+
     /** Running or waiting for the network: the download can be cancelled. */
     fun isDownloading(download: DownloadUi): Boolean =
         download == DownloadUi.Running || download == DownloadUi.WaitingNetwork
