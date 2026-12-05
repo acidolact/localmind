@@ -118,9 +118,12 @@ class PanelFeedTest {
         c.handle(PanelEvent.AnswerFailed(failed.id, "network"))
         assertEquals(Phase.Error, c.state.phase)
         assertTrue(c.state.newDialog)
-        c.handle(PanelEvent.MainUp(0))
-        assertEquals(Phase.Recording, c.state.phase)
-        assertTrue(send(c, "q2").newConversation)
+        val retry = c.handle(PanelEvent.MainUp(0))
+        assertEquals(Phase.Sending, c.state.phase)
+        val again = (retry.single() as PanelEffect.Ask).question
+        assertEquals("q2", again.text)
+        assertEquals(failed.id + 1, again.id)
+        assertTrue(again.newConversation)
     }
 
     @Test fun newDialogFromErrorWipesTheFeed() {

@@ -5,6 +5,7 @@ import dev.ustno.mind.asr.DictationError
 /** The one message line of the body. The view maps each value to a string resource. */
 enum class BodyMessage {
     None, Recognizing, Waiting, Locked, NeedsMic, NeedsModel, ErrorLoad, ErrorRecognition, ErrorGeneric,
+    ErrorNoModel, ErrorNotReady, ErrorNotSent, ErrorChat, ErrorInternal,
     DownloadRunning, DownloadWaiting, DownloadInstalling, DownloadFailed, DownloadNoStorage
 }
 
@@ -87,12 +88,22 @@ object PanelBodyLogic {
     fun isError(kind: BodyMessage): Boolean = kind == BodyMessage.ErrorLoad ||
         kind == BodyMessage.ErrorRecognition ||
         kind == BodyMessage.ErrorGeneric ||
+        kind == BodyMessage.ErrorNoModel ||
+        kind == BodyMessage.ErrorNotReady ||
+        kind == BodyMessage.ErrorNotSent ||
+        kind == BodyMessage.ErrorChat ||
+        kind == BodyMessage.ErrorInternal ||
         kind == BodyMessage.DownloadFailed ||
         kind == BodyMessage.DownloadNoStorage
 
     fun errorMessage(code: String): BodyMessage = when (code) {
         DictationError.MODEL_LOAD_FAILED -> BodyMessage.ErrorLoad
         DictationError.RECOGNITION_FAILED -> BodyMessage.ErrorRecognition
+        AskError.NO_MODEL -> BodyMessage.ErrorNoModel
+        AskError.NOT_READY -> BodyMessage.ErrorNotReady
+        AskError.NOT_SENT -> BodyMessage.ErrorNotSent
+        AskError.CHAT -> BodyMessage.ErrorChat
+        AskError.INTERNAL -> BodyMessage.ErrorInternal
         else -> BodyMessage.ErrorGeneric
     }
 
@@ -117,4 +128,13 @@ object PanelBodyLogic {
         val total = maxOf(0, seconds)
         return "${total / 60}:${(total % 60).toString().padStart(2, '0')}"
     }
+}
+
+/** Failure codes of the answer (`lib/mind/quick_ask_controller.dart`), as they arrive in [PanelEvent.AnswerFailed]. */
+object AskError {
+    const val NO_MODEL = "no_model"
+    const val NOT_READY = "not_ready"
+    const val NOT_SENT = "not_sent"
+    const val CHAT = "chat"
+    const val INTERNAL = "internal"
 }

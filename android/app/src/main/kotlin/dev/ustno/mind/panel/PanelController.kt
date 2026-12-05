@@ -173,6 +173,8 @@ class PanelController(
             sources = emptyList(),
             approval = null,
             inChat = false,
+            errorCode = "",
+            retry = false,
         )
         return listOf(PanelEffect.Ask(question))
     }
@@ -194,7 +196,7 @@ class PanelController(
             listOf(PanelEffect.ShowKeyboard)
         }
         Phase.NeedsMic, Phase.NeedsModel, Phase.Error -> {
-            state = state.copy(phase = Phase.Editing, errorCode = "", holdFrom = null)
+            state = state.copy(phase = Phase.Editing, errorCode = "", holdFrom = null, retry = false)
             listOf(PanelEffect.ShowKeyboard)
         }
         else -> emptyList()
@@ -241,7 +243,14 @@ class PanelController(
 
     private fun tap(): List<PanelEffect> = when (state.phase) {
         Phase.Recording, Phase.Editing -> send()
-        Phase.Answer, Phase.Error -> begin(vibrate = false)
+        Phase.Answer -> begin(vibrate = false)
+        Phase.Error -> when {
+            // Mind: no server or model: the button says "Open Mind" (T42a).
+            state.errorCode == AskError.NO_MODEL -> cancel(openChat = true)
+            // Mind: the answer failed: send the same question again (T42a).
+            state.retry && state.text.isNotBlank() -> ask()
+            else -> begin(vibrate = false)
+        }
         Phase.NeedsMic -> listOf(PanelEffect.RequestMic)
         Phase.NeedsModel -> listOf(PanelEffect.StartDownload)
         Phase.Sending -> {
@@ -442,7 +451,7 @@ class PanelController(
     }
 
     private fun answerFailed(id: Int, code: String): List<PanelEffect> {
-        if (current(id)) state = state.copy(phase = Phase.Error, errorCode = code, approval = null)
+        if (current(id)) state = state.copy(phase = Phase.Error, errorCode = code, approval = null, retry = true)
         return emptyList()
     }
 

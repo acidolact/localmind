@@ -25,6 +25,12 @@
     <string name="mind_panel_error_load">Не удалось загрузить модель распознавания. Попробуйте еще раз или наберите вопрос.</string>
     <string name="mind_panel_error_recognition">Не удалось распознать речь. Попробуйте еще раз.</string>
     <string name="mind_panel_error_generic">Что-то пошло не так. Попробуйте еще раз.</string>
+    <string name="mind_panel_error_no_model">В Mind не настроены сервер или модель. Откройте Mind и настройте.</string>
+    <string name="mind_panel_error_not_ready">Mind еще запускается. Повторите через секунду.</string>
+    <string name="mind_panel_error_not_sent">Вопрос не отправлен. Проверьте соединение и повторите.</string>
+    <string name="mind_panel_error_chat">Модель не смогла ответить. Проверьте сервер и повторите.</string>
+    <string name="mind_panel_error_internal">Mind не принял вопрос. Повторите.</string>
+    <string name="mind_panel_open_mind">Открыть Mind</string>
     <string name="mind_panel_download_running">Скачивание модели распознавания: %1$d%%</string>
     <string name="mind_panel_download_waiting">Ждем Wi-Fi. Скачано: %1$d%%</string>
     <string name="mind_panel_download_installing">Проверяем и устанавливаем модель…</string>

@@ -25,6 +25,12 @@
     <string name="mind_panel_error_load">The speech model could not be loaded. Try again or type your question.</string>
     <string name="mind_panel_error_recognition">Could not recognize the speech. Try again.</string>
     <string name="mind_panel_error_generic">Something went wrong. Try again.</string>
+    <string name="mind_panel_error_no_model">No server or model is set up in Mind. Open Mind and set one up.</string>
+    <string name="mind_panel_error_not_ready">Mind is still starting. Try again in a second.</string>
+    <string name="mind_panel_error_not_sent">The question was not sent. Check the connection and try again.</string>
+    <string name="mind_panel_error_chat">The model could not answer. Check the server and try again.</string>
+    <string name="mind_panel_error_internal">Mind did not take the question. Try again.</string>
+    <string name="mind_panel_open_mind">Open Mind</string>
     <string name="mind_panel_download_running">Downloading the speech model: %1$d%%</string>
     <string name="mind_panel_download_waiting">Waiting for Wi-Fi. Downloaded: %1$d%%</string>
     <string name="mind_panel_download_installing">Checking and installing the model…</string>

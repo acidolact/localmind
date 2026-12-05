@@ -747,6 +747,11 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         BodyMessage.ErrorLoad -> R.string.mind_panel_error_load
         BodyMessage.ErrorRecognition -> R.string.mind_panel_error_recognition
         BodyMessage.ErrorGeneric -> R.string.mind_panel_error_generic
+        BodyMessage.ErrorNoModel -> R.string.mind_panel_error_no_model
+        BodyMessage.ErrorNotReady -> R.string.mind_panel_error_not_ready
+        BodyMessage.ErrorNotSent -> R.string.mind_panel_error_not_sent
+        BodyMessage.ErrorChat -> R.string.mind_panel_error_chat
+        BodyMessage.ErrorInternal -> R.string.mind_panel_error_internal
         BodyMessage.DownloadRunning -> R.string.mind_panel_download_running
         BodyMessage.DownloadWaiting -> R.string.mind_panel_download_waiting
         BodyMessage.DownloadInstalling -> R.string.mind_panel_download_installing

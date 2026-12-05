@@ -61,6 +61,20 @@ class PanelBodyLogicTest {
         assertEquals(BodyMessage.ErrorLoad, PanelBodyLogic.planFor(Phase.Error, DictationError.MODEL_LOAD_FAILED, false).message)
     }
 
+    @Test fun answerFailureCodesHaveOwnMessages() {
+        assertEquals(BodyMessage.ErrorNoModel, PanelBodyLogic.errorMessage(AskError.NO_MODEL))
+        assertEquals(BodyMessage.ErrorNotReady, PanelBodyLogic.errorMessage(AskError.NOT_READY))
+        assertEquals(BodyMessage.ErrorNotSent, PanelBodyLogic.errorMessage(AskError.NOT_SENT))
+        assertEquals(BodyMessage.ErrorChat, PanelBodyLogic.errorMessage(AskError.CHAT))
+        assertEquals(BodyMessage.ErrorInternal, PanelBodyLogic.errorMessage(AskError.INTERNAL))
+        assertEquals(BodyMessage.ErrorGeneric, PanelBodyLogic.errorMessage("engine"))
+        assertTrue(PanelBodyLogic.isError(BodyMessage.ErrorNoModel))
+        assertTrue(PanelBodyLogic.isError(BodyMessage.ErrorNotReady))
+        assertTrue(PanelBodyLogic.isError(BodyMessage.ErrorNotSent))
+        assertTrue(PanelBodyLogic.isError(BodyMessage.ErrorChat))
+        assertTrue(PanelBodyLogic.isError(BodyMessage.ErrorInternal))
+    }
+
     @Test fun everyPhaseHasAPlan() {
         Phase.values().forEach { PanelBodyLogic.planFor(it, "", false) }
     }
