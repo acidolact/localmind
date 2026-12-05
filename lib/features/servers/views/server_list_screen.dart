@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:localmind/l10n/app_localizations.dart';
+import '../../../core/providers/app_providers.dart';
 import '../../../core/providers/service_providers.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../core/utils/mind_visible_servers.dart';
 import '../../../core/utils/system_insets.dart';
 import '../providers/server_providers.dart';
 import 'components/server_card.dart';
@@ -35,6 +37,13 @@ class _ServerListScreenState extends ConsumerState<ServerListScreen> {
     final l10n = AppLocalizations.of(context)!;
     final servers = ref.watch(serversProvider);
     final activeServer = ref.watch(activeServerProvider);
+    // Mind: no On-Device server while local models are off (T40a2).
+    final settings = ref.watch(settingsProvider);
+    final serverList = mindVisibleServers(
+      servers.value ?? [],
+      settings.localModelsEnabled,
+      keepIds: [activeServer?.id, settings.defaultServerId],
+    );
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final systemBottomInset = bottomSystemInset(context);
@@ -86,7 +95,7 @@ class _ServerListScreenState extends ConsumerState<ServerListScreen> {
 
             Expanded(
               child: servers.when(
-                data: (serverList) => serverList.isEmpty
+                data: (_) => serverList.isEmpty
                     ? _buildEmptyState(context, l10n, theme)
                     : RefreshIndicator(
                         onRefresh: _checkAllConnections,
