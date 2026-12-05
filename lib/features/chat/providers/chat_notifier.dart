@@ -37,6 +37,9 @@ import '../data/mind_tool_policy.dart';
 // Mind: the forced search of a message, with the query written by the model.
 import '../data/mind_forced_search.dart';
 import '../data/mind_search_query.dart';
+// Mind: message texts are kept out of the history and out of web search (T32d2).
+import '../data/mind_message_privacy.dart';
+import '../data/mind_message_tools.dart';
 // Mind: the "now" line (date, time, language, model) for the system prompt.
 import 'package:localmind/mind/mind_now_context.dart';
 import '../data/image_generation_service.dart';
@@ -180,6 +183,8 @@ class ChatNotifier extends Notifier<ChatState> {
   /// order). Remote replies run concurrently, one per conversation; at most
   /// one on-device reply exists at a time.
   final Map<String, GenerationSession> _sessions = {};
+  // Mind: ids of the tool messages that carry `read_messages` text (T32d2).
+  final _hiddenCallIds = <String>{};
   bool _backgroundServiceRunning = false;
 
   /// Picture tags being drawn, by message id. Drawing runs after the reply
@@ -1341,9 +1346,14 @@ class ChatNotifier extends Notifier<ChatState> {
         ? null
         : ref.read(turnInstructionProvider.notifier).take();
     // Mind: consumed by this send like searchWeb.
+    // Mind: also off in a chat that has read messages (T32d2); `take()` runs
+    // first, always.
     final searchOff =
         !target.isImageGeneration &&
-        ref.read(mindSearchOffNextProvider.notifier).take();
+        mindSendSearchOff(
+          switchedOff: ref.read(mindSearchOffNextProvider.notifier).take(),
+          chat: state.allMessages,
+        );
     final searchWeb =
         !target.isImageGeneration &&
         ref.read(webSearchNextProvider.notifier).take() &&
@@ -3018,6 +3028,8 @@ class ChatNotifier extends Notifier<ChatState> {
       return 'call_${uniqueSuffix}_completed';
     }
 
+    // Mind: the texts these calls returned are not saved (T32d2).
+    _hiddenCallIds.addAll(mindReadMessageCallIds(completed, toolCallIdFor));
     final toolCallEntries = completed
         .map(
           (e) => msg_model.ToolCallData(
@@ -3118,7 +3130,8 @@ class ChatNotifier extends Notifier<ChatState> {
     session.webContext = origin.webContext;
     session.toolRound = origin.toolRound + 1;
     session.confirmSearch = origin.confirmSearch;
-    session.searchOff = origin.searchOff;
+    // Mind: a turn that read messages goes on without web tools (T32d2).
+    session.searchOff = origin.searchOff || mindReadMessagesIn(toolEvents);
     session.searchResults = origin.searchResults;
     await _runAssistantStream(
       session,
@@ -3816,7 +3829,8 @@ class ChatNotifier extends Notifier<ChatState> {
     if (!ref.mounted) return;
     if (persist == false) return;
     if (persist == null && _isInMemoryChat) return;
-    await persistMessage(message);
+    // Mind: message texts stay in memory only (T32d2).
+    await persistMessage(mindHideMessageResults(message, _hiddenCallIds));
   }
 
   /// Reads a conversation's messages from ObjectBox. Overridden in tests.
