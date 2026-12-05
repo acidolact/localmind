@@ -91,6 +91,8 @@ object MindAndroidTools {
         if (MindSmsPlans.handles(tool)) return MindSmsTools.run(app, tool, args)
         // Mind: flashlight and set_volume (T34a) have their own plans and report lines.
         if (MindDevicePlans.handles(tool)) return MindDeviceTools.run(app, tool, args)
+        // Mind: launch_app and do_not_disturb (T34b) have their own plans and report lines.
+        if (MindAppPlans.handles(tool)) return MindAppTools.run(app, tool, args)
         // Mind: open_url (T51c) opens each address with ACTION_VIEW; own plans and report lines.
         if (MindUrlPlans.handles(tool)) return MindUrlTools.run(app, tool, args)
         val reply = when (val plan = MindToolPlans.plan(tool, args)) {
