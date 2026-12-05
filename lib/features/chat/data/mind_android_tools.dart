@@ -74,6 +74,7 @@ MindAndroidArgs mindParseAndroidArgs(String tool, Map<String, dynamic>? raw) {
           : MindAndroidArgs.bad(contactError);
     // Mind: the message tools (T32d) check their own arguments.
     case mindReadMessagesTool:
+    case mindReadSmsTool:
     case mindReplyMessageTool:
     case mindMessagesAccessTool:
       final messageArgs = mindParseMessageArgs(tool, args);

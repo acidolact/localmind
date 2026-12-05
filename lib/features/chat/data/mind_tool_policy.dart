@@ -188,7 +188,7 @@ bool mindRunsWithoutAsking({
   if (definition != null && _isOwnAndroidTool(definition)) {
     // Mind: `read_messages` (T32d) only reads, so it does not ask either.
     return toolName == mindNextAlarmTool ||
-        toolName == mindReadMessagesTool ||
+        mindReadsMessageTexts(toolName) ||
         mindParseAndroidArgs(toolName, arguments).error != null;
   }
   // Mind (T36): an MCP tool runs without asking when the person allowed its

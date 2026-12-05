@@ -51,6 +51,7 @@ MindToolKind mindToolKind(String toolName) {
       return MindToolKind.call;
     case 'read_messages':
     case 'messages_access':
+    case 'read_sms':
       return MindToolKind.messages;
     case 'reply_message':
       return MindToolKind.reply;
