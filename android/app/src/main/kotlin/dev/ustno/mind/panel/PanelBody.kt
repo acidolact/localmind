@@ -222,7 +222,14 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         content.addView(editField, wide(0))
         content.addView(wave, wide(0, dp(34)).apply { topMargin = dp(6); bottomMargin = dp(6) })
         content.addView(feedBox, wide(0))
-        content.addView(question, wide(dp(10)))
+        content.addView(
+            question,
+            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+                gravity = Gravity.END
+                marginStart = dp(40)
+                bottomMargin = dp(10)
+            },
+        )
         content.addView(toolLine, wide(dp(6)))
         content.addView(answer, wide(dp(10)))
         content.addView(sourcesBox, wide(dp(10)))
@@ -369,7 +376,9 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             message.setTextColor(if (isError(plan.message)) palette.rec else palette.sub)
         }
 
-        show(progressBar, plan.progress)
+        val waitingBar = PanelBodyLogic.waitingBar(plan.message, reducedMotion())
+        show(progressBar, plan.progress || waitingBar)
+        progressBar.isIndeterminate = waitingBar
         if (plan.progress) progressBar.progress = state.downloadPercent.coerceIn(0, 100)
         show(cancelDownload, plan.cancel)
 
@@ -415,12 +424,19 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             }
             text = turn.question
         }
-        addView(ask, wide(dp(10)))
+        addView(
+            ask,
+            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+                gravity = Gravity.END
+                marginStart = dp(40)
+                bottomMargin = dp(10)
+            },
+        )
         if (turn.answer.isNotBlank()) {
             val reply = TextView(context).apply {
                 textSize = 16f
                 setTextIsSelectable(true)
-                setTextColor(p.text)
+                setTextColor(p.sub)
                 text = styled(PanelAnswerLogic.markdown(turn.answer))
             }
             addView(reply, wide(dp(10)))
@@ -498,6 +514,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         }
         progressBar.progressTintList = ColorStateList.valueOf(p.accent)
         progressBar.progressBackgroundTintList = ColorStateList.valueOf(p.card)
+        progressBar.indeterminateTintList = ColorStateList.valueOf(p.accent)
         copyButton.setTextColor(p.text)
         copyButton.background = GradientDrawable().apply {
             setColor(p.card)
