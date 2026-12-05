@@ -31,6 +31,13 @@ class PanelToolTextTest {
         assertNull(PanelToolText.seconds(call("set_timer", mapOf("seconds" to 0))))
     }
 
+    @Test fun routeFlagOfAMapCall() {
+        assertEquals(true, PanelToolText.isRoute(call("open_map", mapOf("route" to true))))
+        assertEquals(false, PanelToolText.isRoute(call("open_map", mapOf("route" to "true"))))
+        assertEquals(false, PanelToolText.isRoute(call("open_map", mapOf("route" to false))))
+        assertEquals(false, PanelToolText.isRoute(call("open_map")))
+    }
+
     @Test fun daysAreShortNamesMondayFirst() {
         // Calendar numbers: Sunday 1, Monday 2, Wednesday 4.
         assertEquals("Mon, Wed, Sun", PanelToolText.daysText(listOf(1, 2, 4), Locale.ENGLISH))
