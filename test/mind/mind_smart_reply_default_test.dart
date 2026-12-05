@@ -12,6 +12,20 @@ void main() {
     expect(restored.smartReplyEnabled, isFalse);
   });
 
+  test('old saved smartReplyEnabled=true is ignored (Mind)', () {
+    final restored = AppSettings.fromMap(const <String, dynamic>{
+      'smartReplyEnabled': true,
+    });
+
+    expect(restored.smartReplyEnabled, isFalse);
+  });
+
+  test('new key smartReplyEnabledMind is written (Mind)', () {
+    final saved = AppSettings(smartReplyEnabled: true).toMap();
+
+    expect(saved['smartReplyEnabledMind'], isTrue);
+  });
+
   test('an explicitly saved true value is kept', () {
     final restored = AppSettings.fromMap(
       AppSettings(smartReplyEnabled: true).toMap(),

@@ -25,6 +25,22 @@ void main() {
     expect(replies, contains('Hello! How are you?'));
   });
 
+  test('gives no English templates for a Russian answer', () {
+    final replies = SmartReplyService().getFallbackReplies(
+      'Привет! Вот шаги: 1. Откройте файл.',
+    );
+
+    expect(replies, isEmpty);
+  });
+
+  test('keeps templates for English text with typographic quotes', () {
+    final replies = SmartReplyService().getFallbackReplies(
+      'Hi — it’s ready.',
+    );
+
+    expect(replies, contains('Hello! How are you?'));
+  });
+
   test(
     'shares an in-flight suggestion request for the same assistant message',
     () async {

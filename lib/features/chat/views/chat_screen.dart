@@ -23,6 +23,8 @@ import 'components/mind_tool_approval_host.dart';
 import 'components/top_bar/connection_banner.dart';
 import 'components/top_bar/persona_indicator.dart';
 import 'components/top_bar/screen_app_bar.dart';
+// Mind: chips height constant (T38c3).
+import 'components/top_bar/smart_reply_chips.dart' show smartReplyAreaMaxHeight;
 import 'components/message_list/message_area.dart';
 import 'components/chat_bottom_bar.dart';
 import 'package:localmind/core/models/enums.dart';
@@ -236,9 +238,16 @@ class _ChatBody extends ConsumerWidget {
     // The token usage row (below the input box) is hidden while the
     // keyboard is open, same as the smart-reply chips, so only reserve
     // extra scroll space for it when it's actually visible.
+    // Mind: room for the smart-reply chips (4 px gap + chips area) so they do
+    // not cover the last answer line; the provider is empty when chips hide (T38c3).
+    final smartReplyCount = ref.watch(
+      smartRepliesProvider.select((a) => a.asData?.value.length ?? 0),
+    );
     final effectiveBottomInset = keyboardBottomInset > 0
         ? 0.0
-        : systemBottomInset + _tokenIndicatorRowHeight;
+        : systemBottomInset +
+              _tokenIndicatorRowHeight +
+              (smartReplyCount > 0 ? smartReplyAreaMaxHeight + 4 : 0.0);
 
     final needsScroll = autoScroll.checkAndUpdate(
       messageCount: messages.length,
