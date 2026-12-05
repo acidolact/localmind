@@ -6,6 +6,8 @@ import 'mind_contact_tools.dart';
 import 'mind_device_tools.dart';
 // Mind: the message tools (T32d).
 import 'mind_message_tools.dart';
+// Mind: media_control (T34c).
+import 'mind_media_tools.dart';
 // Mind: the link tool open_url (T51).
 import 'mind_url_tools.dart';
 import 'tools/tool_definition.dart';
@@ -39,6 +41,8 @@ const mindAndroidToolNames = {
   ...mindDeviceToolNames,
   // Mind: launch_app and do_not_disturb (T34b).
   ...mindAppToolNames,
+  // Mind: media_control (T34c).
+  ...mindMediaToolNames,
   // Mind: open_url (T51).
   ...mindUrlToolNames,
 };
@@ -110,6 +114,13 @@ MindAndroidArgs mindParseAndroidArgs(String tool, Map<String, dynamic>? raw) {
       return appError == null
           ? MindAndroidArgs.ok(appArgs.args)
           : MindAndroidArgs.bad(appError);
+    // Mind: the media tool (T34c) checks its own arguments.
+    case mindMediaControlTool:
+      final mediaArgs = mindParseMediaArgs(tool, args);
+      final mediaError = mediaArgs.error;
+      return mediaError == null
+          ? MindAndroidArgs.ok(mediaArgs.args)
+          : MindAndroidArgs.bad(mediaError);
     // Mind: the link tool (T51) checks its own arguments.
     case mindOpenUrlTool:
       final urlArgs = mindParseUrlArgs(tool, args);
@@ -500,6 +511,8 @@ const mindAndroidToolDefinitions = [
   ...mindDeviceToolDefinitions,
   // Mind: launch_app and do_not_disturb (T34b).
   ...mindAppToolDefinitions,
+  // Mind: media_control (T34c).
+  ...mindMediaToolDefinitions,
   // Mind: open_url (T51).
   ...mindUrlToolDefinitions,
 ];
