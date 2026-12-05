@@ -123,7 +123,14 @@ MindAndroidArgs _map(Map<String, dynamic> args) {
       'Ask the user where.',
     );
   }
-  return MindAndroidArgs.ok({'query': query});
+  // A route only when `route` is the Boolean true; `from` counts only with it.
+  final route = args['route'] == true;
+  final from = route ? _text(args['from'], _maxQuery) : null;
+  return MindAndroidArgs.ok({
+    'query': query,
+    if (route) 'route': true,
+    'from': ?from,
+  });
 }
 
 const _maxCalendarDays = 31;
@@ -341,15 +348,29 @@ const mindAndroidToolDefinitions = [
   ToolDefinition(
     name: mindOpenMapTool,
     description:
-        'Open the map app and search for an address or a place. Call it as '
-        'soon as the place is clear. Do not ask for confirmation: the app '
-        'asks the user itself. Ask the user only when the place is missing.',
+        'Open the map app and search for an address or a place, or build a '
+        'route to it (set route to true). Call it as soon as the place is '
+        'clear. Do not ask for confirmation: the app asks the user itself. '
+        'Ask the user only when the place is missing.',
     inputSchema: {
       'type': 'object',
       'properties': {
         'query': {
           'type': 'string',
-          'description': 'Address or place name, as the user said it.',
+          'description':
+              'Address or place name, as the user said it. For a route: '
+              'the destination.',
+        },
+        'route': {
+          'type': 'boolean',
+          'description':
+              'True to build a route to the place. Leave out to only show it.',
+        },
+        'from': {
+          'type': 'string',
+          'description':
+              'Optional start of the route. Leave out to start from where '
+              'the user is. Only with route.',
         },
       },
       'required': ['query'],
