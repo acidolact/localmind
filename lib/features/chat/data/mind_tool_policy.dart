@@ -3,6 +3,8 @@ import 'dart:convert';
 import '../../../core/models/enums.dart';
 import 'chat_service.dart' show ToolCallData;
 import 'mind_android_tools.dart';
+// Mind: the message tools (T32d).
+import 'mind_message_tools.dart';
 import 'models/mcp_integration.dart';
 import 'tools/tool_definition.dart';
 import 'tools/tool_event.dart';
@@ -33,8 +35,13 @@ List<ToolDefinition> mindSelectTools(
         ? all.where((t) => _isOwnWebTool(t) || _isOwnAndroidTool(t)).toList()
         : const [];
   }
-  // Other servers keep getting every tool.
-  if (serverType != ServerType.lmStudio) return all;
+  // Other servers keep getting every tool. Mind: except the message tools
+  // (T32d), which only LM Studio and the phone's own model may have.
+  if (serverType != ServerType.lmStudio) {
+    return mindMayOfferMessageTools(serverType)
+        ? all
+        : mindWithoutMessageTools(all);
+  }
   return _withoutDisallowedMcpTools(all, integrations);
 }
 
@@ -87,6 +94,11 @@ bool mindKeepsToolCall(
   required List<ToolDefinition> offered,
 }) {
   if (!mcpEnabled && offered.isEmpty) return false;
+  // Mind: a message tool call from a server that may not have them is dropped
+  // (T32d), so `read_messages` never runs for it.
+  if (mindIsMessageTool(call.tool) && !mindMayOfferMessageTools(serverType)) {
+    return false;
+  }
   if (serverType != ServerType.lmStudio || call.output != null) return true;
   return offered.any((tool) => tool.name == call.tool);
 }
@@ -171,7 +183,9 @@ bool mindRunsWithoutAsking({
   // reads, and a call with wrong arguments: it does nothing and only returns
   // the error to the model, so the person is not asked about it.
   if (definition != null && _isOwnAndroidTool(definition)) {
+    // Mind: `read_messages` (T32d) only reads, so it does not ask either.
     return toolName == mindNextAlarmTool ||
+        toolName == mindReadMessagesTool ||
         mindParseAndroidArgs(toolName, arguments).error != null;
   }
   if (confirmSearch) return false;
