@@ -9,7 +9,7 @@ Set<String> mindReadMessageCallIds(
   String Function(ToolEvent event) callIdFor,
 ) => {
   for (final event in events)
-    if (event.toolName == mindReadMessagesTool) callIdFor(event),
+    if (mindReadsMessageTexts(event.toolName)) callIdFor(event),
 };
 
 /// Whether a message goes without web tools: the person switched search off
