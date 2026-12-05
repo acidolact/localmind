@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localmind/core/models/enums.dart';
 import 'package:localmind/features/chat/data/mind_android_tools.dart';
 import 'package:localmind/features/chat/data/mind_tool_policy.dart';
 import 'package:localmind/features/chat/data/tools/tool_definition.dart';
