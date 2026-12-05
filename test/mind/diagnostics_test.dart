@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localmind/core/services/android_assistant_service.dart';
 import 'package:localmind/features/settings/views/mind_diagnostics_setting.dart';
+import 'package:localmind/l10n/app_localizations.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -31,8 +32,11 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [androidAssistantServiceProvider.overrideWithValue(service)],
-        child: const MaterialApp(
-          home: Scaffold(body: MindDiagnosticsSetting()),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: const Scaffold(body: MindDiagnosticsSetting()),
         ),
       ),
     );
