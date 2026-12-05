@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:localmind/core/services/android_assistant_service.dart';
 import 'package:localmind/features/chat/providers/tooling_providers.dart';
 import 'package:localmind/features/settings/views/mind_readiness_setting.dart';
+import 'package:localmind/l10n/app_localizations.dart';
 
 const _speech = MethodChannel('test/speech_check');
 const _messages = MethodChannel('test/messages_check');
@@ -49,8 +50,11 @@ void main() {
           ),
           webSearchReadyProvider.overrideWith((ref) async => false),
         ],
-        child: const MaterialApp(
-          home: Scaffold(
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: const Scaffold(
             body: SingleChildScrollView(
               child: MindReadinessSetting(
                 channel: _messages,

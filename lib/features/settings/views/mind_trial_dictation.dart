@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../l10n/app_localizations.dart';
+
 /// Mind (T49b2): channel to the Kotlin side of the trial dictation. Dart calls
 /// `start`, `stop`, `cancel`; Kotlin calls `text` and `error`.
 const mindSpeechTrialChannel = 'dev.ustno.mind/speech_trial';
@@ -12,7 +14,7 @@ enum _TrialPhase { idle, recording, stopping }
 /// Mind (T49b2): trial dictation block of the onboarding step. One button
 /// starts and stops the recording; the recognized text shows while the person
 /// speaks. The text lives only in this widget; nothing is stored or logged.
-/// Texts are in code, not in ARB, like the other Mind rows.
+/// Texts come from the ARB files.
 class MindTrialDictation extends StatefulWidget {
   const MindTrialDictation({super.key, this.channel});
 
@@ -130,54 +132,36 @@ class _MindTrialDictationState extends State<MindTrialDictation>
     });
   }
 
-  String _problemText(String code, bool ru) {
+  String _problemText(String code, AppLocalizations l10n) {
     switch (code) {
       case 'mic_denied':
-        return ru
-            ? 'Микрофон не разрешен. Разрешите его в списке выше.'
-            : 'The microphone is not allowed. Allow it in the list above.';
+        return l10n.mind_trial_mic_denied;
       case 'model_missing':
-        return ru
-            ? 'Модель речи не скачана. Ее можно скачать в панели быстрого '
-                  'вопроса или на экране диагностики.'
-            : 'The speech model is not downloaded. You can download it in the '
-                  'quick question panel or on the diagnostics screen.';
+        return l10n.mind_trial_model_missing;
       case 'mic_unavailable':
-        return ru
-            ? 'Микрофон занят или недоступен.'
-            : 'The microphone is busy or unavailable.';
+        return l10n.mind_trial_mic_unavailable;
       case 'empty':
-        return ru
-            ? 'Ничего не распознано. Попробуйте еще раз.'
-            : 'Nothing was recognized. Try again.';
+        return l10n.mind_trial_empty;
       default:
-        return ru
-            ? 'Не удалось распознать речь.'
-            : 'Speech recognition failed.';
+        return l10n.mind_trial_failed;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final ru = Localizations.localeOf(context).languageCode == 'ru';
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final recording = _phase == _TrialPhase.recording;
     final problem = _problem;
-    final shown = _text.isNotEmpty
-        ? _text
-        : (ru
-              ? 'Нажмите кнопку и скажите пару слов. Текст появится здесь и '
-                    'нигде не сохраняется.'
-              : 'Press the button and say a few words. The text appears here '
-                    'and is not saved anywhere.');
+    final shown = _text.isNotEmpty ? _text : l10n.mind_trial_hint;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            ru ? 'Пробная диктовка' : 'Trial dictation',
+            l10n.mind_trial_title,
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
             ),
@@ -192,7 +176,7 @@ class _MindTrialDictationState extends State<MindTrialDictation>
           if (problem != null) ...[
             const SizedBox(height: 8),
             Text(
-              _problemText(problem, ru),
+              _problemText(problem, l10n),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.error,
               ),
@@ -202,9 +186,7 @@ class _MindTrialDictationState extends State<MindTrialDictation>
           OutlinedButton(
             onPressed: _phase == _TrialPhase.stopping ? null : _toggle,
             child: Text(
-              recording
-                  ? (ru ? 'Остановить' : 'Stop')
-                  : (ru ? 'Начать диктовку' : 'Start dictation'),
+              recording ? l10n.mind_trial_stop : l10n.mind_trial_start,
             ),
           ),
         ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localmind/features/settings/views/mind_trial_dictation.dart';
+import 'package:localmind/l10n/app_localizations.dart';
 
 const _channel = MethodChannel('test/speech_trial');
 
@@ -44,8 +45,11 @@ void main() {
 
   Future<void> pumpTrial(WidgetTester tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: MindTrialDictation(channel: _channel)),
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: const Scaffold(body: MindTrialDictation(channel: _channel)),
       ),
     );
   }
