@@ -96,6 +96,7 @@ class _WebSearchSettingsCardState extends ConsumerState<WebSearchSettingsCard> {
         });
         return;
       }
+      setState(() => _testMessage = null);
     }
     final focus = FocusScope.of(context);
     // Mind: read before the write, the screen may close while it runs.

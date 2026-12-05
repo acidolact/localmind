@@ -165,20 +165,27 @@ class MindCustomSearchClient implements WebSearchClient {
 
   /// Header values, the address, its query and its host may sit in an error
   /// text (the address can carry a token): none of them is shown. A host of
-  /// three letters or fewer is left, it would damage other words.
+  /// three characters or fewer is hidden only as a whole word, so other words
+  /// are not damaged.
   String _redact(String text) {
     var result = text;
     final secrets = <String>[...config.headers.values, config.url];
     final uri = Uri.tryParse(config.url);
     if (uri != null) {
       if (uri.query.isNotEmpty) secrets.add(uri.query);
-      if (uri.host.length > 3) {
-        if (uri.hasPort) secrets.add('${uri.host}:${uri.port}');
-        secrets.add(uri.host);
+      if (uri.hasPort && uri.host.isNotEmpty) {
+        secrets.add('${uri.host}:${uri.port}');
       }
+      if (uri.host.length > 3) secrets.add(uri.host);
     }
     for (final secret in secrets) {
       if (secret.isNotEmpty) result = result.replaceAll(secret, '***');
+    }
+    if (uri != null && uri.host.isNotEmpty && uri.host.length <= 3) {
+      result = result.replaceAll(
+        RegExp('\\b${RegExp.escape(uri.host)}\\b'),
+        '***',
+      );
     }
     return result;
   }
