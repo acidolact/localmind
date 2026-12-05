@@ -51,6 +51,9 @@ class AppSettings {
   final bool ttsProcessMarkdown;
   final int ttsSkipSeconds;
   final bool smartReplyEnabled;
+  // Mind: local models and LM Studio search are off by default (T40a1).
+  final bool localModelsEnabled;
+  final bool lmStudioSearchEnabled;
   final bool aiUserResponseEnabled;
   final String? localeCode;
   final String? huggingFaceToken;
@@ -148,6 +151,8 @@ class AppSettings {
     this.ttsProcessMarkdown = true,
     this.ttsSkipSeconds = 10,
     this.smartReplyEnabled = false,
+    this.localModelsEnabled = false,
+    this.lmStudioSearchEnabled = false,
     this.aiUserResponseEnabled = false,
     this.localeCode,
     this.huggingFaceToken,
@@ -218,6 +223,8 @@ class AppSettings {
     bool? ttsProcessMarkdown,
     int? ttsSkipSeconds,
     bool? smartReplyEnabled,
+    bool? localModelsEnabled,
+    bool? lmStudioSearchEnabled,
     bool? aiUserResponseEnabled,
     Object? localeCode = _unset,
     Object? huggingFaceToken = _unset,
@@ -297,6 +304,9 @@ class AppSettings {
       ttsProcessMarkdown: ttsProcessMarkdown ?? this.ttsProcessMarkdown,
       ttsSkipSeconds: ttsSkipSeconds ?? this.ttsSkipSeconds,
       smartReplyEnabled: smartReplyEnabled ?? this.smartReplyEnabled,
+      localModelsEnabled: localModelsEnabled ?? this.localModelsEnabled,
+      lmStudioSearchEnabled:
+          lmStudioSearchEnabled ?? this.lmStudioSearchEnabled,
       aiUserResponseEnabled:
           aiUserResponseEnabled ?? this.aiUserResponseEnabled,
       localeCode: identical(localeCode, _unset)
@@ -381,6 +391,8 @@ class AppSettings {
       'ttsProcessMarkdown': ttsProcessMarkdown,
       'ttsSkipSeconds': ttsSkipSeconds,
       'smartReplyEnabled': smartReplyEnabled,
+      'localModelsEnabled': localModelsEnabled,
+      'lmStudioSearchEnabled': lmStudioSearchEnabled,
       'aiUserResponseEnabled': aiUserResponseEnabled,
       'localeCode': localeCode,
       'huggingFaceToken': huggingFaceToken,
@@ -457,6 +469,8 @@ class AppSettings {
       ttsProcessMarkdown: map['ttsProcessMarkdown'] ?? true,
       ttsSkipSeconds: _parseTtsSkipSeconds(map['ttsSkipSeconds']),
       smartReplyEnabled: map['smartReplyEnabled'] ?? false,
+      localModelsEnabled: map['localModelsEnabled'] ?? false,
+      lmStudioSearchEnabled: map['lmStudioSearchEnabled'] ?? false,
       aiUserResponseEnabled: map['aiUserResponseEnabled'] ?? false,
       localeCode: map['localeCode'] as String?,
       huggingFaceToken: map['huggingFaceToken'] as String?,

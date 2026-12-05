@@ -91,7 +91,10 @@ class _ModelPickerSheetState extends ConsumerState<ModelPickerSheet> {
                 currentServer.id == 'on-device' ||
                 currentServer.name.trim().toLowerCase() == 'on-device'));
     final isLmStudio =
-        currentServer != null && currentServer.type == ServerType.lmStudio;
+        currentServer != null &&
+        currentServer.type == ServerType.lmStudio &&
+        // Mind: the browse button needs the switch in Settings (T40a1).
+        ref.watch(settingsProvider.select((s) => s.lmStudioSearchEnabled));
 
     final loadedModelsAsync = activeServer != null
         ? ref.watch(loadedModelsProvider(activeServer))

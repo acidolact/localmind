@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../core/providers/app_providers.dart'; // Mind: T40a1
 import '../../core/routes/app_routes.dart';
 import '../../core/components/app_sizes.dart';
 import '../../core/models/enums.dart';
@@ -35,17 +36,17 @@ class SidebarWidget extends ConsumerWidget {
     final isServers = location.startsWith(AppRoutes.servers);
     final isMcpTools = location.startsWith(AppRoutes.mcpTools);
     final isPersonas = location.startsWith(AppRoutes.personas);
-    final isLocalModels = location.startsWith(AppRoutes.onDeviceModels);
     final isLocalApi = location.startsWith(AppRoutes.localApi);
-    final isTtsModels = location.startsWith(AppRoutes.ttsModels);
-    final isCloudSync = location.startsWith(AppRoutes.cloudSync);
     final isSettings = location == AppRoutes.settings;
     final isHome = location == AppRoutes.home || location == '/';
     final hasActiveChat = ref.watch(hasActiveChatSessionProvider);
     final isTemporary = ref.watch(chatProvider.select((s) => s.isTemporary));
     final activeServer = ref.watch(activeServerProvider);
     final isLmStudio =
-        activeServer != null && activeServer.type == ServerType.lmStudio;
+        activeServer != null &&
+        activeServer.type == ServerType.lmStudio &&
+        // Mind: the menu entry needs the switch in Settings (T40a1).
+        ref.watch(settingsProvider.select((s) => s.lmStudioSearchEnabled));
     final savedCount = ref.watch(savedMessagesProvider).value?.length ?? 0;
     final serverCount = ref.watch(serversProvider).value?.length ?? 0;
     final libraryCount = ref.watch(libraryDocumentCountProvider);
@@ -213,12 +214,6 @@ class SidebarWidget extends ConsumerWidget {
                               );
                             },
                           ),
-                        DrawerNavItem(
-                          iconData: HugeIcons.strokeRoundedSmartPhone01,
-                          label: l10n.nav_local_models,
-                          isSelected: isLocalModels,
-                          onTap: () => open(AppRoutes.onDeviceModels),
-                        ),
                         if (AppRoutes.supportsLocalApi)
                           DrawerNavItem(
                             iconData: HugeIcons.strokeRoundedApi,
@@ -227,24 +222,12 @@ class SidebarWidget extends ConsumerWidget {
                             onTap: () => open(AppRoutes.localApi),
                           ),
                         DrawerNavItem(
-                          iconData: HugeIcons.strokeRoundedVoice,
-                          label: l10n.nav_tts,
-                          isSelected: isTtsModels,
-                          onTap: () => open(AppRoutes.ttsModels),
-                        ),
-                        DrawerNavItem(
                           iconData: HugeIcons.strokeRoundedMcpServer,
                           label: l10n.mcp_tools_title,
                           isSelected: isMcpTools,
                           onTap: () => open(AppRoutes.mcpTools),
                         ),
                         DrawerSectionLabel(label: l10n.sidebar_section_app),
-                        DrawerNavItem(
-                          iconData: HugeIcons.strokeRoundedCloudSavingDone02,
-                          label: l10n.cloud_sync,
-                          isSelected: isCloudSync,
-                          onTap: () => open(AppRoutes.cloudSync),
-                        ),
                         DrawerNavItem(
                           iconData: HugeIcons.strokeRoundedSettings01,
                           label: l10n.nav_settings,

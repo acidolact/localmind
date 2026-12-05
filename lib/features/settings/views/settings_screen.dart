@@ -340,11 +340,25 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
     final onDevice = _SettingsSectionCard(
       title: l10n.settings_on_device,
       children: [
-        _SectionActionButton(
-          icon: HugeIcons.strokeRoundedSmartPhone01,
-          label: l10n.manage_on_device_models,
-          onPressed: () => context.push(AppRoutes.onDeviceModels),
+        // Mind: switches for local models and LM Studio search (T40a1).
+        _ToggleSetting(
+          label: l10n.settings_local_models_enabled,
+          description: l10n.settings_local_models_enabled_desc,
+          value: settings.localModelsEnabled,
+          onChanged: notifier.setLocalModelsEnabled,
         ),
+        _ToggleSetting(
+          label: l10n.settings_lm_studio_search_enabled,
+          description: l10n.settings_lm_studio_search_enabled_desc,
+          value: settings.lmStudioSearchEnabled,
+          onChanged: notifier.setLmStudioSearchEnabled,
+        ),
+        if (settings.localModelsEnabled)
+          _SectionActionButton(
+            icon: HugeIcons.strokeRoundedSmartPhone01,
+            label: l10n.manage_on_device_models,
+            onPressed: () => context.push(AppRoutes.onDeviceModels),
+          ),
         if (AppRoutes.supportsLocalApi)
           _SectionActionButton(
             icon: HugeIcons.strokeRoundedApi,
@@ -358,6 +372,7 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
           badges: [_FeatureBadge(label: l10n.experimental_label)],
           onChanged: notifier.setAiUserResponseEnabled,
         ),
+        if (settings.localModelsEnabled) ...[
         _ToggleSetting(
           label: l10n.unload_models_before_load,
           value: settings.unloadModelsBeforeLoad,
@@ -391,6 +406,7 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
           },
         ),
         const _SettingPanel(child: _OnDeviceEngineStatusCard()),
+        ],
       ],
     );
 
