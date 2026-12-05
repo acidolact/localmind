@@ -4159,5 +4159,26 @@
   "mind_trial_model_missing": "The speech model is not downloaded. You can download it in the quick question panel or on the diagnostics screen.",
   "mind_trial_mic_unavailable": "The microphone is busy or unavailable.",
   "mind_trial_empty": "Nothing was recognized. Try again.",
-  "mind_trial_failed": "Speech recognition failed."
+  "mind_trial_failed": "Speech recognition failed.",
+  "mind_messages_title": "Messages",
+  "mind_messages_hint": "The assistant reads message notifications and answers them. The service stores nothing.",
+  "mind_messages_open_access": "Open access settings",
+  "mind_messages_open_failed": "The settings page did not open",
+  "mind_messages_status_off": "Access off",
+  "mind_messages_status_on": "Access on",
+  "mind_messages_status_not_connected": "Access on, not connected",
+  "mind_messages_restricted_hint": "On Android 13 and newer the switch can be grey: Settings, Apps, Mind, three-dot menu, Allow restricted settings.",
+  "mind_messages_journal": "Notification journal",
+  "mind_messages_journal_hint": "Off by default. Kept on the phone only.",
+  "mind_messages_keep": "Keep for",
+  "mind_messages_days": "{count, plural, one{{count} day} other{{count} days}}",
+  "@mind_messages_days": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mind_messages_clear": "Clear journal",
+  "mind_messages_cleared": "Journal cleared"
 }
