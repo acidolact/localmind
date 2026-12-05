@@ -84,7 +84,15 @@ class MindBridge {
         return null;
       case 'approve':
         final approveArgs = call.arguments;
-        _quickAsk?.approve(approveArgs is Map && approveArgs['ok'] == true);
+        // Mind: `text` is the reply the person wrote; a non-string counts as
+        // an empty text, so the request is refused.
+        final editedRaw = approveArgs is Map ? approveArgs['text'] : null;
+        _quickAsk?.approve(
+          approveArgs is Map && approveArgs['ok'] == true,
+          text: editedRaw == null
+              ? null
+              : (editedRaw is String ? editedRaw : ''),
+        );
         return null;
       case 'openInChat':
         return await _quickAsk?.openInChat() ?? false;

@@ -11,6 +11,7 @@ import '../core/providers/app_providers.dart' show settingsProvider;
 import '../features/chat/data/models/message.dart' show Message;
 import '../features/chat/data/mind_android_tools.dart'
     show mindAndroidPanelArgs;
+import '../features/chat/data/mind_message_tools.dart' show mindEditedReply;
 import '../features/chat/data/mind_tool_policy.dart'
     show mindMayOfferWebTools, mindSearchHint;
 import '../features/chat/data/tools/tool_event.dart'
@@ -234,11 +235,26 @@ class QuickAskController {
   }
 
   /// Answers the open tool request.
-  void approve(bool ok) {
+  void approve(bool ok, {String? text}) {
     if (!_sendStarted) return;
     final pending = _container.read(chatProvider).pendingToolApproval;
     if (pending == null) return;
-    _container.read(chatProvider.notifier).approveTool(ok, pending);
+    var allowed = ok;
+    // Mind: a text the person wrote replaces the model's reply text; a text
+    // that is empty after cleaning, or a failed swap, refuses the request.
+    if (ok && text != null) {
+      final clean = mindEditedReply(pending.toolCall.name, text);
+      if (clean == null) {
+        allowed = false;
+      } else {
+        try {
+          pending.toolCall.arguments['text'] = clean;
+        } on UnsupportedError {
+          allowed = false;
+        }
+      }
+    }
+    _container.read(chatProvider.notifier).approveTool(allowed, pending);
   }
 
   /// The panel is gone: a tool request of this question, open now or arriving
