@@ -60,6 +60,17 @@ class MindScreenInfoTest {
         )
     }
 
+    @Test fun hasShotIsCarriedInEveryCase() {
+        assertEquals(false, mindScreenInfo(null, assistDisabled = false).shot)
+        assertEquals(true, mindScreenInfo(null, assistDisabled = false, hasShot = true).shot)
+        assertEquals(true, mindScreenInfo(null, assistDisabled = true, hasShot = true).shot)
+        assertEquals(true, mindScreenInfo(snapshot(read("Hello")), assistDisabled = false, hasShot = true).shot)
+        assertEquals(
+            ScreenInfo(ScreenLabel.Blocked, shot = true),
+            mindScreenInfo(snapshot(read("", blocked = true)), assistDisabled = false, hasShot = true),
+        )
+    }
+
     @Test fun noteNameIsOneLineWithoutSquareBrackets() {
         assertEquals("(My) notes", mindScreenNoteName("  [My]\n notes ", "pkg"))
         assertEquals("a".repeat(60), mindScreenNoteName("a".repeat(100), "pkg"))
