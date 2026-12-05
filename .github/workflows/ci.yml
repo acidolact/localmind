@@ -50,6 +50,8 @@ jobs:
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - name: Get the packages
         run: flutter pub get --enforce-lockfile
+      - name: Generate localizations
+        run: flutter gen-l10n
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Test

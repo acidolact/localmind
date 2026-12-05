@@ -81,6 +81,9 @@ jobs:
       - name: Get the packages
         run: flutter pub get --enforce-lockfile
 
+      - name: Generate localizations
+        run: flutter gen-l10n
+
       # The build number is the versionCode. 1000 keeps it above the 100 of builds made before this step.
       - name: Build number
         id: number
