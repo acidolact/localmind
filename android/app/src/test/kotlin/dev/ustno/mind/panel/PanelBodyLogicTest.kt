@@ -16,11 +16,11 @@ class PanelBodyLogicTest {
         assertEquals(BodyMessage.None, plan.message)
     }
 
-    @Test fun finishingSaysRecognizing() {
+    @Test fun finishingHasNoBodyLine() {
         val plan = PanelBodyLogic.planFor(Phase.Finishing, "", false)
         assertTrue(plan.heard)
         assertFalse(plan.wave)
-        assertEquals(BodyMessage.Recognizing, plan.message)
+        assertEquals(BodyMessage.None, plan.message)
     }
 
     @Test fun editingShowsOnlyTheField() {

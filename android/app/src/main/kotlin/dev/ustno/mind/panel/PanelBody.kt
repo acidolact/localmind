@@ -728,6 +728,8 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
     private fun messageRes(kind: BodyMessage): Int = when (kind) {
         BodyMessage.None -> 0
         BodyMessage.Recognizing -> R.string.mind_panel_recognizing
+        BodyMessage.NoticeLimit -> R.string.mind_panel_notice_limit
+        BodyMessage.NoticeNothingHeard -> R.string.mind_panel_notice_nothing_heard
         BodyMessage.Waiting -> R.string.mind_panel_waiting
         BodyMessage.Locked -> R.string.mind_panel_locked_body
         BodyMessage.NeedsMic -> R.string.mind_panel_needs_mic_body

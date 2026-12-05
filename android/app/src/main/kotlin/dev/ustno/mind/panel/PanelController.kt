@@ -205,7 +205,7 @@ class PanelController(
 
     private fun appendMore(): List<PanelEffect> {
         if (state.phase != Phase.Editing || !env.canRecord()) return emptyList()
-        state = state.copy(phase = Phase.Recording, base = state.text, sendWhenDone = false, holdFrom = null)
+        state = state.copy(phase = Phase.Recording, base = state.text, sendWhenDone = false, holdFrom = null, errorCode = "")
         return listOf(PanelEffect.HideKeyboard, PanelEffect.StartRecording)
     }
 
@@ -222,6 +222,7 @@ class PanelController(
                     base = state.text,
                     sendWhenDone = false,
                     holdFrom = Phase.Editing,
+                    errorCode = "",
                 )
                 listOf(PanelEffect.HideKeyboard, PanelEffect.StartRecording)
             }
@@ -275,7 +276,7 @@ class PanelController(
     }
 
     private fun textEdited(text: String): List<PanelEffect> {
-        if (state.phase == Phase.Editing) state = state.copy(text = text, base = text)
+        if (state.phase == Phase.Editing) state = state.copy(text = text, base = text, errorCode = "")
         return emptyList()
     }
 
@@ -288,7 +289,15 @@ class PanelController(
         if (state.phase != Phase.Finishing) return emptyList()
         val joined = TextJoin.append(state.base, text)
         val sendNow = state.sendWhenDone
-        state = state.copy(phase = Phase.Editing, text = joined, base = joined, sendWhenDone = false, holdFrom = null)
+        // Mind: why the recording ended, for the line above the field (T42b).
+        val reason = when {
+            joined.isBlank() -> PanelBodyLogic.NOTHING_HEARD
+            state.errorCode == DictationError.LIMIT_REACHED -> DictationError.LIMIT_REACHED
+            else -> ""
+        }
+        state = state.copy(
+            phase = Phase.Editing, text = joined, base = joined, sendWhenDone = false, holdFrom = null, errorCode = reason,
+        )
         return if (sendNow && joined.isNotBlank()) ask() else listOf(PanelEffect.ShowKeyboard)
     }
 
@@ -296,7 +305,10 @@ class PanelController(
         if (!recordingNow()) return emptyList()
         if (code == DictationError.LIMIT_REACHED) {
             if (state.phase != Phase.Recording) return emptyList()
-            state = state.copy(phase = Phase.Finishing, sendWhenDone = false, holdFrom = null)
+            // Mind: the reason is kept for the line above the field (T42b).
+            state = state.copy(
+                phase = Phase.Finishing, sendWhenDone = false, holdFrom = null, errorCode = DictationError.LIMIT_REACHED,
+            )
             return listOf(PanelEffect.StopRecording)
         }
         val next = when (code) {
