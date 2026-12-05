@@ -2,8 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:localmind/features/chat/data/mind_android_tools.dart';
+// Mind: names of the app, device and link tools (T51b).
+import 'package:localmind/features/chat/data/mind_app_tools.dart';
 import 'package:localmind/features/chat/data/mind_contact_tools.dart';
+import 'package:localmind/features/chat/data/mind_device_tools.dart';
 import 'package:localmind/features/chat/data/mind_message_tools.dart';
+import 'package:localmind/features/chat/data/mind_url_tools.dart';
 import 'package:localmind/features/chat/data/tools/adapters/tool_transport_adapter.dart';
 import 'package:localmind/l10n/app_localizations.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -143,6 +147,58 @@ MindApprovalText mindApprovalText(AppLocalizations l10n, ParsedToolCall call) {
         title: l10n.mind_ask_messages_access,
         fields: const [],
       );
+    // Mind: link, flashlight, volume, app and do-not-disturb (T51b).
+    case mindOpenUrlTool:
+      final urlList = args['urls'];
+      final links = urlList is List
+          ? urlList.whereType<String>().toList()
+          : <String>[];
+      if (links.isEmpty) return other;
+      return MindApprovalText(
+        title: l10n.mind_ask_open_urls(links.length),
+        fields: [
+          for (var i = 0; i < links.length; i++)
+            MindApprovalField(l10n.mind_ask_f_link_n(i + 1), links[i]),
+        ],
+      );
+    case mindFlashlightTool:
+      final flashOn = args['on'];
+      if (flashOn is! bool) return other;
+      return MindApprovalText(
+        title: flashOn
+            ? l10n.mind_ask_flashlight_on
+            : l10n.mind_ask_flashlight_off,
+        fields: const [],
+      );
+    case mindSetVolumeTool:
+      final volumeTitle = _volumeTitle(l10n, args);
+      if (volumeTitle == null) return other;
+      return MindApprovalText(
+        title: volumeTitle,
+        fields: [
+          MindApprovalField(
+            l10n.mind_ask_f_sound,
+            _streamText(l10n, args['stream']),
+          ),
+        ],
+      );
+    case mindLaunchAppTool:
+      final appName = args['name'];
+      if (appName is! String || appName.trim().isEmpty) return other;
+      return MindApprovalText(
+        title: l10n.mind_ask_launch_app(appName.trim()),
+        fields: const [],
+      );
+    case mindDoNotDisturbTool:
+      final dndTitle = switch (args['mode']) {
+        'off' => l10n.mind_ask_dnd_off,
+        'priority' => l10n.mind_ask_dnd_priority,
+        'alarms' => l10n.mind_ask_dnd_alarms,
+        'total_silence' => l10n.mind_ask_dnd_total,
+        _ => null,
+      };
+      if (dndTitle == null) return other;
+      return MindApprovalText(title: dndTitle, fields: const []);
     default:
       return other;
   }
@@ -166,6 +222,27 @@ String? _target(Map<String, Object?> args) {
   if (name.isNotEmpty) return name;
   if (number.isNotEmpty) return number;
   return null;
+}
+
+/// Mind (T51b): the question of `set_volume`; null when neither `level` nor a
+/// known `direction` is there.
+String? _volumeTitle(AppLocalizations l10n, Map<String, Object?> args) {
+  final level = args['level'];
+  if (level is int) return l10n.mind_ask_volume_level(level);
+  return switch (args['direction']) {
+    'up' => l10n.mind_ask_volume_up,
+    'down' => l10n.mind_ask_volume_down,
+    _ => null,
+  };
+}
+
+/// Mind (T51b): the name of a volume; the media volume when it is not known.
+String _streamText(AppLocalizations l10n, Object? stream) {
+  return switch (stream) {
+    'ring' => l10n.mind_ask_stream_ring,
+    'alarm' => l10n.mind_ask_stream_alarm,
+    _ => l10n.mind_ask_stream_media,
+  };
 }
 
 /// `1 h 30 min 5 s`; zero parts are left out.

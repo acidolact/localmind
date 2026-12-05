@@ -66,6 +66,13 @@ void main() {
     expect(mindToolKind('set_alarm'), MindToolKind.alarm);
     expect(mindToolKind('find_contact'), MindToolKind.contacts);
     expect(mindToolKind('read_messages'), MindToolKind.messages);
+    expect(mindToolKind('open_url'), MindToolKind.link);
+    expect(mindToolKind('flashlight'), MindToolKind.flashlight);
+    expect(mindToolKind('set_volume'), MindToolKind.volume);
+    expect(mindToolKind('launch_app'), MindToolKind.app);
+    expect(mindToolKind('do_not_disturb'), MindToolKind.dnd);
+    expect(mindToolIcon('open_url'), HugeIcons.strokeRoundedLink01);
+    expect(mindToolIcon('do_not_disturb'), HugeIcons.strokeRoundedMoon02);
     expect(mindToolKind('some_server.search'), MindToolKind.other);
     expect(mindToolIcon('calendar_events'), HugeIcons.strokeRoundedCalendar01);
     expect(mindToolIcon('some_server.search'), HugeIcons.strokeRoundedTools);
