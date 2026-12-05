@@ -116,4 +116,34 @@ class PanelSpeechTest {
         assertEquals(Phase.Locked, c.state.phase)
         assertFalse(c.state.speakMode)
     }
+
+    @Test fun headerSwitchTurnsTheModeOnBeforeAnAnswerAndTheAnswerIsRead() {
+        val c = PanelController()
+        c.handle(PanelEvent.Show(wasVisible = false, env = ready, fromCamera = false))
+        assertEquals(emptyList<PanelEffect>(), c.handle(PanelEvent.Speak))
+        assertTrue(c.state.speakMode)
+        assertFalse(c.state.speaking)
+        c.handle(PanelEvent.EditText)
+        c.handle(PanelEvent.RecordingFinished("вопрос"))
+        c.handle(PanelEvent.Send)
+        assertEquals(listOf<PanelEffect>(PanelEffect.SpeakAnswer), c.handle(PanelEvent.AnswerDone(1, "ответ")))
+    }
+
+    @Test fun headerSwitchTurnsTheModeOffBeforeAnAnswer() {
+        val c = PanelController()
+        c.handle(PanelEvent.Show(wasVisible = false, env = ready, fromCamera = false))
+        c.handle(PanelEvent.Speak)
+        assertEquals(emptyList<PanelEffect>(), c.handle(PanelEvent.Speak))
+        assertFalse(c.state.speakMode)
+    }
+
+    @Test fun headerSwitchIsIgnoredOnALockedPhone() {
+        val c = PanelController()
+        c.handle(PanelEvent.Show(wasVisible = false, env = ready, fromCamera = false))
+        val locked = Env(locked = true, micGranted = true, modelReady = true)
+        c.handle(PanelEvent.Show(wasVisible = true, env = locked, fromCamera = false))
+        assertEquals(Phase.Locked, c.state.phase)
+        assertEquals(emptyList<PanelEffect>(), c.handle(PanelEvent.Speak))
+        assertFalse(c.state.speakMode)
+    }
 }

@@ -103,13 +103,8 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
     }
     // Mind: vector icons instead of text glyphs (T45a).
     private val openChat = iconButton(R.string.mind_panel_open_chat, R.drawable.mind_ic_open)
-    private val diagnostics = iconButton(R.string.mind_panel_diagnostics, R.drawable.mind_ic_settings)
-
-    /** Set by the session: opens the diagnostics screen. */
-    var onDiagnostics: (() -> Unit)? = null
-
-    /** Set by the session: long press on the gear probes the microphone. */
-    var onDiagnosticsLong: (() -> Unit)? = null
+    // Mind (T45c): the read-aloud switch; the gear moved to the settings of Mind.
+    private val speakToggle = iconButton(R.string.mind_panel_speak, R.drawable.mind_ic_speaker)
 
     /** Set by the session: gets the keyboard facts after every window insets change. */
     var onKeyboard: ((PanelKeyboardFacts) -> Unit)? = null
@@ -128,12 +123,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
 
     init {
         openChat.setOnClickListener { send(PanelEvent.OpenChat) }
-        diagnostics.setOnClickListener { onDiagnostics?.invoke() }
-        diagnostics.setOnLongClickListener {
-            val handler = onDiagnosticsLong
-            handler?.invoke()
-            handler != null
-        }
+        speakToggle.setOnClickListener { send(PanelEvent.Speak) }
         cancel.setOnClickListener { send(PanelEvent.Cancel) }
         side.setOnClickListener {
             when (bottom.side) {
@@ -158,7 +148,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(18), dp(8), dp(8), dp(4))
             addView(model, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(diagnostics, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+            addView(speakToggle, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
             addView(openChat, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
             addView(cancel, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         }
@@ -255,6 +245,14 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         side.visibility = if (bottom.side == SideButton.Hidden) View.GONE else View.VISIBLE // Mind: GONE (T45b)
         panelBody.render(state, bodyColors)
         actionRow.render(state, bodyColors) // Mind (T46c)
+        // Mind (T45c): header switch of the reading mode: filled with the accent while it is on.
+        val speakOn = state.speakMode
+        speakToggle.visibility = if (PanelLayout.speakToggleShown(state.phase)) View.VISIBLE else View.GONE
+        speakToggle.setColorFilter(if (speakOn) palette.accentInk else palette.text)
+        speakToggle.background = if (speakOn) speakOnBackground() else pressFeedback()
+        speakToggle.contentDescription = context.getString(
+            if (speakOn) R.string.mind_panel_speak_off else R.string.mind_panel_speak,
+        )
     }
 
     /** Input level 0..1 of the current recording, for the wave. Main thread. T7e connects it to `levelListener`. */
@@ -360,7 +358,6 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             colors.text, colors.sub, colors.accent, colors.accentInk, colors.rec, colors.card,
         )
         openChat.setColorFilter(colors.text)
-        diagnostics.setColorFilter(colors.text)
         cancel.setTextColor(colors.text)
         for (item in listOf(camera, side)) {
             item.setTextColor(colors.text)
@@ -411,6 +408,23 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         return android.graphics.drawable.RippleDrawable(
             android.content.res.ColorStateList.valueOf(Color.argb(70, 128, 128, 128)),
             null,
+            mask,
+        )
+    }
+
+    /** Mind (T45c): an accent circle with a grey ripple, the background of the switched-on reading mode. */
+    private fun speakOnBackground(): android.graphics.drawable.RippleDrawable {
+        val fill = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(palette.accent)
+        }
+        val mask = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.WHITE)
+        }
+        return android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(Color.argb(70, 128, 128, 128)),
+            fill,
             mask,
         )
     }

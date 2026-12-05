@@ -20,6 +20,14 @@ class PanelLayoutTest {
         assertEquals(1640, PanelLayout.maxCardHeightPx(2000))
     }
 
+    @Test fun speakToggleIsHiddenOnlyWhenIdleOrLocked() {
+        assertFalse(PanelLayout.speakToggleShown(Phase.Idle))
+        assertFalse(PanelLayout.speakToggleShown(Phase.Locked))
+        assertTrue(PanelLayout.speakToggleShown(Phase.Recording))
+        assertTrue(PanelLayout.speakToggleShown(Phase.Answer))
+        assertTrue(PanelLayout.speakToggleShown(Phase.Error))
+    }
+
     @Test fun heldTimeIsDifferenceAndNeverNegative() {
         assertEquals(350L, PanelLayout.heldMs(1000L, 1350L))
         assertEquals(0L, PanelLayout.heldMs(1000L, 900L))
