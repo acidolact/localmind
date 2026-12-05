@@ -19,6 +19,8 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- Mind: the assistant looks a person up in the contacts to dial them (T30; asked when first needed). -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Mind: hands the downloaded update APK to the system installer (T16b). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:label="Mind"
@@ -189,6 +191,16 @@
                 android:name="android.service.notification.default_filter_types"
                 android:value="conversations|alerting" />
         </service>
+        <!-- Mind: shares only <cache dir>/mind_update/ with the system installer (T16b). -->
+        <provider
+            android:name="dev.ustno.mind.update.MindUpdateFileProvider"
+            android:authorities="${applicationId}.mind_update"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/mind_update_paths" />
+        </provider>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
