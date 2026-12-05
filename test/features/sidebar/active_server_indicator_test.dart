@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:localmind/core/models/enums.dart';
+import 'package:localmind/core/providers/storage_providers.dart';
 import 'package:localmind/core/routes/app_routes.dart';
 import 'package:localmind/core/theme/app_theme.dart';
 import 'package:localmind/features/servers/data/models/server.dart';
@@ -10,6 +11,7 @@ import 'package:localmind/features/servers/providers/server_providers.dart';
 import 'package:localmind/features/sidebar/components/active_server_indicator.dart';
 import 'package:localmind/l10n/app_localizations.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('Manage Servers closes the sheet and drawer before navigating', (
@@ -19,6 +21,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
 
     final server = Server(
       id: 'on-device',
@@ -57,6 +62,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
           activeServerProvider.overrideWith(
             () => _StubActiveServerNotifier(server),
           ),

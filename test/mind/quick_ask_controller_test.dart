@@ -100,6 +100,8 @@ void main() {
         ),
         chatBackgroundServiceProvider.overrideWithValue(_Background()),
         settingsProvider.overrideWith(_Settings.new),
+        // The real provider reads the secure storage plugin, which hangs here.
+        webSearchReadyProvider.overrideWith((ref) async => false),
         conv.conversationsProvider.overrideWith(_Conversations.new),
         ttsProvider.overrideWith(_SpeechTts.new),
       ],

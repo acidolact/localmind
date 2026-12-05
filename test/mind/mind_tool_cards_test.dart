@@ -95,7 +95,7 @@ void main() {
     await _pumpRow(tester, ToolEventStatus.completed);
 
     expect(find.text('Календарь'), findsOneWidget);
-    expect(find.text('Готово'), findsOneWidget);
+    expect(find.text('ГОТОВО'), findsOneWidget);
     expect(find.text('calendar_events'), findsNothing);
     expect(find.text('Output:'), findsNothing);
 
@@ -109,7 +109,7 @@ void main() {
   testWidgets('a running card is collapsed too', (tester) async {
     await _pumpRow(tester, ToolEventStatus.running);
 
-    expect(find.text('Выполняется'), findsOneWidget);
+    expect(find.text('ВЫПОЛНЯЕТСЯ'), findsOneWidget);
     expect(find.text('Output:'), findsNothing);
   });
 }
