@@ -33,6 +33,7 @@ import 'mind_readiness_setting.dart'; // Mind: readiness list (T48a)
 import 'mind_messages_setting.dart'; // Mind: message notifications (T32f)
 import 'mind_diagnostics_setting.dart'; // Mind: diagnostics row (T48b)
 import 'mind_phone_skills_setting.dart'; // Mind: phone skills (T48c1)
+import '../../../mind/update/mind_update_row.dart'; // Mind: update row (T16a2d)
 
 /// Settings on one page: search and section chips up top, then compact
 /// grouped lists. The chat options people change least live one level down
@@ -502,6 +503,8 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
           external: true,
           onPressed: () => _openFeedbackIssue(context),
         ),
+        // Mind: manual update check, Android only (T16a2d).
+        if (mindUpdateRowVisible(ref)) const MindUpdateRow(),
       ],
     );
 
