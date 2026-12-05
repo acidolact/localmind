@@ -220,8 +220,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
             return existing
         }
         val made = PanelView(context) { event -> PanelHolder.send(context, event) }
-        made.onDiagnostics = { openDiagnostics() }
-        made.onDiagnosticsLong = { probeFromPanel() }
+        // Mind (T45c): no gear in the panel header; diagnostics open from the settings of Mind (T48b).
         made.onKeyboard = { facts ->
             val line = panelKeyboardLine(facts)
             if (line != lastKeyboardLine) {

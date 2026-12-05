@@ -380,9 +380,16 @@ class PanelController(
         return emptyList()
     }
 
-    /** Mind (T39): switches the reading mode. On: read this answer and every next one. Off: stop the voice. */
+    /**
+     * Mind (T39): switches the reading mode. On: read this answer and every next one. Off: stop the voice.
+     * Mind (T45c): the header switch works in every shown phase; with no answer yet it only turns the mode on.
+     */
     private fun speak(): List<PanelEffect> {
-        if (state.phase != Phase.Answer || state.answer.isBlank()) return emptyList()
+        if (!PanelLayout.speakToggleShown(state.phase)) return emptyList()
+        if (!state.speakMode && (state.phase != Phase.Answer || state.answer.isBlank())) {
+            state = state.copy(speakMode = true)
+            return emptyList()
+        }
         if (state.speakMode) {
             val wasSpeaking = state.speaking
             state = state.copy(speakMode = false, speaking = false)
