@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mind: the only folder the update installer may share, <cache dir>/mind_update/ (T16b). -->
+<paths>
+    <cache-path name="mind_update" path="mind_update/" />
+</paths>

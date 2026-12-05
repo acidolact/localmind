@@ -20,6 +20,8 @@ import dev.ustno.mind.assist.mindDeviceHeader
 import dev.ustno.mind.tools.MindAndroidTools
 // Mind: settings of the message notifications (T32f).
 import dev.ustno.mind.messages.MindMessageSettings
+// Mind: installer of the downloaded update (T16b).
+import dev.ustno.mind.update.MindUpdateChannel
 import android.provider.Settings
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -67,6 +69,8 @@ class MainActivity : AudioServiceActivity() {
         MindAndroidTools.attach(flutterEngine.dartExecutor.binaryMessenger, appContext)
         // Mind: settings of the message notifications (T32f).
         MindMessageSettings.attach(flutterEngine.dartExecutor.binaryMessenger, appContext)
+        // Mind: installer of the downloaded update (T16b).
+        MindUpdateChannel.attach(flutterEngine.dartExecutor.binaryMessenger, appContext)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "startForeground" -> {
