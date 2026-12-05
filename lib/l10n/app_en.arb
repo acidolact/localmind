@@ -3063,6 +3063,18 @@
   "tool_status_running": "Running",
   "tool_status_done": "Done",
   "tool_status_failed": "Failed",
+  "mind_tool_calendar": "Calendar",
+  "mind_tool_new_event": "New event",
+  "mind_tool_web_search": "Web search",
+  "mind_tool_web_page": "Opening a page",
+  "mind_tool_alarm": "Alarm",
+  "mind_tool_timer": "Timer",
+  "mind_tool_map": "Map",
+  "mind_tool_location": "Location",
+  "mind_tool_contacts": "Contacts",
+  "mind_tool_call": "Call",
+  "mind_tool_messages": "Messages",
+  "mind_tool_reply": "Reply to a message",
   "model_favorite_toggle": "Toggle favorite",
   "@model_favorite_toggle": {
     "description": "Long-press menu option to favorite a model"

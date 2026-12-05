@@ -1,0 +1,113 @@
+import 'package:localmind/core/models/enums.dart';
+import 'package:localmind/features/chat/data/models/message.dart';
+import 'package:localmind/l10n/app_localizations.dart';
+import 'package:hugeicons/hugeicons.dart';
+
+/// Mind (T38c1a): what a tool is, for a short name and an icon on its card.
+enum MindToolKind {
+  calendar,
+  newEvent,
+  webSearch,
+  webPage,
+  alarm,
+  timer,
+  map,
+  location,
+  contacts,
+  call,
+  messages,
+  reply,
+  other,
+}
+
+/// The kind of the tool [toolName] (names as the providers register them);
+/// any other name, for example an MCP tool, is [MindToolKind.other].
+MindToolKind mindToolKind(String toolName) {
+  switch (toolName) {
+    case 'calendar_events':
+    case 'calendar.list_events':
+    case 'calendar.list_calendars':
+      return MindToolKind.calendar;
+    case 'calendar_new_event':
+    case 'calendar.create_event':
+      return MindToolKind.newEvent;
+    case 'web.search':
+      return MindToolKind.webSearch;
+    case 'web.fetch':
+      return MindToolKind.webPage;
+    case 'set_alarm':
+    case 'show_alarms':
+    case 'next_alarm':
+      return MindToolKind.alarm;
+    case 'set_timer':
+      return MindToolKind.timer;
+    case 'open_map':
+      return MindToolKind.map;
+    case 'location.get_current_location':
+      return MindToolKind.location;
+    case 'find_contact':
+      return MindToolKind.contacts;
+    case 'dial':
+      return MindToolKind.call;
+    case 'read_messages':
+    case 'messages_access':
+      return MindToolKind.messages;
+    case 'reply_message':
+      return MindToolKind.reply;
+    default:
+      return MindToolKind.other;
+  }
+}
+
+/// The short name shown on the card; the tool's own name when it is not known.
+String mindToolTitle(AppLocalizations l10n, String toolName) {
+  return switch (mindToolKind(toolName)) {
+    MindToolKind.calendar => l10n.mind_tool_calendar,
+    MindToolKind.newEvent => l10n.mind_tool_new_event,
+    MindToolKind.webSearch => l10n.mind_tool_web_search,
+    MindToolKind.webPage => l10n.mind_tool_web_page,
+    MindToolKind.alarm => l10n.mind_tool_alarm,
+    MindToolKind.timer => l10n.mind_tool_timer,
+    MindToolKind.map => l10n.mind_tool_map,
+    MindToolKind.location => l10n.mind_tool_location,
+    MindToolKind.contacts => l10n.mind_tool_contacts,
+    MindToolKind.call => l10n.mind_tool_call,
+    MindToolKind.messages => l10n.mind_tool_messages,
+    MindToolKind.reply => l10n.mind_tool_reply,
+    MindToolKind.other => toolName,
+  };
+}
+
+/// The icon of the tool; a wrench for an unknown one.
+List<List<dynamic>> mindToolIcon(String toolName) {
+  return switch (mindToolKind(toolName)) {
+    MindToolKind.calendar ||
+    MindToolKind.newEvent => HugeIcons.strokeRoundedCalendar01,
+    MindToolKind.webSearch => HugeIcons.strokeRoundedSearch01,
+    MindToolKind.webPage => HugeIcons.strokeRoundedGlobe,
+    MindToolKind.alarm => HugeIcons.strokeRoundedAlarmClock,
+    MindToolKind.timer => HugeIcons.strokeRoundedTimer01,
+    MindToolKind.map => HugeIcons.strokeRoundedMapPinpoint01,
+    MindToolKind.location => HugeIcons.strokeRoundedLocation01,
+    MindToolKind.contacts => HugeIcons.strokeRoundedContact01,
+    MindToolKind.call => HugeIcons.strokeRoundedCall02,
+    MindToolKind.messages ||
+    MindToolKind.reply => HugeIcons.strokeRoundedMessage01,
+    MindToolKind.other => HugeIcons.strokeRoundedTools,
+  };
+}
+
+/// True for a tool-result message that has no card of its own: the assistant
+/// message it answers carries the tool events, and the card shows the result.
+/// A result whose assistant message has no events (an old chat) stays visible.
+bool mindToolResultHidden(Message message, List<Message> all) {
+  if (message.role != MessageRole.tool) return false;
+  final parentId = message.parentMessageId;
+  if (parentId == null) return false;
+  for (final other in all) {
+    if (other.id == parentId) {
+      return other.toolEvents?.isNotEmpty ?? false;
+    }
+  }
+  return false;
+}

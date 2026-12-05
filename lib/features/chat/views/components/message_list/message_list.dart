@@ -8,6 +8,8 @@ import 'package:localmind/features/chat/providers/chat_providers.dart';
 import 'package:localmind/features/conversations/providers/conversation_providers.dart';
 import 'package:localmind/l10n/app_localizations.dart';
 import '../chat_bubble.dart';
+// Mind: a tool result that its assistant card already shows is not repeated.
+import 'package:localmind/features/chat/utils/mind_tool_cards.dart';
 
 class MessageList extends StatelessWidget {
   const MessageList({
@@ -265,6 +267,10 @@ class _MessageList extends ConsumerWidget {
       if (streamingBelongsToActiveTimeline &&
           message.id == streamingMessage!.id &&
           isStreaming) {
+        continue;
+      }
+      // Mind: the tool card shows this result (T38c1a).
+      if (mindToolResultHidden(message, messages)) {
         continue;
       }
       visibleMessages.add(message);
