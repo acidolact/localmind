@@ -1,0 +1,115 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:localmind/core/models/enums.dart';
+import 'package:localmind/features/chat/data/models/grouped_tool_call.dart';
+import 'package:localmind/features/chat/data/models/message.dart';
+import 'package:localmind/features/chat/data/tools/tool_definition.dart';
+import 'package:localmind/features/chat/data/tools/tool_event.dart';
+import 'package:localmind/features/chat/utils/mind_tool_cards.dart';
+import 'package:localmind/features/chat/views/components/chat_bubble/tool_bubble/tool_row.dart';
+import 'package:localmind/l10n/app_localizations.dart';
+
+Message _message(
+  String id,
+  MessageRole role, {
+  String? parentId,
+  List<ToolEvent>? events,
+}) => Message(
+  id: id,
+  conversationId: 'c',
+  role: role,
+  content: 'text',
+  createdAt: DateTime(2026, 12, 5),
+  parentMessageId: parentId,
+  toolEvents: events,
+);
+
+ToolEvent _event() => ToolEvent(
+  eventId: 'e1',
+  timestamp: DateTime(2026, 12, 5),
+  status: ToolEventStatus.completed,
+  toolName: 'calendar_events',
+  providerType: ToolProviderType.builtIn,
+);
+
+Future<void> _pumpRow(WidgetTester tester, ToolEventStatus status) {
+  return tester.pumpWidget(
+    MaterialApp(
+      locale: const Locale('ru'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: ToolRowWidget(
+          call: GroupedToolCall(
+            baseId: 'b',
+            toolName: 'calendar_events',
+            providerType: ToolProviderType.builtIn,
+            result: 'Events on 2026-12-04',
+            status: status,
+            timestamp: DateTime(2026, 12, 5),
+          ),
+          isDark: true,
+          formatArgs: (_) => '',
+        ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  test('known tool names map to a kind and an icon', () {
+    expect(mindToolKind('calendar_events'), MindToolKind.calendar);
+    expect(mindToolKind('calendar_new_event'), MindToolKind.newEvent);
+    expect(mindToolKind('web.search'), MindToolKind.webSearch);
+    expect(mindToolKind('open_map'), MindToolKind.map);
+    expect(mindToolKind('set_alarm'), MindToolKind.alarm);
+    expect(mindToolKind('find_contact'), MindToolKind.contacts);
+    expect(mindToolKind('read_messages'), MindToolKind.messages);
+    expect(mindToolKind('some_server.search'), MindToolKind.other);
+    expect(mindToolIcon('calendar_events'), HugeIcons.strokeRoundedCalendar01);
+    expect(mindToolIcon('some_server.search'), HugeIcons.strokeRoundedTools);
+  });
+
+  test('a tool result is hidden only when its assistant message has events', () {
+    final withEvents = _message(
+      'a1',
+      MessageRole.assistant,
+      events: [_event()],
+    );
+    final withoutEvents = _message('a2', MessageRole.assistant);
+    final hiddenResult = _message('t1', MessageRole.tool, parentId: 'a1');
+    final oldResult = _message('t2', MessageRole.tool, parentId: 'a2');
+    final orphan = _message('t3', MessageRole.tool);
+    final all = [withEvents, withoutEvents, hiddenResult, oldResult, orphan];
+
+    expect(mindToolResultHidden(hiddenResult, all), isTrue);
+    expect(mindToolResultHidden(oldResult, all), isFalse);
+    expect(mindToolResultHidden(orphan, all), isFalse);
+    expect(mindToolResultHidden(withEvents, all), isFalse);
+  });
+
+  testWidgets('the card shows a short Russian name and starts collapsed', (
+    tester,
+  ) async {
+    await _pumpRow(tester, ToolEventStatus.completed);
+
+    expect(find.text('Календарь'), findsOneWidget);
+    expect(find.text('Готово'), findsOneWidget);
+    expect(find.text('calendar_events'), findsNothing);
+    expect(find.text('Output:'), findsNothing);
+
+    await tester.tap(find.text('Календарь'));
+    await tester.pump();
+
+    expect(find.text('calendar_events'), findsOneWidget);
+    expect(find.text('Output:'), findsOneWidget);
+  });
+
+  testWidgets('a running card is collapsed too', (tester) async {
+    await _pumpRow(tester, ToolEventStatus.running);
+
+    expect(find.text('Выполняется'), findsOneWidget);
+    expect(find.text('Output:'), findsNothing);
+  });
+}

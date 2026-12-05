@@ -4,6 +4,8 @@ import 'package:localmind/core/theme/colors.dart';
 import 'package:localmind/features/chat/data/tools/tool_event.dart';
 import 'package:localmind/features/chat/data/tools/tool_definition.dart';
 import 'package:localmind/features/chat/data/models/grouped_tool_call.dart';
+// Mind: friendly tool names and icons (T38c1a).
+import 'package:localmind/features/chat/utils/mind_tool_cards.dart';
 import 'package:localmind/l10n/app_localizations.dart';
 import 'tool_inline_badge.dart';
 
@@ -24,32 +26,8 @@ class ToolRowWidget extends StatefulWidget {
 }
 
 class _ToolRowWidgetState extends State<ToolRowWidget> {
-  late bool _isExpanded;
-
-  @override
-  void initState() {
-    super.initState();
-    _isExpanded =
-        widget.call.status == ToolEventStatus.running ||
-        widget.call.status == ToolEventStatus.failed ||
-        widget.call.status == ToolEventStatus.requested ||
-        widget.call.status == ToolEventStatus.approved;
-  }
-
-  @override
-  void didUpdateWidget(ToolRowWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.call.status != widget.call.status) {
-      if (widget.call.status == ToolEventStatus.running ||
-          widget.call.status == ToolEventStatus.failed ||
-          widget.call.status == ToolEventStatus.requested ||
-          widget.call.status == ToolEventStatus.approved) {
-        setState(() {
-          _isExpanded = true;
-        });
-      }
-    }
-  }
+  // Mind: a tool card starts collapsed in every state (T38c1a).
+  bool _isExpanded = false;
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +70,7 @@ class _ToolRowWidgetState extends State<ToolRowWidget> {
                 : null,
             borderRadius: BorderRadius.circular(6),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -100,22 +78,11 @@ class _ToolRowWidgetState extends State<ToolRowWidget> {
                     _AnimatedRunningIcon(color: iconColor)
                   else
                     HugeIcon(
-                      icon: switch (call.status) {
-                        ToolEventStatus.requested =>
-                          HugeIcons.strokeRoundedClock01,
-                        ToolEventStatus.approved =>
-                          HugeIcons.strokeRoundedCheckmarkCircle01,
-                        ToolEventStatus.rejected =>
-                          HugeIcons.strokeRoundedUnavailable,
-                        ToolEventStatus.running =>
-                          HugeIcons.strokeRoundedRefresh,
-                        ToolEventStatus.completed =>
-                          HugeIcons.strokeRoundedCheckmarkCircle01,
-                        ToolEventStatus.failed =>
-                          HugeIcons.strokeRoundedAlertCircle,
-                      },
-                      size: 14,
-                      color: iconColor,
+                      icon: mindToolIcon(call.toolName),
+                      size: 16,
+                      color: isDark
+                          ? AppColors.darkMutedText
+                          : AppColors.lightMutedText,
                     ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -123,13 +90,13 @@ class _ToolRowWidgetState extends State<ToolRowWidget> {
                       children: [
                         Flexible(
                           child: Text(
-                            call.toolName,
+                            mindToolTitle(l10n, call.toolName),
                             style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
                               color: isDark ? Colors.white : Colors.black87,
-                              fontFamily: 'monospace',
                             ),
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -154,16 +121,6 @@ class _ToolRowWidgetState extends State<ToolRowWidget> {
                             textColor: isDark
                                 ? const Color(0xFFF97316)
                                 : const Color(0xFFC2410C),
-                          ),
-                        ] else ...[
-                          InlineToolBadge(
-                            label: l10n.local_label,
-                            backgroundColor: Colors.blue.withValues(
-                              alpha: isDark ? 0.2 : 0.1,
-                            ),
-                            textColor: isDark
-                                ? const Color(0xFF60A5FA)
-                                : const Color(0xFF1D4ED8),
                           ),
                         ],
                         const SizedBox(width: 6),
@@ -225,6 +182,17 @@ class _ToolRowWidgetState extends State<ToolRowWidget> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(
+                      call.toolName,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: isDark
+                            ? AppColors.darkMutedText
+                            : AppColors.lightMutedText,
+                        fontFamily: 'monospace',
+                      ),
+                    ),
+                    const SizedBox(height: 6),
                     if (call.arguments != null &&
                         call.arguments!.isNotEmpty) ...[
                       Text(
