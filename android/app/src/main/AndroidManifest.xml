@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Mind: the assistant sets alarms and timers in the clock app (T28; a normal permission, granted at install). -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- Mind: the assistant looks a person up in the contacts to dial them (T30; asked when first needed). -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
 
     <application
         android:label="Mind"
@@ -151,6 +153,13 @@
         <!-- Mind: see-through screen that asks for the microphone for the assistant panel. -->
         <activity
             android:name="dev.ustno.mind.panel.MindMicActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/MindMicTheme" />
+        <!-- Mind: see-through screen that asks for the contacts for the assistant (T30). -->
+        <activity
+            android:name="dev.ustno.mind.panel.MindContactsActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:taskAffinity=""

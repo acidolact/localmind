@@ -83,6 +83,8 @@ object MindAndroidTools {
     }
 
     fun execute(app: Context, tool: String, args: Map<*, *>?): Map<String, Any?> {
+        // Mind: the contact tools (T30) have their own plans and report lines.
+        if (MindContactPlans.handles(tool)) return MindContactTools.run(app, tool, args)
         val reply = when (val plan = MindToolPlans.plan(tool, args)) {
             is ToolPlan.Invalid -> answer(false, plan.text, "bad_args")
             ToolPlan.NextAlarm -> nextAlarm(app)
@@ -158,7 +160,8 @@ object MindAndroidTools {
         return events
     }
 
-    private fun launch(app: Context, plan: ToolPlan.Launch): Map<String, Any?> {
+    // Mind: internal, the contact tools (T30) start the dialer the same way.
+    internal fun launch(app: Context, plan: ToolPlan.Launch): Map<String, Any?> {
         var noApp = false
         for (spec in plan.intents) {
             when (start(app, toIntent(spec))) {
