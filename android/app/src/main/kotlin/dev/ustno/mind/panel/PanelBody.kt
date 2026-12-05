@@ -29,6 +29,8 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
+import dev.ustno.mind.messages.MessageApp
+import dev.ustno.mind.messages.MindNotes
 import dev.ustno.mind.tools.MindToolPlans
 import java.util.Locale
 import pro.momin.localmind.R
@@ -188,6 +190,9 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         )
         addView(row, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
     }
+    // Mind: the reply card of the open request (T32e); private, cleared when the card closes.
+    private var cardCall: QuickAskCall? = null
+    private var cardText = ""
     private val bars = List(PanelBodyLogic.BARS) { View(context) }
     private val timer = TextView(context).apply { textSize = 13f }
     private val wave = LinearLayout(context).apply {
@@ -342,9 +347,17 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         val request = state.approval
         val showApproval = state.phase == Phase.Sending && request != null
         show(approvalCard, showApproval)
+        if (!showApproval) {
+            cardCall = null
+            cardText = ""
+        }
         if (showApproval && request != null) {
             approvalTitle.text = approvalText(request)
-            val detail = PanelToolText.detail(request, Locale.getDefault())
+            // Mind: a reply asks "Send / Cancel" and shows chat, app, way and text (T32e).
+            val reply = PanelMessageText.kind(request.name) == MessageTool.Reply
+            setLabel(approveYes, if (reply) R.string.mind_panel_send else R.string.mind_panel_yes)
+            setLabel(approveNo, if (reply) R.string.mind_panel_cancel_reply else R.string.mind_panel_no)
+            val detail = replyDetail(request) ?: PanelToolText.detail(request, Locale.getDefault())
             show(approvalDetail, detail.isNotBlank())
             approvalDetail.text = detail
         }
@@ -570,14 +583,14 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
     private fun toolText(call: QuickAskCall): String = when (PanelAnswerLogic.toolKind(call.name)) {
         ToolKind.Search -> context.getString(R.string.mind_panel_tool_search, PanelAnswerLogic.detail(call))
         ToolKind.Fetch -> context.getString(R.string.mind_panel_tool_fetch, PanelAnswerLogic.detail(call))
-        ToolKind.Other -> phoneToolText(call) ?: contactToolText(call)
+        ToolKind.Other -> phoneToolText(call) ?: contactToolText(call) ?: messageToolText(call)
             ?: context.getString(R.string.mind_panel_tool_other, call.name)
     }
 
     private fun approvalText(call: QuickAskCall): String = when (PanelAnswerLogic.toolKind(call.name)) {
         ToolKind.Search -> context.getString(R.string.mind_panel_approve_search)
         ToolKind.Fetch -> context.getString(R.string.mind_panel_approve_fetch)
-        ToolKind.Other -> phoneApprovalText(call) ?: contactApprovalText(call)
+        ToolKind.Other -> phoneApprovalText(call) ?: contactApprovalText(call) ?: messageApprovalText(call)
             ?: context.getString(R.string.mind_panel_approve_other, call.name)
     }
 
@@ -632,6 +645,57 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             ContactTool.Find -> context.getString(R.string.mind_panel_approve_contact, target)
             null -> null
         }
+    }
+
+    /** The step line of a message tool; null for any other tool. */
+    private fun messageToolText(call: QuickAskCall): String? = when (PanelMessageText.kind(call.name)) {
+        MessageTool.Read -> context.getString(R.string.mind_panel_tool_read_messages)
+        MessageTool.Reply -> context.getString(R.string.mind_panel_tool_reply)
+        MessageTool.Access -> context.getString(R.string.mind_panel_tool_messages_access)
+        null -> null
+    }
+
+    /** The question of a message tool request; null for any other tool (`read_messages` never asks). */
+    private fun messageApprovalText(call: QuickAskCall): String? = when (PanelMessageText.kind(call.name)) {
+        MessageTool.Reply -> context.getString(R.string.mind_panel_approve_reply)
+        MessageTool.Access -> context.getString(R.string.mind_panel_approve_messages_access)
+        MessageTool.Read, null -> null
+    }
+
+    /** Sets the text of [button] only when it changes, so a new frame does not lay the card out again. */
+    private fun setLabel(button: Button, res: Int) {
+        val label = context.getString(res)
+        if (button.text.toString() != label) button.text = label
+    }
+
+    /**
+     * Chat, app, way and text of a `reply_message` request; null for any other call. The notifications are read once
+     * per request. Nothing here is logged.
+     */
+    private fun replyDetail(call: QuickAskCall): String? {
+        if (PanelMessageText.kind(call.name) != MessageTool.Reply) return null
+        if (call != cardCall) {
+            val notes = if (MindNotes.isAllowed(context) && MindNotes.isConnected()) MindNotes.messages(context) else emptyList()
+            val card = PanelMessageText.card(call, notes)
+            cardText = if (card == null) "" else PanelMessageText.lines(card, appLabel(card.app), wayLabel(card.way))
+            cardCall = call
+        }
+        return cardText
+    }
+
+    private fun appLabel(app: MessageApp?): String? = when (app) {
+        MessageApp.Sms -> context.getString(R.string.mind_panel_app_sms)
+        MessageApp.Telegram -> context.getString(R.string.mind_panel_app_telegram)
+        MessageApp.WhatsApp -> context.getString(R.string.mind_panel_app_whatsapp)
+        MessageApp.MissedCall -> context.getString(R.string.mind_panel_app_missed_call)
+        MessageApp.Other -> context.getString(R.string.mind_panel_app_other)
+        null -> null
+    }
+
+    private fun wayLabel(way: ReplyWay): String? = when (way) {
+        ReplyWay.Now -> context.getString(R.string.mind_panel_way_now)
+        ReplyWay.Opens -> context.getString(R.string.mind_panel_way_opens)
+        ReplyWay.Unknown -> null
     }
 
     private fun durationText(seconds: Int): String = MindToolPlans.duration(
