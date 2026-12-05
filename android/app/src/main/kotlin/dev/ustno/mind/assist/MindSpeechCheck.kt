@@ -33,6 +33,7 @@ object MindSpeechCheck {
     /** Listens on the engine of [messenger]. Safe to call again for the same engine: the handler is replaced. */
     fun attach(messenger: BinaryMessenger, activity: Activity) {
         val app = activity.applicationContext
+        MindSpeechTrial.attach(messenger, app)
         MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "state" -> result.success(
@@ -73,6 +74,7 @@ object MindSpeechCheck {
 
     /** The activity is going away: a waiting question gets an error. */
     fun release() {
+        MindSpeechTrial.release()
         pending?.error("activity_detached", "Activity detached", null)
         pending = null
     }
