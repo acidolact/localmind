@@ -1,10 +1,14 @@
 package dev.ustno.mind.tools
 
+import android.Manifest
 import android.app.AlarmManager
 import android.content.ActivityNotFoundException
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.CalendarContract
 import dev.ustno.mind.assist.MindReport
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
@@ -55,6 +59,12 @@ object MindAndroidTools {
     const val CHANNEL = "dev.ustno.mind/android_tools"
 
     private const val REFUSED = "The phone refused to start the action. Tell the user."
+    private const val NO_CALENDAR = "The phone does not give the calendar. Tell the user."
+    private const val ASKING_ACCESS =
+        "Calendar access is not allowed yet. The phone is asking the user now. " +
+            "Tell the user to allow it and ask again."
+    private const val NO_ACCESS_SCREEN =
+        "Calendar access is not allowed. Tell the user to allow Calendar for this app in the phone settings."
 
     private enum class Started { Yes, NoApp, Failed }
 
@@ -77,6 +87,7 @@ object MindAndroidTools {
             is ToolPlan.Invalid -> answer(false, plan.text, "bad_args")
             ToolPlan.NextAlarm -> nextAlarm(app)
             is ToolPlan.Launch -> launch(app, plan)
+            is ToolPlan.ReadCalendar -> readCalendar(app, plan)
         }
         MindReport.add("tool $tool ok=${reply["ok"]} code=${reply["code"]}")
         return reply
@@ -94,6 +105,57 @@ object MindAndroidTools {
             return answer(false, "The phone does not give the next alarm.", "failed")
         }
         return answer(true, MindToolPlans.nextAlarmText(millis, ZoneId.systemDefault()), null)
+    }
+
+    private fun readCalendar(app: Context, plan: ToolPlan.ReadCalendar): Map<String, Any?> {
+        if (app.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
+            return askCalendarAccess(app)
+        }
+        val events = try {
+            queryEvents(app, plan)
+        } catch (e: RuntimeException) {
+            // Includes SecurityException when the permission was taken back meanwhile.
+            return answer(false, NO_CALENDAR, "failed")
+        }
+        return answer(true, MindCalendarPlans.eventsText(events, ZoneId.systemDefault(), plan.first, plan.days), null)
+    }
+
+    /** The panel closes, the system question shows, the panel comes back; the person asks again. */
+    private fun askCalendarAccess(app: Context): Map<String, Any?> {
+        val intent = Intent(app, MindCalendarAccessActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (start(app, intent) != Started.Yes) return answer(false, NO_ACCESS_SCREEN, "no_permission")
+        MindToolLauncher.closePanel()
+        return answer(false, ASKING_ACCESS, "no_permission")
+    }
+
+    /** At most [MindCalendarPlans.MAX_EVENTS] plus one event, so the text can say that more exist. */
+    private fun queryEvents(app: Context, plan: ToolPlan.ReadCalendar): List<CalendarEvent> {
+        val uri = CalendarContract.Instances.CONTENT_BY_DAY_URI.buildUpon()
+        ContentUris.appendId(uri, MindCalendarPlans.julianDay(plan.first).toLong())
+        ContentUris.appendId(uri, MindCalendarPlans.julianDay(plan.first.plusDays(plan.days - 1L)).toLong())
+        val projection = arrayOf(
+            CalendarContract.Instances.TITLE,
+            CalendarContract.Instances.BEGIN,
+            CalendarContract.Instances.END,
+            CalendarContract.Instances.ALL_DAY,
+            CalendarContract.Instances.EVENT_LOCATION,
+        )
+        val events = mutableListOf<CalendarEvent>()
+        app.contentResolver.query(uri.build(), projection, null, null, CalendarContract.Instances.BEGIN + " ASC")
+            ?.use { cursor ->
+                while (events.size <= MindCalendarPlans.MAX_EVENTS && cursor.moveToNext()) {
+                    events.add(
+                        CalendarEvent(
+                            title = cursor.getString(0).orEmpty(),
+                            beginMillis = cursor.getLong(1),
+                            endMillis = cursor.getLong(2),
+                            allDay = cursor.getInt(3) != 0,
+                            location = cursor.getString(4).orEmpty(),
+                        ),
+                    )
+                }
+            }
+        return events
     }
 
     private fun launch(app: Context, plan: ToolPlan.Launch): Map<String, Any?> {
@@ -140,6 +202,7 @@ object MindAndroidTools {
             when (value) {
                 is Int -> intent.putExtra(key, value)
                 is Boolean -> intent.putExtra(key, value)
+                is Long -> intent.putExtra(key, value)
                 is String -> intent.putExtra(key, value)
                 is List<*> -> intent.putIntegerArrayListExtra(key, ArrayList(value.filterIsInstance<Int>()))
             }
