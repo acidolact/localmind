@@ -56,12 +56,16 @@ class PanelController(
         is PanelEvent.SpeechChanged -> speechChanged(event.id, event.on)
         is PanelEvent.ToggleChip -> toggleChip(event.id)
         is PanelEvent.SearchInfoChanged -> searchInfoChanged(event.ready, event.on)
+        is ScreenInfoChanged -> screenInfoChanged(event.info)
     }
 
     private fun fresh(phase: Phase, closing: Boolean = false): PanelState = PanelState(
         phase = phase,
         // Mind: the search switch keeps its value between questions.
-        chips = state.chips.map { if (it.id == Chip.SEARCH) it else it.copy(selected = false) },
+        // Mind: the "Screen" label is off at every question and goes when the panel closes.
+        chips = state.chips
+            .filter { !closing || it.id != Chip.SCREEN }
+            .map { if (it.id == Chip.SEARCH) it else it.copy(selected = false) },
         questionId = state.questionId,
         // Mind: the feed of the dialog survives a new question; closing the panel wipes it.
         history = if (closing) emptyList() else historyAfter(),
@@ -361,6 +365,19 @@ class PanelController(
         val selected = !chip.selected
         state = state.copy(chips = state.chips.map { if (it.id == id) it.copy(selected = selected) else it })
         return listOf(PanelEffect.ChipChanged(id, selected))
+    }
+
+    /**
+     * The "Screen" label follows what the collector holds. It is last in the row, enabled only when the text is
+     * ready, and a touched label stays on only while the text is ready. A hidden panel ignores the event.
+     */
+    private fun screenInfoChanged(info: ScreenInfo): List<PanelEffect> {
+        if (state.phase == Phase.Idle) return emptyList()
+        val ready = info.label == ScreenLabel.Ready
+        val wasOn = state.chips.firstOrNull { it.id == Chip.SCREEN }?.selected == true
+        val chip = Chip(Chip.SCREEN, "", selected = ready && wasOn, enabled = ready, screen = info)
+        state = state.copy(chips = state.chips.filter { it.id != Chip.SCREEN } + chip)
+        return emptyList()
     }
 
     /** Puts the search label first; it is off and disabled when search is not [ready]. */

@@ -63,6 +63,11 @@
     <string name="mind_unit_second">s</string>
     <string name="mind_panel_search">Search</string>
     <string name="mind_panel_search_setup">Set up search in Mind</string>
+    <string name="mind_panel_screen_ready">Screen · %1$d chars</string>
+    <string name="mind_panel_screen_none">Screen: no data</string>
+    <string name="mind_panel_screen_blocked">Screen: the app forbids it</string>
+    <string name="mind_panel_screen_disabled">Screen: off in system settings</string>
+    <string name="mind_panel_screen_note">screen of the app %1$s</string>
     <string name="mind_panel_diagnostics">Diagnostics</string>
     <string name="mind_diag_title">Mind diagnostics</string>
     <string name="mind_diag_share">Share report</string>
