@@ -31,6 +31,7 @@ import 'mind_map_app_setting.dart'; // Mind: map app choice (T33)
 import 'mind_mcp_auto_setting.dart'; // Mind: MCP without asking (T36)
 import 'mind_readiness_setting.dart'; // Mind: readiness list (T48a)
 import 'mind_messages_setting.dart'; // Mind: message notifications (T32f)
+import 'mind_diagnostics_setting.dart'; // Mind: diagnostics row (T48b)
 
 /// Settings on one page: search and section chips up top, then compact
 /// grouped lists. The chat options people change least live one level down
@@ -290,6 +291,8 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
               MindMessagesSetting(),
               // Mind: MCP tools without asking, for all or each server (T36).
               MindMcpAutoSetting(),
+              // Mind: assistant log and panel diagnostics in one row (T48b).
+              MindDiagnosticsSetting(),
             ],
           )
         : null;
@@ -912,39 +915,6 @@ class _AndroidAssistantSettingState
     }
   }
 
-  Future<void> _showLog() async {
-    final log = await ref.read(androidAssistantServiceProvider).getLog();
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Лог помощника'),
-        content: SizedBox(
-          width: double.maxFinite,
-          height: 360,
-          child: SingleChildScrollView(
-            child: SelectableText(
-              log.isEmpty ? 'Записей пока нет.' : log,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: log));
-            },
-            child: const Text('Копировать'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Закрыть'),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -1024,11 +994,7 @@ class _AndroidAssistantSettingState
               child: Text(actionLabel),
             ),
           ),
-          const SizedBox(height: 4),
-          TextButton(
-            onPressed: _showLog,
-            child: const Text('Показать лог помощника'),
-          ),
+          // Mind: the log button moved to the Diagnostics row (T48b).
         ],
       ),
     );

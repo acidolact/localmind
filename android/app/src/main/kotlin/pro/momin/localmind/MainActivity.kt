@@ -12,6 +12,8 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import dev.ustno.mind.assist.MindReport
+// Mind: panel diagnostics screen opened from settings (T48b).
+import dev.ustno.mind.assist.MindDiagnosticsActivity
 // Mind: device facts at the top of the report.
 import dev.ustno.mind.assist.mindDeviceHeader
 // Mind: phone tools of the assistant (T28).
@@ -182,6 +184,11 @@ class MainActivity : AudioServiceActivity() {
                         )
                     }
                     "requestAssistantRole" -> requestAssistantRole(result)
+                    // Mind: panel diagnostics from settings (T48b).
+                    "openDiagnostics" -> {
+                        startActivity(Intent(this@MainActivity, MindDiagnosticsActivity::class.java))
+                        result.success(null)
+                    }
                     "openAssistantSettings" -> {
                         if (openAssistantSettings()) {
                             result.success(null)
