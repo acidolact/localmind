@@ -87,6 +87,7 @@ class WebSearchService {
       case WebSearchProviderKind.exa:
       case WebSearchProviderKind.brave:
       case WebSearchProviderKind.tavily:
+      case WebSearchProviderKind.custom:
         // Mind: trim here too, whatever the key store returns.
         final key = (await _keyStore.read(kind))?.trim();
         if (key == null || key.isEmpty) {
@@ -96,6 +97,11 @@ class WebSearchService {
         }
         // Mind: pick the client for the keyed providers.
         client = switch (kind) {
+          // Mind: the key of the custom search is its JSON; a wrong one
+          // becomes a WebSearchException that says what is wrong.
+          WebSearchProviderKind.custom => MindCustomSearchClient(
+            MindCustomSearchConfig.parse(key),
+          ),
           WebSearchProviderKind.exa => ExaSearchClient(key, dio: _dio),
           WebSearchProviderKind.brave => BraveSearchClient(key, dio: _dio),
           _ => TavilySearchClient(key, dio: _dio),
@@ -204,5 +210,7 @@ class WebSearchService {
     WebSearchProviderKind.searxng => 'SearXNG',
     WebSearchProviderKind.brave => 'Brave Search',
     WebSearchProviderKind.tavily => 'Tavily',
+    // Mind: custom MCP label.
+    WebSearchProviderKind.custom => 'Custom MCP',
   };
 }

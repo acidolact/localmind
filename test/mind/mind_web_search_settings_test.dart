@@ -169,6 +169,36 @@ void main() {
       expect(container.read(settingsProvider).webSearchEnabled, isFalse);
     });
 
+    testWidgets('custom search checks the JSON before it saves it', (
+      tester,
+    ) async {
+      final store = _MemoryKeys();
+      await _pumpCard(tester, store);
+      final chip = find.byKey(const ValueKey('web_search_provider_custom'));
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(keyField), 'not json');
+      await tester.ensureVisible(find.byTooltip('Save'));
+      await tester.tap(find.byTooltip('Save'));
+      await tester.pumpAndSettle();
+      expect(store.values, isEmpty);
+      expect(
+        find.byKey(const ValueKey('web_search_test_message')),
+        findsOneWidget,
+      );
+
+      await tester.enterText(find.byKey(keyField), '{"url":"https://h/mcp"}');
+      await tester.ensureVisible(find.byTooltip('Save'));
+      await tester.tap(find.byTooltip('Save'));
+      await tester.pumpAndSettle();
+      expect(
+        store.values[WebSearchProviderKind.custom],
+        '{"url":"https://h/mcp"}',
+      );
+    });
+
     testWidgets('survives unreadable secure storage', (tester) async {
       await _pumpCard(tester, _BrokenKeys());
 

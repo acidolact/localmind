@@ -1,10 +1,19 @@
+// Mind: the custom search uses unawaited and jsonDecode.
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
+
+// Mind: the custom search talks to an MCP server.
+import '../../mcp_client.dart';
 
 // Mind: the Exa client returns pages as the reader's WebPage.
 import 'web_page_fetcher.dart';
 
 // Mind: the Exa client has its own file and uses the private helpers below.
 part 'mind_exa_search_client.dart';
+// Mind: the custom search through an MCP server described in JSON.
+part 'mind_custom_search_client.dart';
 
 /// Where built-in web search sends queries.
 enum WebSearchProviderKind {
@@ -15,7 +24,10 @@ enum WebSearchProviderKind {
   /// `search.formats` setting.
   searxng,
   brave,
-  tavily;
+  tavily,
+
+  /// Mind: any MCP server, described by JSON kept like an API key.
+  custom;
 
   bool get needsApiKey => this != WebSearchProviderKind.searxng;
 

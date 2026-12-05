@@ -85,6 +85,18 @@ class _WebSearchSettingsCardState extends ConsumerState<WebSearchSettingsCard> {
   Future<void> _saveKey() async {
     final value = _keyController.text.trim();
     if (value.isEmpty) return;
+    // Mind: the JSON of the custom search is checked before it is saved.
+    if (_kind == WebSearchProviderKind.custom) {
+      try {
+        MindCustomSearchConfig.parse(value);
+      } on WebSearchException catch (e) {
+        setState(() {
+          _testOk = false;
+          _testMessage = e.message;
+        });
+        return;
+      }
+    }
     final focus = FocusScope.of(context);
     // Mind: read before the write, the screen may close while it runs.
     final settingsNotifier = ref.read(settingsProvider.notifier);
@@ -244,12 +256,26 @@ class _WebSearchSettingsCardState extends ConsumerState<WebSearchSettingsCard> {
               TextField(
                 key: const ValueKey('web_search_api_key'),
                 controller: _keyController,
-                obscureText: true,
+                // Mind: the JSON of the custom search is long and shown.
+                obscureText: kind != WebSearchProviderKind.custom,
+                minLines: kind == WebSearchProviderKind.custom ? 5 : null,
+                maxLines: kind == WebSearchProviderKind.custom ? 10 : 1,
+                keyboardType: kind == WebSearchProviderKind.custom
+                    ? TextInputType.multiline
+                    : null,
                 autocorrect: false,
                 enableSuggestions: false,
                 decoration: InputDecoration(
-                  labelText: l10n.web_search_api_key,
-                  hintText: _hasSavedKey ? l10n.web_search_api_key_saved : null,
+                  // Mind: the custom search shows the JSON it expects.
+                  labelText: kind == WebSearchProviderKind.custom
+                      ? 'MCP JSON'
+                      : l10n.web_search_api_key,
+                  hintMaxLines: 6,
+                  hintText: _hasSavedKey
+                      ? l10n.web_search_api_key_saved
+                      : (kind == WebSearchProviderKind.custom
+                            ? mindCustomSearchExample
+                            : null),
                   suffixIcon: IconButton(
                     tooltip: l10n.save,
                     onPressed: _saveKey,
