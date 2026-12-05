@@ -123,6 +123,9 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
     private val panelBody = PanelBody(context, send)
     private val card = Card(context)
 
+    // Mind (T46c): copy, read aloud, new dialog in one pinned row above the bottom buttons.
+    private val actionRow = PanelActionRow(context, send)
+
     init {
         openChat.setOnClickListener { send(PanelEvent.OpenChat) }
         diagnostics.setOnClickListener { onDiagnostics?.invoke() }
@@ -179,6 +182,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         card.isClickable = true // taps on the card must not reach the dimmed area
         card.addView(top, LinearLayout.LayoutParams(PanelLayout.MATCH, WRAP_CONTENT))
         card.addView(body, LinearLayout.LayoutParams(PanelLayout.MATCH, 0, 1f))
+        card.addView(actionRow, LinearLayout.LayoutParams(PanelLayout.MATCH, WRAP_CONTENT)) // Mind (T46c)
         card.addView(foot, LinearLayout.LayoutParams(PanelLayout.MATCH, WRAP_CONTENT))
         addView(card, FrameLayout.LayoutParams(PanelLayout.MATCH, WRAP_CONTENT, Gravity.BOTTOM))
 
@@ -250,6 +254,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         side.contentDescription = context.getString(sideLabel)
         side.visibility = if (bottom.side == SideButton.Hidden) View.GONE else View.VISIBLE // Mind: GONE (T45b)
         panelBody.render(state, bodyColors)
+        actionRow.render(state, bodyColors) // Mind (T46c)
     }
 
     /** Input level 0..1 of the current recording, for the wave. Main thread. T7e connects it to `levelListener`. */

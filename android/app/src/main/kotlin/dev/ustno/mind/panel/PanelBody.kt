@@ -110,35 +110,6 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         setText(R.string.mind_panel_cancel_download)
         setOnClickListener { ModelDownloadRunner.cancel(context) }
     }
-    private val copyButton = Button(context).apply {
-        setAllCaps(false)
-        textSize = 14f
-        minHeight = dp(48)
-        minimumHeight = dp(48)
-        setPadding(dp(16), 0, dp(16), 0)
-        setText(R.string.mind_panel_copy)
-        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-        setOnClickListener { send(PanelEvent.CopyAnswer) }
-    }
-    private val speakButton = Button(context).apply {
-        setAllCaps(false)
-        textSize = 14f
-        minHeight = dp(48)
-        minimumHeight = dp(48)
-        setPadding(dp(16), 0, dp(16), 0)
-        setText(R.string.mind_panel_speak)
-        setOnClickListener { send(PanelEvent.Speak) }
-    }
-    private val newDialogButton = Button(context).apply {
-        setAllCaps(false)
-        textSize = 14f
-        minHeight = dp(48)
-        minimumHeight = dp(48)
-        setPadding(dp(16), 0, dp(16), 0)
-        setText(R.string.mind_panel_new_dialog)
-        setOnClickListener { send(PanelEvent.NewDialog) }
-    }
-
     /** Earlier questions and answers of the dialog, oldest first. Rebuilt only when the feed or the palette changes. */
     private val feedBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private var shownHistory: List<Turn> = emptyList()
@@ -236,18 +207,6 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         content.addView(toolLine, wide(dp(6)))
         content.addView(answer, wide(dp(10)))
         content.addView(sourcesBox, wide(dp(10)))
-        content.addView(
-            copyButton,
-            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { bottomMargin = dp(10) },
-        )
-        content.addView(
-            speakButton,
-            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { bottomMargin = dp(10) },
-        )
-        content.addView(
-            newDialogButton,
-            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { bottomMargin = dp(10) },
-        )
         content.addView(approvalCard, wide(dp(10)))
         content.addView(message, wide(dp(10)))
         content.addView(progressBar, wide(dp(4), dp(8)))
@@ -315,19 +274,6 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             val md = PanelAnswerLogic.markdown(state.answer)
             if (answer.text.toString() != md.text) answer.text = styled(md)
         }
-
-        val showCopy = plan.copyAnswer && showAnswer
-        show(copyButton, showCopy)
-        if (showCopy) {
-            copyButton.setText(if (state.copied) R.string.mind_panel_copied else R.string.mind_panel_copy)
-        }
-
-        show(speakButton, showCopy)
-        if (showCopy) {
-            speakButton.setText(if (state.speaking) R.string.mind_panel_speak_stop else R.string.mind_panel_speak)
-        }
-
-        show(newDialogButton, PanelLayout.newDialogVisible(state.phase, state.history.isNotEmpty()))
 
         val toolCall = state.tool
         val showTool = state.phase == Phase.Sending && toolCall != null && PanelAnswerLogic.toolVisible(toolCall)
@@ -520,21 +466,6 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         progressBar.progressTintList = ColorStateList.valueOf(p.accent)
         progressBar.progressBackgroundTintList = ColorStateList.valueOf(p.card)
         progressBar.indeterminateTintList = ColorStateList.valueOf(p.accent)
-        copyButton.setTextColor(p.text)
-        copyButton.background = GradientDrawable().apply {
-            setColor(p.card)
-            cornerRadius = dp(24).toFloat()
-        }
-        speakButton.setTextColor(p.text)
-        speakButton.background = GradientDrawable().apply {
-            setColor(p.card)
-            cornerRadius = dp(24).toFloat()
-        }
-        newDialogButton.setTextColor(p.text)
-        newDialogButton.background = GradientDrawable().apply {
-            setColor(p.card)
-            cornerRadius = dp(24).toFloat()
-        }
         cancelDownload.setTextColor(p.text)
         cancelDownload.background = GradientDrawable().apply {
             setColor(p.card)
