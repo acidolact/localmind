@@ -7,6 +7,10 @@ import '../../../core/services/android_assistant_service.dart';
 import '../../chat/providers/tooling_providers.dart';
 import 'mind_messages_setting.dart';
 
+/// Mind (T49b): channel to the Kotlin side that checks the microphone and the
+/// speech model (`state`, `requestMic`, `openAppSettings`).
+const mindSpeechCheckChannel = 'dev.ustno.mind/speech_check';
+
 /// Mind (T48a): one row of the readiness list. [ready] is true (tick), false
 /// (cross) or null (not determined, shown without a tick).
 class MindReadinessItem {
@@ -82,10 +86,13 @@ class MindReadinessList extends StatelessWidget {
 /// access and web search. The rest is shown without a tick. Texts are in code,
 /// not in ARB, like the other Mind rows. Nothing is stored or logged here.
 class MindReadinessSetting extends ConsumerStatefulWidget {
-  const MindReadinessSetting({super.key, this.channel});
+  const MindReadinessSetting({super.key, this.channel, this.speechChannel});
 
   /// For tests; the app uses [mindMessagesChannel].
   final MethodChannel? channel;
+
+  /// For tests; the app uses [mindSpeechCheckChannel].
+  final MethodChannel? speechChannel;
 
   @override
   ConsumerState<MindReadinessSetting> createState() =>
@@ -96,8 +103,13 @@ class _MindReadinessSettingState extends ConsumerState<MindReadinessSetting>
     with WidgetsBindingObserver {
   late final MethodChannel _channel =
       widget.channel ?? const MethodChannel(mindMessagesChannel);
+  late final MethodChannel _speech =
+      widget.speechChannel ?? const MethodChannel(mindSpeechCheckChannel);
   AndroidAssistantStatus? _role;
   bool? _notifications;
+  bool? _mic;
+  bool? _model;
+  bool _micAsked = false;
 
   @override
   void initState() {
@@ -120,6 +132,8 @@ class _MindReadinessSettingState extends ConsumerState<MindReadinessSetting>
   Future<void> _refresh() async {
     AndroidAssistantStatus? role;
     bool? notifications;
+    bool? mic;
+    bool? model;
     try {
       role = await ref.read(androidAssistantServiceProvider).getStatus();
     } catch (_) {
@@ -131,11 +145,39 @@ class _MindReadinessSettingState extends ConsumerState<MindReadinessSetting>
     } catch (_) {
       notifications = null;
     }
+    try {
+      final raw = await _speech.invokeMethod<Object?>('state');
+      if (raw is Map) {
+        mic = raw['mic'] == true;
+        model = raw['model'] == true;
+      }
+    } catch (_) {
+      mic = null;
+      model = null;
+    }
     if (!mounted) return;
     setState(() {
       _role = role;
       _notifications = notifications;
+      _mic = mic;
+      _model = model;
     });
+  }
+
+  /// First tap asks for the microphone; if the answer is no, the next tap
+  /// opens the app page in the phone settings.
+  Future<void> _micAction() async {
+    try {
+      if (_micAsked) {
+        await _speech.invokeMethod<Object?>('openAppSettings');
+      } else {
+        final granted = await _speech.invokeMethod<Object?>('requestMic');
+        _micAsked = granted != true;
+      }
+    } catch (_) {
+      // The list refreshes when the app returns; nothing to show here.
+    }
+    await _refresh();
   }
 
   @override
@@ -149,7 +191,7 @@ class _MindReadinessSettingState extends ConsumerState<MindReadinessSetting>
       _ => null,
     };
     final searchReady = ref.watch(webSearchReadyProvider).value;
-    return MindReadinessList(
+    final list = MindReadinessList(
       title: ru ? 'Готовность' : 'Readiness',
       items: [
         MindReadinessItem(
@@ -163,13 +205,21 @@ class _MindReadinessSettingState extends ConsumerState<MindReadinessSetting>
         ),
         MindReadinessItem(
           label: ru ? 'Микрофон' : 'Microphone',
-          ready: null,
-          hint: undefined,
+          ready: _mic,
+          hint: _mic == null
+              ? undefined
+              : _mic!
+              ? (ru ? 'Разрешен' : 'Allowed')
+              : (ru ? 'Не разрешен' : 'Not allowed'),
         ),
         MindReadinessItem(
           label: ru ? 'Модель речи' : 'Speech model',
-          ready: null,
-          hint: undefined,
+          ready: _model,
+          hint: _model == null
+              ? undefined
+              : _model!
+              ? (ru ? 'Скачана' : 'Downloaded')
+              : (ru ? 'Не скачана' : 'Not downloaded'),
         ),
         MindReadinessItem(
           label: ru ? 'Доступ к уведомлениям' : 'Notification access',
@@ -198,6 +248,24 @@ class _MindReadinessSettingState extends ConsumerState<MindReadinessSetting>
           label: ru ? 'Озвучивание' : 'Speech output',
           ready: null,
           hint: undefined,
+        ),
+      ],
+    );
+    if (_mic != false) return list;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        list,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: TextButton(
+            onPressed: _micAction,
+            child: Text(
+              _micAsked
+                  ? (ru ? 'Открыть настройки приложения' : 'Open app settings')
+                  : (ru ? 'Разрешить микрофон' : 'Allow microphone'),
+            ),
+          ),
         ),
       ],
     );

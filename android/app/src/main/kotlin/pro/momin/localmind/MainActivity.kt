@@ -20,6 +20,8 @@ import dev.ustno.mind.assist.mindDeviceHeader
 import dev.ustno.mind.tools.MindAndroidTools
 // Mind: settings of the message notifications (T32f).
 import dev.ustno.mind.messages.MindMessageSettings
+// Mind: microphone and speech model checks (T49b).
+import dev.ustno.mind.assist.MindSpeechCheck
 // Mind: installer of the downloaded update (T16b).
 import dev.ustno.mind.update.MindUpdateChannel
 import android.provider.Settings
@@ -43,6 +45,8 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun onDestroy() {
+        // Mind: a waiting microphone question gets an error (T49b).
+        MindSpeechCheck.release()
         assistantChannel?.setMethodCallHandler(null)
         assistantChannel = null
         pendingRoleRequest?.error("activity_detached", "Activity detached", null)
@@ -54,6 +58,16 @@ class MainActivity : AudioServiceActivity() {
     // it, the Flutter engine while a reply may still be generating. Leave the
     // app the way Android 12+ does instead.
     override fun popSystemNavigator(): Boolean = moveTaskToBack(true)
+
+    // Mind: the answer of the microphone question goes to the check (T49b).
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        MindSpeechCheck.onPermissionResult(requestCode, grantResults)
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -69,6 +83,8 @@ class MainActivity : AudioServiceActivity() {
         MindAndroidTools.attach(flutterEngine.dartExecutor.binaryMessenger, appContext)
         // Mind: settings of the message notifications (T32f).
         MindMessageSettings.attach(flutterEngine.dartExecutor.binaryMessenger, appContext)
+        // Mind: microphone and speech model checks (T49b).
+        MindSpeechCheck.attach(flutterEngine.dartExecutor.binaryMessenger, this)
         // Mind: installer of the downloaded update (T16b).
         MindUpdateChannel.attach(flutterEngine.dartExecutor.binaryMessenger, appContext)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
