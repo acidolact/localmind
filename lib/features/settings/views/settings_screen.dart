@@ -27,6 +27,7 @@ import '../../servers/providers/server_providers.dart';
 import '../data/models/app_settings.dart';
 import 'data_backup_actions.dart';
 import 'mind_map_app_setting.dart'; // Mind: map app choice (T33)
+import 'mind_messages_setting.dart'; // Mind: message notifications (T32f)
 
 /// Settings on one page: search and section chips up top, then compact
 /// grouped lists. The chat options people change least live one level down
@@ -266,6 +267,8 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
               _SettingPanel(child: _AndroidAssistantSetting()),
               // Mind: the map app of the assistant's map tool (T33).
               MindMapAppSetting(),
+              // Mind: message notifications of the assistant (T32f).
+              MindMessagesSetting(),
             ],
           )
         : null;

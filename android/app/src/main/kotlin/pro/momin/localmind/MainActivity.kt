@@ -16,6 +16,8 @@ import dev.ustno.mind.assist.MindReport
 import dev.ustno.mind.assist.mindDeviceHeader
 // Mind: phone tools of the assistant (T28).
 import dev.ustno.mind.tools.MindAndroidTools
+// Mind: settings of the message notifications (T32f).
+import dev.ustno.mind.messages.MindMessageSettings
 import android.provider.Settings
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -61,6 +63,8 @@ class MainActivity : AudioServiceActivity() {
         val appContext = applicationContext
         // Mind: the phone tools work in the chat of the app too (T28).
         MindAndroidTools.attach(flutterEngine.dartExecutor.binaryMessenger, appContext)
+        // Mind: settings of the message notifications (T32f).
+        MindMessageSettings.attach(flutterEngine.dartExecutor.binaryMessenger, appContext)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "startForeground" -> {
