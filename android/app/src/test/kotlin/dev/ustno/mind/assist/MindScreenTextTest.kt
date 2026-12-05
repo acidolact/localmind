@@ -164,6 +164,20 @@ class MindScreenTextTest {
         assertTrue(text.contains(SCREEN_CUT_MARK))
     }
 
+    @Test fun dropsFieldsMarkedPasswordInHtml() {
+        val node = ScreenNode("hunter2", null, null, 0, true, false, -1, -1, htmlPassword = true)
+        assertTrue(mindIsSecretField(node))
+        val plain = ScreenNode("hello", null, null, 0, true, false, -1, -1)
+        assertFalse(mindIsSecretField(plain))
+        val result = mindReadScreen(
+            listOf(node, plain),
+            { emptyList() },
+            { it }
+        )
+        assertEquals("hello", result.text)
+        assertEquals(1, result.passwordFields)
+    }
+
     @Test fun factsHaveNumbersAndNoText() {
         val page = read(Fake("secret words"))
         val facts = snapshot(page, "https://example.com", "T").facts()
