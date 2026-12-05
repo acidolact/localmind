@@ -31,6 +31,8 @@ import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
 import dev.ustno.mind.messages.MessageApp
 import dev.ustno.mind.messages.MindNotes
+import dev.ustno.mind.tools.DevicePlan
+import dev.ustno.mind.tools.MindDevicePlans
 import dev.ustno.mind.tools.MindToolPlans
 import java.util.Locale
 import pro.momin.localmind.R
@@ -305,7 +307,9 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             // Mind: a reply asks "Send / Cancel" and shows chat, app, way and text (T32e).
             val reply = PanelMessageText.kind(request.name) == MessageTool.Reply
             show(approveEdit, reply)
-            val detail = replyDetail(request) ?: PanelToolText.detail(request, Locale.getDefault())
+            // Mind: the addresses of open_url, one per line (T51d).
+            val detail = replyDetail(request) ?: PanelDeviceText.detail(request)
+                ?: PanelToolText.detail(request, Locale.getDefault())
             show(approvalDetail, detail.isNotBlank())
             approvalDetail.text = detail
         }
@@ -541,6 +545,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         ToolKind.Search -> context.getString(R.string.mind_panel_tool_search, PanelAnswerLogic.detail(call))
         ToolKind.Fetch -> context.getString(R.string.mind_panel_tool_fetch, PanelAnswerLogic.detail(call))
         ToolKind.Other -> phoneToolText(call) ?: contactToolText(call) ?: messageToolText(call)
+            ?: deviceToolText(call) // Mind: T51d
             ?: context.getString(R.string.mind_panel_tool_other, call.name)
     }
 
@@ -548,6 +553,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         ToolKind.Search -> context.getString(R.string.mind_panel_approve_search)
         ToolKind.Fetch -> context.getString(R.string.mind_panel_approve_fetch)
         ToolKind.Other -> phoneApprovalText(call) ?: contactApprovalText(call) ?: messageApprovalText(call)
+            ?: deviceApprovalText(call) // Mind: T51d
             ?: context.getString(R.string.mind_panel_approve_other, call.name)
     }
 
@@ -602,6 +608,50 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             ContactTool.Find -> context.getString(R.string.mind_panel_approve_contact, target)
             null -> null
         }
+    }
+
+    /** The step line of open_url, flashlight and set_volume (T51d); null for any other tool or arguments that are not valid. */
+    private fun deviceToolText(call: QuickAskCall): String? = when (PanelDeviceText.kind(call.name)) {
+        DeviceTool.OpenUrl -> PanelDeviceText.urls(call)?.let {
+            context.getString(if (it.size == 1) R.string.mind_panel_tool_url else R.string.mind_panel_tool_urls)
+        }
+        DeviceTool.Flashlight -> PanelDeviceText.torch(call)?.let {
+            context.getString(if (it) R.string.mind_panel_tool_flashlight_on else R.string.mind_panel_tool_flashlight_off)
+        }
+        DeviceTool.Volume -> PanelDeviceText.volume(call)?.let { volumeText(it, false) }
+        null -> null
+    }
+
+    /** The question of open_url, flashlight and set_volume (T51d); null for any other tool or arguments that are not valid. */
+    private fun deviceApprovalText(call: QuickAskCall): String? = when (PanelDeviceText.kind(call.name)) {
+        DeviceTool.OpenUrl -> PanelDeviceText.urls(call)?.let {
+            context.getString(if (it.size == 1) R.string.mind_panel_approve_url else R.string.mind_panel_approve_urls)
+        }
+        DeviceTool.Flashlight -> PanelDeviceText.torch(call)?.let {
+            context.getString(
+                if (it) R.string.mind_panel_approve_flashlight_on else R.string.mind_panel_approve_flashlight_off,
+            )
+        }
+        DeviceTool.Volume -> PanelDeviceText.volume(call)?.let { volumeText(it, true) }
+        null -> null
+    }
+
+    /** The step line ([ask] false) or the question ([ask] true) of a volume change. */
+    private fun volumeText(plan: DevicePlan.Volume, ask: Boolean): String {
+        val stream = context.getString(
+            when (plan.stream) {
+                MindDevicePlans.STREAM_RING -> R.string.mind_panel_stream_ring
+                MindDevicePlans.STREAM_ALARM -> R.string.mind_panel_stream_alarm
+                else -> R.string.mind_panel_stream_media
+            },
+        )
+        val res = when {
+            plan.level != null -> if (ask) R.string.mind_panel_approve_volume_level else R.string.mind_panel_tool_volume_level
+            plan.direction == MindDevicePlans.UP ->
+                if (ask) R.string.mind_panel_approve_volume_up else R.string.mind_panel_tool_volume_up
+            else -> if (ask) R.string.mind_panel_approve_volume_down else R.string.mind_panel_tool_volume_down
+        }
+        return context.getString(res, stream, plan.level ?: 0)
     }
 
     /** The step line of a message tool; null for any other tool. */
