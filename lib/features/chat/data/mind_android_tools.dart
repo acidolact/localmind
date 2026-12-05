@@ -1,3 +1,5 @@
+// Mind: launch_app and do_not_disturb (T34b).
+import 'mind_app_tools.dart';
 // Mind: the contact tools (T30) join the phone tools.
 import 'mind_contact_tools.dart';
 // Mind: flashlight and set_volume (T34a).
@@ -35,6 +37,8 @@ const mindAndroidToolNames = {
   ...mindMessageToolNames,
   // Mind: flashlight and set_volume (T34a).
   ...mindDeviceToolNames,
+  // Mind: launch_app and do_not_disturb (T34b).
+  ...mindAppToolNames,
   // Mind: open_url (T51).
   ...mindUrlToolNames,
 };
@@ -98,6 +102,14 @@ MindAndroidArgs mindParseAndroidArgs(String tool, Map<String, dynamic>? raw) {
       return deviceError == null
           ? MindAndroidArgs.ok(device.args)
           : MindAndroidArgs.bad(deviceError);
+    // Mind: the app tools (T34b) check their own arguments.
+    case mindLaunchAppTool:
+    case mindDoNotDisturbTool:
+      final appArgs = mindParseAppArgs(tool, args);
+      final appError = appArgs.error;
+      return appError == null
+          ? MindAndroidArgs.ok(appArgs.args)
+          : MindAndroidArgs.bad(appError);
     // Mind: the link tool (T51) checks its own arguments.
     case mindOpenUrlTool:
       final urlArgs = mindParseUrlArgs(tool, args);
@@ -486,6 +498,8 @@ const mindAndroidToolDefinitions = [
   ...mindMessageToolDefinitions,
   // Mind: flashlight and set_volume (T34a).
   ...mindDeviceToolDefinitions,
+  // Mind: launch_app and do_not_disturb (T34b).
+  ...mindAppToolDefinitions,
   // Mind: open_url (T51).
   ...mindUrlToolDefinitions,
 ];
