@@ -69,6 +69,8 @@ import 'web_search_next_provider.dart';
 import 'confirm_search_next_provider.dart';
 // Mind: web search switched off for this turn.
 import 'mind_search_off_next_provider.dart';
+// Mind: screen text of the quick panel, for this turn's request only.
+import 'mind_screen_next_provider.dart';
 import '../utils/message_variants.dart';
 import '../../tts/providers/tts_providers.dart';
 import '../../stt/providers/stt_providers.dart' as stt;
@@ -1351,6 +1353,10 @@ class ChatNotifier extends Notifier<ChatState> {
     final confirmSearch =
         !target.isImageGeneration &&
         ref.read(confirmSearchNextProvider.notifier).take();
+    // Mind: consumed by this send; rides on this request only, never saved.
+    final screenContext = target.isImageGeneration
+        ? null
+        : ref.read(mindScreenNextProvider.notifier).take();
     final searchLibrary =
         !target.isImageGeneration &&
         ref.read(useLibraryInChatProvider) &&
@@ -1550,6 +1556,13 @@ class ChatNotifier extends Notifier<ChatState> {
       if (!ref.mounted || session.cancelled) return;
     }
 
+    // Mind: the screen text goes first, in the request only (T13b).
+    if (screenContext != null) {
+      session.libraryContext = mindJoinContext(
+        screenContext,
+        session.libraryContext,
+      );
+    }
     final messagesForApi = _buildMessagesForApi(
       selectedModel,
       turnInstruction: session.turnInstruction,
