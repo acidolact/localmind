@@ -56,6 +56,35 @@ class PanelLayoutTest {
         assertEquals(MainLabel.Stop, PanelLayout.bottomFor(Phase.Sending).main)
     }
 
+    @Test fun sendingWithRequestAsksYesOnTheRightAndNoOnTheLeft() {
+        val yes = PanelLayout.bottomFor(Phase.Sending, "", ApprovalKind.Yes)
+        assertEquals(MainLabel.Yes, yes.main)
+        assertTrue(yes.mainEnabled)
+        assertEquals(SideButton.No, yes.side)
+        val reply = PanelLayout.bottomFor(Phase.Sending, "", ApprovalKind.Reply)
+        assertEquals(MainLabel.Send, reply.main)
+        assertEquals(SideButton.CancelReply, reply.side)
+        assertEquals(SideButton.Hidden, PanelLayout.bottomFor(Phase.Sending).side)
+    }
+
+    @Test fun approvalKindDependsOnPhaseAndCall() {
+        val alarm = QuickAskCall("set_alarm", null, null, null)
+        val reply = QuickAskCall("reply_message", null, null, null)
+        assertEquals(ApprovalKind.None, PanelLayout.approvalKind(Phase.Sending, null))
+        assertEquals(ApprovalKind.None, PanelLayout.approvalKind(Phase.Answer, alarm))
+        assertEquals(ApprovalKind.Yes, PanelLayout.approvalKind(Phase.Sending, alarm))
+        assertEquals(ApprovalKind.Reply, PanelLayout.approvalKind(Phase.Sending, reply))
+    }
+
+    @Test fun releaseIsDroppedWhenItCouldAnswerARequestByAccident() {
+        assertFalse(PanelLayout.suppressRelease(cancelled = false, requestAtDown = true, requestNow = true))
+        assertTrue(PanelLayout.suppressRelease(cancelled = true, requestAtDown = true, requestNow = true))
+        assertTrue(PanelLayout.suppressRelease(cancelled = false, requestAtDown = false, requestNow = true))
+        assertTrue(PanelLayout.suppressRelease(cancelled = false, requestAtDown = true, requestNow = false))
+        assertFalse(PanelLayout.suppressRelease(cancelled = false, requestAtDown = false, requestNow = false))
+        assertFalse(PanelLayout.suppressRelease(cancelled = true, requestAtDown = false, requestNow = false))
+    }
+
     @Test fun lockedAndFinishingAreDisabled() {
         assertFalse(PanelLayout.bottomFor(Phase.Locked).mainEnabled)
         assertFalse(PanelLayout.bottomFor(Phase.Finishing).mainEnabled)

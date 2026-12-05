@@ -253,7 +253,10 @@ class PanelController(
         }
         Phase.NeedsMic -> listOf(PanelEffect.RequestMic)
         Phase.NeedsModel -> listOf(PanelEffect.StartDownload)
-        Phase.Sending -> {
+        // Mind: while a request waits, the main button is "Yes" / "Send" (T43a); otherwise it stops the answer.
+        Phase.Sending -> if (state.approval != null) {
+            approve(true)
+        } else {
             state = state.copy(phase = Phase.Answer, approval = null)
             listOf(PanelEffect.StopBackend)
         }

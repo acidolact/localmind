@@ -158,26 +158,10 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         textSize = 15f
         setTextIsSelectable(true)
     }
-    private val approveYes = Button(context).apply {
-        setAllCaps(false)
-        textSize = 14f
-        minHeight = dp(48)
-        minimumHeight = dp(48)
-        setText(R.string.mind_panel_yes)
-        setOnClickListener { send(PanelEvent.Approve(true)) }
-    }
-    private val approveNo = Button(context).apply {
-        setAllCaps(false)
-        textSize = 14f
-        minHeight = dp(48)
-        minimumHeight = dp(48)
-        setText(R.string.mind_panel_no)
-        setOnClickListener { send(PanelEvent.Approve(false)) }
-    }
-    // Mind: "Edit" of the reply card (T32e2a2).
+    // Mind: "Yes" and "No" are in the bottom row of the panel now (T43a). "Edit" of the reply card (T32e2a2).
     private val approveEdit = Button(context).apply {
         setAllCaps(false)
-        textSize = 14f
+        textSize = 16f
         minHeight = dp(48)
         minimumHeight = dp(48)
         setText(R.string.mind_panel_edit)
@@ -186,10 +170,6 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
     private val approvalCard = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(12), dp(10), dp(12), dp(10))
-        val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        row.addView(approveYes, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
-        row.addView(approveEdit, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
-        row.addView(approveNo, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         addView(approvalTitle, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, WRAP_CONTENT))
         addView(
             approvalDetail,
@@ -198,7 +178,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
                 bottomMargin = dp(8)
             },
         )
-        addView(row, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        addView(approveEdit, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
     }
     // Mind: the reply card of the open request (T32e); private, cleared when the card closes.
     private var cardCall: QuickAskCall? = null
@@ -365,8 +345,6 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             approvalTitle.text = approvalText(request)
             // Mind: a reply asks "Send / Cancel" and shows chat, app, way and text (T32e).
             val reply = PanelMessageText.kind(request.name) == MessageTool.Reply
-            setLabel(approveYes, if (reply) R.string.mind_panel_send else R.string.mind_panel_yes)
-            setLabel(approveNo, if (reply) R.string.mind_panel_cancel_reply else R.string.mind_panel_no)
             show(approveEdit, reply)
             val detail = replyDetail(request) ?: PanelToolText.detail(request, Locale.getDefault())
             show(approvalDetail, detail.isNotBlank())
@@ -512,12 +490,11 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             setColor(p.card)
             cornerRadius = dp(16).toFloat()
         }
-        for (item in listOf(approveYes, approveEdit, approveNo)) {
-            item.setTextColor(p.accentInk)
-            item.background = GradientDrawable().apply {
-                setColor(p.accent)
-                cornerRadius = dp(24).toFloat()
-            }
+        approveEdit.setTextColor(p.text)
+        approveEdit.background = GradientDrawable().apply {
+            setColor(Color.TRANSPARENT)
+            setStroke(dp(1), p.sub)
+            cornerRadius = dp(24).toFloat()
         }
         progressBar.progressTintList = ColorStateList.valueOf(p.accent)
         progressBar.progressBackgroundTintList = ColorStateList.valueOf(p.card)
@@ -671,12 +648,6 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         MessageTool.Reply -> context.getString(R.string.mind_panel_approve_reply)
         MessageTool.Access -> context.getString(R.string.mind_panel_approve_messages_access)
         MessageTool.Read, null -> null
-    }
-
-    /** Sets the text of [button] only when it changes, so a new frame does not lay the card out again. */
-    private fun setLabel(button: Button, res: Int) {
-        val label = context.getString(res)
-        if (button.text.toString() != label) button.text = label
     }
 
     /**
