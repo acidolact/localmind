@@ -30,6 +30,9 @@ object PanelToolText {
     /** The length of a timer call in seconds; null when it has none. */
     fun seconds(call: QuickAskCall): Int? = whole(call.args["seconds"])?.takeIf { it in 1..86_400 }
 
+    /** True when a map call asks for a route (`route` is the Boolean true), not only a place. */
+    fun isRoute(call: QuickAskCall): Boolean = call.args["route"] == true
+
     /** Days as Calendar numbers (Sunday is 1) written in short names of [locale], Monday first, `Mon, Wed`. */
     fun daysText(calendarDays: List<Int>, locale: Locale): String =
         calendarDays

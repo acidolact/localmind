@@ -576,7 +576,10 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         }
         PhoneTool.ShowAlarms -> context.getString(R.string.mind_panel_tool_alarms)
         PhoneTool.NextAlarm -> context.getString(R.string.mind_panel_tool_next_alarm)
-        PhoneTool.OpenMap -> context.getString(R.string.mind_panel_tool_map, PanelAnswerLogic.detail(call))
+        PhoneTool.OpenMap -> context.getString(
+            if (PanelToolText.isRoute(call)) R.string.mind_panel_tool_route else R.string.mind_panel_tool_map,
+            PanelAnswerLogic.detail(call),
+        )
         null -> null
     }
 
@@ -588,7 +591,9 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         }
         PhoneTool.ShowAlarms -> context.getString(R.string.mind_panel_approve_alarms)
         PhoneTool.NextAlarm -> context.getString(R.string.mind_panel_approve_next_alarm)
-        PhoneTool.OpenMap -> context.getString(R.string.mind_panel_approve_map)
+        PhoneTool.OpenMap -> context.getString(
+            if (PanelToolText.isRoute(call)) R.string.mind_panel_approve_route else R.string.mind_panel_approve_map,
+        )
         null -> null
     }
 
