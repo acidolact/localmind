@@ -96,6 +96,79 @@ class PanelScreenLabelTest {
         assertEquals(listOf(Chip.SEARCH), c.state.chips.map { it.id })
     }
 
+    private val withShot = ScreenInfo(ScreenLabel.None, shot = true)
+
+    private fun shotChips(c: PanelController): List<Chip> = c.state.chips.filter { it.id == Chip.SHOT }
+
+    @Test fun shotLabelAppearsLastAndIsOffAndEnabled() {
+        val c = editing()
+        c.handle(ScreenInfoChanged(withShot))
+        assertEquals(listOf(Chip.SCREEN, Chip.SHOT), c.state.chips.map { it.id })
+        val chip = shotChips(c).single()
+        assertFalse(chip.selected)
+        assertTrue(chip.enabled)
+    }
+
+    @Test fun noShotMeansNoShotLabel() {
+        val c = editing()
+        c.handle(ScreenInfoChanged(ScreenInfo(ScreenLabel.None)))
+        assertEquals(emptyList<Chip>(), shotChips(c))
+    }
+
+    @Test fun touchSelectsTheShotLabelAndTheQuestionNamesIt() {
+        val c = editing()
+        c.handle(ScreenInfoChanged(withShot))
+        assertEquals(
+            listOf<PanelEffect>(PanelEffect.ChipChanged(Chip.SHOT, true)),
+            c.handle(PanelEvent.ToggleChip(Chip.SHOT)),
+        )
+        assertEquals(
+            listOf<PanelEffect>(PanelEffect.Ask(Question(1, "q", listOf(Chip.SHOT), emptyList())), PanelEffect.Buzz(BuzzKind.SEND)),
+            c.handle(PanelEvent.Send),
+        )
+    }
+
+    @Test fun newInfoKeepsATouchedShotLabelOn() {
+        val c = editing()
+        c.handle(ScreenInfoChanged(withShot))
+        c.handle(PanelEvent.ToggleChip(Chip.SHOT))
+        c.handle(ScreenInfoChanged(ScreenInfo(ScreenLabel.Ready, 50, shot = true)))
+        assertTrue(shotChips(c).single().selected)
+    }
+
+    @Test fun shotGoneRemovesTheLabelAndATouchDoesNothing() {
+        val c = editing()
+        c.handle(ScreenInfoChanged(withShot))
+        c.handle(PanelEvent.ToggleChip(Chip.SHOT))
+        c.handle(ScreenInfoChanged(ScreenInfo(ScreenLabel.None)))
+        assertEquals(emptyList<Chip>(), shotChips(c))
+        assertEquals(emptyList<PanelEffect>(), c.handle(PanelEvent.ToggleChip(Chip.SHOT)))
+    }
+
+    @Test fun newQuestionSwitchesTheShotLabelOffButKeepsIt() {
+        val start = PanelState(
+            phase = Phase.Answer,
+            chips = listOf(Chip(Chip.SHOT, "", selected = true, enabled = true)),
+        )
+        val c = PanelController(start, env)
+        c.handle(PanelEvent.Show(wasVisible = true, env = env, fromCamera = false))
+        assertFalse(shotChips(c).single().selected)
+    }
+
+    @Test fun closingWipesTheShotLabel() {
+        val start = PanelState(
+            phase = Phase.Editing,
+            text = "q",
+            chips = listOf(
+                Chip(Chip.SEARCH, "", selected = true, enabled = true),
+                Chip(Chip.SHOT, "", selected = true, enabled = true),
+            ),
+        )
+        val c = PanelController(start, env)
+        c.handle(PanelEvent.Cancel)
+        assertEquals(listOf(Chip.SEARCH), c.state.chips.map { it.id })
+    }
+
     @Test fun searchInfoKeepsTheScreenLabelAfterIt() {
         val c = editing()
         c.handle(ScreenInfoChanged(ready))

@@ -23,6 +23,9 @@ data class Chip(
 
         /** The "Screen" label: off at every call of the panel, never remembered. */
         const val SCREEN = "screen"
+
+        /** The "Screenshot" label: exists only while a screenshot is held; off at every call, never remembered. */
+        const val SHOT = "shot"
     }
 }
 

@@ -66,7 +66,7 @@ class PanelController(
         // Mind: the search switch keeps its value between questions.
         // Mind: the "Screen" label is off at every question and goes when the panel closes.
         chips = state.chips
-            .filter { !closing || it.id != Chip.SCREEN }
+            .filter { !closing || (it.id != Chip.SCREEN && it.id != Chip.SHOT) }
             .map { if (it.id == Chip.SEARCH) it else it.copy(selected = false) },
         questionId = state.questionId,
         // Mind: the feed of the dialog survives a new question; closing the panel wipes it.
@@ -426,7 +426,11 @@ class PanelController(
         val ready = info.label == ScreenLabel.Ready
         val wasOn = state.chips.firstOrNull { it.id == Chip.SCREEN }?.selected == true
         val chip = Chip(Chip.SCREEN, "", selected = ready && wasOn, enabled = ready, screen = info)
-        state = state.copy(chips = state.chips.filter { it.id != Chip.SCREEN } + chip)
+        // Mind (T13c-b2a): the "Screenshot" label is last, only while a screenshot is held, and keeps its touch.
+        val shotWasOn = state.chips.firstOrNull { it.id == Chip.SHOT }?.selected == true
+        val rest = state.chips.filter { it.id != Chip.SCREEN && it.id != Chip.SHOT }
+        val shotChip = if (info.shot) listOf(Chip(Chip.SHOT, "", selected = shotWasOn, enabled = true)) else emptyList()
+        state = state.copy(chips = rest + chip + shotChip)
         return emptyList()
     }
 
