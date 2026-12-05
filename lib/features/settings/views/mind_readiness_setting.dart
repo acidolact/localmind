@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 import '../../../core/services/android_assistant_service.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../chat/providers/tooling_providers.dart';
 import 'mind_messages_setting.dart';
 
@@ -83,8 +84,8 @@ class MindReadinessList extends StatelessWidget {
 
 /// Mind (T48a): the readiness list at the top of the assistant section. It
 /// reads only states the app can already read: the assistant role, notification
-/// access and web search. The rest is shown without a tick. Texts are in code,
-/// not in ARB, like the other Mind rows. Nothing is stored or logged here.
+/// access and web search. The rest is shown without a tick. Texts come from the
+/// ARB files. Nothing is stored or logged here.
 class MindReadinessSetting extends ConsumerStatefulWidget {
   const MindReadinessSetting({super.key, this.channel, this.speechChannel});
 
@@ -182,8 +183,8 @@ class _MindReadinessSettingState extends ConsumerState<MindReadinessSetting>
 
   @override
   Widget build(BuildContext context) {
-    final ru = Localizations.localeOf(context).languageCode == 'ru';
-    final undefined = ru ? 'Не определено' : 'Not determined';
+    final l10n = AppLocalizations.of(context)!;
+    final undefined = l10n.mind_ready_undefined;
     final roleReady = switch (_role) {
       AndroidAssistantStatus.active => true,
       AndroidAssistantStatus.available => false,
@@ -192,60 +193,60 @@ class _MindReadinessSettingState extends ConsumerState<MindReadinessSetting>
     };
     final searchReady = ref.watch(webSearchReadyProvider).value;
     final list = MindReadinessList(
-      title: ru ? 'Готовность' : 'Readiness',
+      title: l10n.mind_ready_title,
       items: [
         MindReadinessItem(
-          label: ru ? 'Роль ассистента' : 'Assistant role',
+          label: l10n.mind_ready_role,
           ready: roleReady,
           hint: roleReady == null
               ? undefined
               : roleReady
-              ? (ru ? 'Назначена' : 'Set')
-              : (ru ? 'Не назначена' : 'Not set'),
+              ? l10n.mind_ready_role_set
+              : l10n.mind_ready_role_not_set,
         ),
         MindReadinessItem(
-          label: ru ? 'Микрофон' : 'Microphone',
+          label: l10n.mind_ready_mic,
           ready: _mic,
           hint: _mic == null
               ? undefined
               : _mic!
-              ? (ru ? 'Разрешен' : 'Allowed')
-              : (ru ? 'Не разрешен' : 'Not allowed'),
+              ? l10n.mind_ready_mic_allowed
+              : l10n.mind_ready_mic_not_allowed,
         ),
         MindReadinessItem(
-          label: ru ? 'Модель речи' : 'Speech model',
+          label: l10n.mind_ready_model,
           ready: _model,
           hint: _model == null
               ? undefined
               : _model!
-              ? (ru ? 'Скачана' : 'Downloaded')
-              : (ru ? 'Не скачана' : 'Not downloaded'),
+              ? l10n.mind_ready_model_downloaded
+              : l10n.mind_ready_model_not_downloaded,
         ),
         MindReadinessItem(
-          label: ru ? 'Доступ к уведомлениям' : 'Notification access',
+          label: l10n.mind_ready_notifications,
           ready: _notifications,
           hint: _notifications == null
               ? undefined
               : _notifications!
-              ? (ru ? 'Включен' : 'On')
-              : (ru ? 'Выключен' : 'Off'),
+              ? l10n.mind_ready_notifications_on
+              : l10n.mind_ready_notifications_off,
         ),
         MindReadinessItem(
-          label: ru ? 'Карта' : 'Map',
+          label: l10n.mind_ready_map,
           ready: null,
           hint: undefined,
         ),
         MindReadinessItem(
-          label: ru ? 'Поиск' : 'Search',
+          label: l10n.mind_ready_search,
           ready: searchReady,
           hint: searchReady == null
               ? undefined
               : searchReady
-              ? (ru ? 'Готов' : 'Ready')
-              : (ru ? 'Выключен или не настроен' : 'Off or not set up'),
+              ? l10n.mind_ready_search_ready
+              : l10n.mind_ready_search_off,
         ),
         MindReadinessItem(
-          label: ru ? 'Озвучивание' : 'Speech output',
+          label: l10n.mind_ready_speech_output,
           ready: null,
           hint: undefined,
         ),
@@ -262,8 +263,8 @@ class _MindReadinessSettingState extends ConsumerState<MindReadinessSetting>
             onPressed: _micAction,
             child: Text(
               _micAsked
-                  ? (ru ? 'Открыть настройки приложения' : 'Open app settings')
-                  : (ru ? 'Разрешить микрофон' : 'Allow microphone'),
+                  ? l10n.mind_ready_open_settings
+                  : l10n.mind_ready_allow_mic,
             ),
           ),
         ),

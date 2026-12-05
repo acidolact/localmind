@@ -1,7 +1,11 @@
 // Mind: the contact tools (T30) join the phone tools.
 import 'mind_contact_tools.dart';
+// Mind: flashlight and set_volume (T34a).
+import 'mind_device_tools.dart';
 // Mind: the message tools (T32d).
 import 'mind_message_tools.dart';
+// Mind: the link tool open_url (T51).
+import 'mind_url_tools.dart';
 import 'tools/tool_definition.dart';
 
 /// Names of the phone tools the assistant may call (T28). Alarm, timer and map
@@ -29,6 +33,10 @@ const mindAndroidToolNames = {
   ...mindContactToolNames,
   // Mind: read_messages, reply_message, messages_access (T32d).
   ...mindMessageToolNames,
+  // Mind: flashlight and set_volume (T34a).
+  ...mindDeviceToolNames,
+  // Mind: open_url (T51).
+  ...mindUrlToolNames,
 };
 
 bool mindIsAndroidToolName(String name) => mindAndroidToolNames.contains(name);
@@ -82,6 +90,21 @@ MindAndroidArgs mindParseAndroidArgs(String tool, Map<String, dynamic>? raw) {
       return messageError == null
           ? MindAndroidArgs.ok(messageArgs.args)
           : MindAndroidArgs.bad(messageError);
+    // Mind: the device tools (T34a) check their own arguments.
+    case mindFlashlightTool:
+    case mindSetVolumeTool:
+      final device = mindParseDeviceArgs(tool, args);
+      final deviceError = device.error;
+      return deviceError == null
+          ? MindAndroidArgs.ok(device.args)
+          : MindAndroidArgs.bad(deviceError);
+    // Mind: the link tool (T51) checks its own arguments.
+    case mindOpenUrlTool:
+      final urlArgs = mindParseUrlArgs(tool, args);
+      final urlError = urlArgs.error;
+      return urlError == null
+          ? MindAndroidArgs.ok(urlArgs.args)
+          : MindAndroidArgs.bad(urlError);
     case mindShowAlarmsTool:
     case mindNextAlarmTool:
       return const MindAndroidArgs.ok({});
@@ -461,4 +484,8 @@ const mindAndroidToolDefinitions = [
   ...mindContactToolDefinitions,
   // Mind: the message tools (T32d).
   ...mindMessageToolDefinitions,
+  // Mind: flashlight and set_volume (T34a).
+  ...mindDeviceToolDefinitions,
+  // Mind: open_url (T51).
+  ...mindUrlToolDefinitions,
 ];

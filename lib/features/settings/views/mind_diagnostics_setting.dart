@@ -3,26 +3,31 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/android_assistant_service.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// Mind (T48b): the single "Diagnostics" row at the bottom of the assistant
 /// section. It holds the assistant log (dialog) and the panel diagnostics
-/// screen. Texts are in code, not in ARB, like the other Mind rows.
+/// screen. Texts come from the ARB files.
 class MindDiagnosticsSetting extends ConsumerWidget {
   const MindDiagnosticsSetting({super.key});
 
-  Future<void> _showLog(BuildContext context, WidgetRef ref, bool ru) async {
+  Future<void> _showLog(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+  ) async {
     final log = await ref.read(androidAssistantServiceProvider).getLog();
     if (!context.mounted) return;
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(ru ? 'Лог помощника' : 'Assistant log'),
+        title: Text(l10n.mind_diag_log),
         content: SizedBox(
           width: double.maxFinite,
           height: 360,
           child: SingleChildScrollView(
             child: SelectableText(
-              log.isEmpty ? (ru ? 'Записей пока нет.' : 'No entries yet.') : log,
+              log.isEmpty ? l10n.mind_diag_log_empty : log,
               style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
             ),
           ),
@@ -30,11 +35,11 @@ class MindDiagnosticsSetting extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Clipboard.setData(ClipboardData(text: log)),
-            child: Text(ru ? 'Копировать' : 'Copy'),
+            child: Text(l10n.mind_diag_copy),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(ru ? 'Закрыть' : 'Close'),
+            child: Text(l10n.mind_diag_close),
           ),
         ],
       ),
@@ -51,36 +56,28 @@ class MindDiagnosticsSetting extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ru = Localizations.localeOf(context).languageCode == 'ru';
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            ru ? 'Диагностика' : 'Diagnostics',
-            style: theme.textTheme.bodyLarge,
-          ),
+          Text(l10n.mind_diag_title, style: theme.textTheme.bodyLarge),
           const SizedBox(height: 2),
-          Text(
-            ru
-                ? 'Если помощник или панель работают не так'
-                : 'If the assistant or the panel misbehave',
-            style: theme.textTheme.bodySmall,
-          ),
+          Text(l10n.mind_diag_hint, style: theme.textTheme.bodySmall),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 4,
             children: [
               OutlinedButton(
-                onPressed: () => _showLog(context, ref, ru),
-                child: Text(ru ? 'Лог помощника' : 'Assistant log'),
+                onPressed: () => _showLog(context, ref, l10n),
+                child: Text(l10n.mind_diag_log),
               ),
               OutlinedButton(
                 onPressed: () => _openPanelDiagnostics(ref),
-                child: Text(ru ? 'Диагностика панели' : 'Panel diagnostics'),
+                child: Text(l10n.mind_diag_panel),
               ),
             ],
           ),

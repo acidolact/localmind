@@ -7,6 +7,7 @@ import 'package:localmind/core/utils/mind_map_app.dart';
 import 'package:localmind/features/chat/data/mind_android_tools.dart';
 import 'package:localmind/features/chat/data/tools/mind_android_tool_provider.dart';
 import 'package:localmind/features/settings/views/mind_map_app_setting.dart';
+import 'package:localmind/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _channel = MethodChannel('dev.ustno.mind/android_tools');
@@ -114,8 +115,11 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-        child: const MaterialApp(
-          home: Scaffold(body: MindMapAppSetting()),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: const Scaffold(body: MindMapAppSetting()),
         ),
       ),
     );
