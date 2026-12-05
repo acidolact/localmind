@@ -197,6 +197,10 @@ void main() {
         store.values[WebSearchProviderKind.custom],
         '{"url":"https://h/mcp"}',
       );
+      expect(
+        find.byKey(const ValueKey('web_search_test_message')),
+        findsNothing,
+      );
     });
 
     testWidgets('survives unreadable secure storage', (tester) async {

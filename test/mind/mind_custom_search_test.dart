@@ -193,6 +193,27 @@ void main() {
       }
     });
 
+    test('a short host is hidden as a whole word only', () async {
+      final fake = _FakeMcp(
+        failure: McpException("Failed host lookup: 'nas' for nas:8443, canvas"),
+      );
+      final client = MindCustomSearchClient(
+        MindCustomSearchConfig.parse(
+          '{"url":"https://nas:8443/mcp","tool":"t"}',
+        ),
+        clientFactory: () => fake,
+      );
+      try {
+        await client.search('cats');
+        fail('expected an exception');
+      } on WebSearchException catch (e) {
+        expect(e.message, isNot(contains('nas')));
+        expect(e.message, isNot(contains('8443')));
+        expect(e.message, contains('canvas'));
+        expect(e.message, contains('The custom search failed'));
+      }
+    });
+
     test('an unknown error shows no details', () async {
       final fake = _FakeMcp(failure: StateError('Bearer SECRET'));
       final client = MindCustomSearchClient(
