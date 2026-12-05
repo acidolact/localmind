@@ -1,12 +1,13 @@
 package dev.ustno.mind.panel
 
+import dev.ustno.mind.tools.MindCalendarPlans
 import dev.ustno.mind.tools.MindToolPlans
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
 
 /** The phone tools the panel words itself for (T28). */
-enum class PhoneTool { Alarm, Timer, ShowAlarms, NextAlarm, OpenMap }
+enum class PhoneTool { Alarm, Timer, ShowAlarms, NextAlarm, OpenMap, CalendarEvents, CalendarNewEvent }
 
 /** Pure helpers for the wording of phone tool steps and requests, no Android classes. */
 object PanelToolText {
@@ -16,6 +17,8 @@ object PanelToolText {
         MindToolPlans.SHOW_ALARMS -> PhoneTool.ShowAlarms
         MindToolPlans.NEXT_ALARM -> PhoneTool.NextAlarm
         MindToolPlans.OPEN_MAP -> PhoneTool.OpenMap
+        MindCalendarPlans.CALENDAR_EVENTS -> PhoneTool.CalendarEvents
+        MindCalendarPlans.CALENDAR_NEW_EVENT -> PhoneTool.CalendarNewEvent
         else -> null
     }
 
@@ -48,11 +51,20 @@ object PanelToolText {
      */
     fun detail(call: QuickAskCall, locale: Locale): String {
         val kind = kind(call.name)
+        if (kind == PhoneTool.CalendarEvents) return (call.args["date"] as? String)?.trim().orEmpty()
+        if (kind == PhoneTool.CalendarNewEvent) return newEventDetail(call)
         if (kind != PhoneTool.Alarm && kind != PhoneTool.Timer) return PanelAnswerLogic.detail(call)
         val label = (call.args["label"] as? String)?.trim().orEmpty()
         val days = (call.args["days"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }.orEmpty()
         val parts = listOf(label, if (days.isEmpty()) "" else daysText(days, locale))
         return parts.filter { it.isNotEmpty() }.joinToString(" · ")
+    }
+
+    /** `Dentist · 2026-12-05 14:00`: the title and the start of a new event; an empty part is left out. */
+    fun newEventDetail(call: QuickAskCall): String {
+        val title = (call.args["title"] as? String)?.trim().orEmpty()
+        val start = (call.args["start"] as? String)?.trim().orEmpty().replace('T', ' ')
+        return listOf(title, start).filter { it.isNotEmpty() }.joinToString(" · ")
     }
 
     private fun whole(value: Any?): Int? {

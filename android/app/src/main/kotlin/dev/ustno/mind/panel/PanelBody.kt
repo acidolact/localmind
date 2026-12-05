@@ -593,6 +593,8 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             if (PanelToolText.isRoute(call)) R.string.mind_panel_tool_route else R.string.mind_panel_tool_map,
             PanelAnswerLogic.detail(call),
         )
+        PhoneTool.CalendarEvents -> context.getString(R.string.mind_panel_tool_calendar_events)
+        PhoneTool.CalendarNewEvent -> context.getString(R.string.mind_panel_tool_calendar_new)
         null -> null
     }
 
@@ -607,6 +609,8 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         PhoneTool.OpenMap -> context.getString(
             if (PanelToolText.isRoute(call)) R.string.mind_panel_approve_route else R.string.mind_panel_approve_map,
         )
+        PhoneTool.CalendarEvents -> context.getString(R.string.mind_panel_approve_calendar_events)
+        PhoneTool.CalendarNewEvent -> context.getString(R.string.mind_panel_approve_calendar_new)
         null -> null
     }
 
