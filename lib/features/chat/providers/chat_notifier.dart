@@ -12,6 +12,8 @@ import 'package:localmind/core/providers/review_prompt_providers.dart';
 import 'package:localmind/core/providers/service_providers.dart';
 import 'package:localmind/core/providers/chat_background_service_provider.dart';
 import 'package:localmind/core/providers/storage_providers.dart';
+// Mind: MCP without asking (T36).
+import 'package:localmind/core/utils/mind_mcp_auto.dart';
 import 'package:localmind/core/services/app_haptics.dart';
 import 'package:localmind/core/services/generated_image_files.dart';
 import 'package:localmind/core/services/message_save_service.dart';
@@ -2903,6 +2905,11 @@ class ChatNotifier extends Notifier<ChatState> {
         }
       }
 
+      // Mind (T36): the choice of MCP without asking, read fresh: the panel
+      // may run in another engine than the settings screen.
+      final mindMcpAuto = ref.mounted
+          ? await mindLoadMcpAuto(ref.read(sharedPreferencesProvider))
+          : MindMcpAuto.none;
       if (clientCalls.isNotEmpty && ref.mounted && !session.cancelled) {
         final loop = ToolExecutionLoop(
           adapter: createAdapterForServerType(session.server.type),
@@ -2923,6 +2930,7 @@ class ChatNotifier extends Notifier<ChatState> {
                 confirmSearch: session.confirmSearch,
                 userMessage: userContent,
                 searchResults: session.searchResults,
+                mcpAuto: mindMcpAuto,
               ),
           onRequestApproval: (call) async {
             if (!ref.mounted || session.cancelled) return false;
