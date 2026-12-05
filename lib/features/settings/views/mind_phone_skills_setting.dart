@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 import '../../../core/providers/app_providers.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../chat/providers/tooling_providers.dart';
 import 'mind_messages_setting.dart';
 
@@ -12,8 +13,7 @@ import 'mind_messages_setting.dart';
 /// state of the system permission. Alarm, contacts, messages and map have no
 /// setting of their own, so they have no switch; a row shows a tick or a cross
 /// only where the app can read the state (calendar, location, notification
-/// access). Texts are in code, not in ARB, like the other Mind rows. Nothing
-/// is stored or logged here.
+/// access). Nothing is stored or logged here.
 class MindPhoneSkillsSetting extends ConsumerStatefulWidget {
   const MindPhoneSkillsSetting({
     super.key,
@@ -149,15 +149,15 @@ class _MindPhoneSkillsSettingState extends ConsumerState<MindPhoneSkillsSetting>
     );
   }
 
-  String _permission(bool ru, bool? allowed) => allowed == null
-      ? (ru ? 'Разрешение не определено' : 'Permission not determined')
+  String _permission(AppLocalizations l10n, bool? allowed) => allowed == null
+      ? l10n.mind_phone_skills_permission_unknown
       : allowed
-      ? (ru ? 'Разрешение есть' : 'Permission granted')
-      : (ru ? 'Нет разрешения' : 'No permission');
+      ? l10n.mind_phone_skills_permission_granted
+      : l10n.mind_phone_skills_permission_none;
 
   Widget _switchRow({
     required ThemeData theme,
-    required bool ru,
+    required AppLocalizations l10n,
     required String title,
     required String description,
     required bool? allowed,
@@ -167,7 +167,7 @@ class _MindPhoneSkillsSettingState extends ConsumerState<MindPhoneSkillsSetting>
     return SwitchListTile(
       secondary: _icon(theme, allowed),
       title: Text(title),
-      subtitle: Text('$description\n${_permission(ru, allowed)}'),
+      subtitle: Text('$description\n${_permission(l10n, allowed)}'),
       value: value,
       onChanged: onChanged,
     );
@@ -188,7 +188,7 @@ class _MindPhoneSkillsSettingState extends ConsumerState<MindPhoneSkillsSetting>
 
   @override
   Widget build(BuildContext context) {
-    final ru = Localizations.localeOf(context).languageCode == 'ru';
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final calendarOn = ref.watch(
       settingsProvider.select((s) => s.calendarToolsEnabled),
@@ -203,9 +203,7 @@ class _MindPhoneSkillsSettingState extends ConsumerState<MindPhoneSkillsSetting>
     final locationRequest =
         widget.locationRequest ??
         () => ref.read(locationServiceProvider).requestAccess();
-    final noSwitch = ru
-        ? 'Без переключателя, разрешение не проверяется'
-        : 'No switch, permission is not checked';
+    final noSwitch = l10n.mind_phone_skills_no_switch;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
@@ -214,7 +212,7 @@ class _MindPhoneSkillsSettingState extends ConsumerState<MindPhoneSkillsSetting>
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
-              ru ? 'Умения телефона' : 'Phone skills',
+              l10n.mind_phone_skills_title,
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
@@ -222,72 +220,56 @@ class _MindPhoneSkillsSettingState extends ConsumerState<MindPhoneSkillsSetting>
           ),
           _switchRow(
             theme: theme,
-            ru: ru,
-            title: ru ? 'Календарь' : 'Calendar',
-            description: ru
-                ? 'Читать календарь и создавать события'
-                : 'Read the calendar and create events',
+            l10n: l10n,
+            title: l10n.mind_phone_skills_calendar,
+            description: l10n.mind_phone_skills_calendar_hint,
             allowed: _calendarAllowed,
             value: calendarOn,
             onChanged: (v) => _toggle(
               value: v,
               request: calendarRequest,
               save: notifier.setCalendarToolsEnabled,
-              denied: ru
-                  ? 'Нет разрешения на доступ к календарю. Разрешите доступ в настройках телефона.'
-                  : 'Calendar permission denied. Allow calendar access in the phone settings.',
+              denied: l10n.mind_phone_skills_calendar_denied,
             ),
           ),
           _switchRow(
             theme: theme,
-            ru: ru,
-            title: ru ? 'Место' : 'Location',
-            description: ru
-                ? 'Узнать, где вы сейчас, и название места'
-                : 'Find where you are now and the place name',
+            l10n: l10n,
+            title: l10n.mind_phone_skills_location,
+            description: l10n.mind_phone_skills_location_hint,
             allowed: _locationAllowed,
             value: locationOn,
             onChanged: (v) => _toggle(
               value: v,
               request: locationRequest,
               save: notifier.setLocationToolsEnabled,
-              denied: ru
-                  ? 'Нет разрешения на доступ к местоположению. Разрешите доступ в настройках телефона.'
-                  : 'Location permission denied. Allow location access in the phone settings.',
+              denied: l10n.mind_phone_skills_location_denied,
             ),
           ),
           _plainRow(
             theme: theme,
-            title: ru ? 'Будильник и таймер' : 'Alarm and timer',
+            title: l10n.mind_phone_skills_alarm,
             description: noSwitch,
           ),
           _plainRow(
             theme: theme,
-            title: ru ? 'Контакты' : 'Contacts',
+            title: l10n.mind_phone_skills_contacts,
             description: noSwitch,
           ),
           _plainRow(
             theme: theme,
-            title: ru ? 'Сообщения' : 'Messages',
+            title: l10n.mind_phone_skills_messages,
             ready: _notificationsAllowed,
             description: _notificationsAllowed == null
-                ? (ru
-                      ? 'Доступ к уведомлениям не определен, настройка ниже'
-                      : 'Notification access not determined, set up below')
+                ? l10n.mind_phone_skills_notifications_unknown
                 : _notificationsAllowed!
-                ? (ru
-                      ? 'Доступ к уведомлениям включен, настройка ниже'
-                      : 'Notification access is on, set up below')
-                : (ru
-                      ? 'Доступ к уведомлениям выключен, настройка ниже'
-                      : 'Notification access is off, set up below'),
+                ? l10n.mind_phone_skills_notifications_on
+                : l10n.mind_phone_skills_notifications_off,
           ),
           _plainRow(
             theme: theme,
-            title: ru ? 'Карта' : 'Map',
-            description: ru
-                ? 'Без переключателя, приложение выбирается ниже'
-                : 'No switch, the app is chosen below',
+            title: l10n.mind_phone_skills_map,
+            description: l10n.mind_phone_skills_map_hint,
           ),
         ],
       ),

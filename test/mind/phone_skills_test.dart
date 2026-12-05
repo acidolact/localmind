@@ -6,6 +6,7 @@ import 'package:localmind/core/providers/app_providers.dart';
 import 'package:localmind/core/providers/storage_providers.dart';
 import 'package:localmind/features/settings/views/mind_messages_setting.dart';
 import 'package:localmind/features/settings/views/mind_phone_skills_setting.dart';
+import 'package:localmind/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _channel = MethodChannel(mindMessagesChannel);
@@ -36,6 +37,9 @@ void main() {
       ProviderScope(
         overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
           home: Scaffold(
             body: SingleChildScrollView(
               child: MindPhoneSkillsSetting(

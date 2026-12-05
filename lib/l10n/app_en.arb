@@ -4180,5 +4180,24 @@
     }
   },
   "mind_messages_clear": "Clear journal",
-  "mind_messages_cleared": "Journal cleared"
+  "mind_messages_cleared": "Journal cleared",
+  "mind_phone_skills_title": "Phone skills",
+  "mind_phone_skills_calendar": "Calendar",
+  "mind_phone_skills_calendar_hint": "Read the calendar and create events",
+  "mind_phone_skills_calendar_denied": "Calendar permission denied. Allow calendar access in the phone settings.",
+  "mind_phone_skills_location": "Location",
+  "mind_phone_skills_location_hint": "Find where you are now and the place name",
+  "mind_phone_skills_location_denied": "Location permission denied. Allow location access in the phone settings.",
+  "mind_phone_skills_alarm": "Alarm and timer",
+  "mind_phone_skills_contacts": "Contacts",
+  "mind_phone_skills_messages": "Messages",
+  "mind_phone_skills_map": "Map",
+  "mind_phone_skills_map_hint": "No switch, the app is chosen below",
+  "mind_phone_skills_no_switch": "No switch, permission is not checked",
+  "mind_phone_skills_permission_unknown": "Permission not determined",
+  "mind_phone_skills_permission_granted": "Permission granted",
+  "mind_phone_skills_permission_none": "No permission",
+  "mind_phone_skills_notifications_unknown": "Notification access not determined, set up below",
+  "mind_phone_skills_notifications_on": "Notification access is on, set up below",
+  "mind_phone_skills_notifications_off": "Notification access is off, set up below"
 }
