@@ -385,6 +385,27 @@ class PanelControllerTest {
         assertEquals("часть", c.state.answer)
     }
 
+    @Test fun tapWhileRequestIsOpenApprovesInsteadOfStopping() {
+        val c = editing("вопрос")
+        c.handle(PanelEvent.Send)
+        val call = QuickAskCall("set_alarm", null, null, null)
+        c.handle(PanelEvent.AnswerFrame(1, call, emptyList(), call))
+        assertEquals(listOf(PanelEffect.Approve(true)), c.handle(PanelEvent.MainUp(50)))
+        assertEquals(Phase.Sending, c.state.phase)
+        assertEquals(null, c.state.approval)
+    }
+
+    @Test fun tapOnReplyRequestApprovesAndSecondTapStops() {
+        val c = editing("вопрос")
+        c.handle(PanelEvent.Send)
+        val call = QuickAskCall("reply_message", null, null, null, mapOf("chat" to "Anna", "text" to "Hi"))
+        c.handle(PanelEvent.AnswerFrame(1, call, emptyList(), call))
+        assertEquals(listOf(PanelEffect.Approve(true)), c.handle(PanelEvent.MainUp(50)))
+        // The request is closed: the same button stops the answer again.
+        assertEquals(listOf(PanelEffect.StopBackend), c.handle(PanelEvent.MainUp(50)))
+        assertEquals(Phase.Answer, c.state.phase)
+    }
+
     @Test fun mainButtonWithoutMicOpensPermissionThenGrantStartsRecording() {
         val c = PanelController()
         c.handle(show(false, noMic))

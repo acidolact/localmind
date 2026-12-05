@@ -1,10 +1,14 @@
 package dev.ustno.mind.panel
 
 /** What the main button says. The view maps each value to a string resource. */
-enum class MainLabel { Send, AskAgain, TryAgain, Stop, Recognizing, AllowMic, DownloadModel, Unlock, OpenMind }
+enum class MainLabel { Send, AskAgain, TryAgain, Stop, Recognizing, AllowMic, DownloadModel, Unlock, OpenMind, Yes }
 
 /** What the button right of the main one does. */
-enum class SideButton { Hidden, Text, AddMore }
+// Mind: [No] and [CancelReply] answer a request of the card (T43a).
+enum class SideButton { Hidden, Text, AddMore, No, CancelReply }
+
+/** The request the person must answer: none, a plain yes or no, or the reply to a message ("Send" / "Cancel"). */
+enum class ApprovalKind { None, Yes, Reply }
 
 /** The bottom row for one phase. [recording] paints the main button in the recording colour. */
 data class Bottom(
@@ -40,7 +44,21 @@ object PanelLayout {
     /** How long the main button was held. Both times come from the same clock (MotionEvent.downTime, eventTime). */
     fun heldMs(downTime: Long, upTime: Long): Long = maxOf(0L, upTime - downTime)
 
-    fun bottomFor(phase: Phase, errorCode: String = ""): Bottom = when (phase) {
+    /** Which request is open: only in [Phase.Sending] with a pending [request]; a reply to a message is [ApprovalKind.Reply]. */
+    fun approvalKind(phase: Phase, request: QuickAskCall?): ApprovalKind = when {
+        phase != Phase.Sending || request == null -> ApprovalKind.None
+        PanelMessageText.kind(request.name) == MessageTool.Reply -> ApprovalKind.Reply
+        else -> ApprovalKind.Yes
+    }
+
+    /**
+     * The release of the main button must be dropped (no [PanelEvent.MainUp]) when it could answer a request by
+     * accident: the gesture was cancelled while a request is open, or a request opened or closed after the touch began.
+     */
+    fun suppressRelease(cancelled: Boolean, requestAtDown: Boolean, requestNow: Boolean): Boolean =
+        requestAtDown != requestNow || (cancelled && requestNow)
+
+    fun bottomFor(phase: Phase, errorCode: String = "", approval: ApprovalKind = ApprovalKind.None): Bottom = when (phase) {
         Phase.Idle -> Bottom(MainLabel.Send, false, false, SideButton.Hidden)
         Phase.Locked -> Bottom(MainLabel.Unlock, false, false, SideButton.Hidden)
         Phase.NeedsMic -> Bottom(MainLabel.AllowMic, true, false, SideButton.Text)
@@ -48,7 +66,11 @@ object PanelLayout {
         Phase.Recording -> Bottom(MainLabel.Send, true, true, SideButton.Text)
         Phase.Finishing -> Bottom(MainLabel.Recognizing, false, false, SideButton.Hidden)
         Phase.Editing -> Bottom(MainLabel.Send, true, false, SideButton.AddMore)
-        Phase.Sending -> Bottom(MainLabel.Stop, true, false, SideButton.Hidden)
+        Phase.Sending -> when (approval) {
+            ApprovalKind.None -> Bottom(MainLabel.Stop, true, false, SideButton.Hidden)
+            ApprovalKind.Yes -> Bottom(MainLabel.Yes, true, false, SideButton.No)
+            ApprovalKind.Reply -> Bottom(MainLabel.Send, true, false, SideButton.CancelReply)
+        }
         Phase.Answer -> Bottom(MainLabel.AskAgain, true, false, SideButton.Text)
         Phase.Error -> Bottom(
             if (errorCode == AskError.NO_MODEL) MainLabel.OpenMind else MainLabel.TryAgain,

@@ -80,6 +80,9 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
     private var last = PanelState()
     private var bottom = PanelLayout.bottomFor(Phase.Idle)
     private var mainPressed = false
+
+    // Mind: was a request open when the touch of the main button began (T43a); see [PanelLayout.suppressRelease].
+    private var requestAtDown = false
     private val palette: Palette get() = if (dark) DARK else LIGHT
     private var bodyColors = BodyColors(
         palette.text, palette.sub, palette.accent, palette.accentInk, palette.rec, palette.card,
@@ -125,6 +128,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             when (bottom.side) {
                 SideButton.Text -> send(PanelEvent.EditText)
                 SideButton.AddMore -> send(PanelEvent.AppendMore)
+                SideButton.No, SideButton.CancelReply -> send(PanelEvent.Approve(false))
                 SideButton.Hidden -> Unit
             }
         }
@@ -152,14 +156,15 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(8), dp(14), dp(14))
             addView(camera, LinearLayout.LayoutParams(dp(56), dp(56)))
+            // Mind: the small button on the left, the big one under the right thumb (T43a, T38 п.13).
+            addView(
+                side,
+                LinearLayout.LayoutParams(WRAP_CONTENT, dp(56)).apply { marginStart = dp(10) },
+            )
             addView(
                 main,
-                LinearLayout.LayoutParams(0, dp(56), 1f).apply {
-                    marginStart = dp(10)
-                    marginEnd = dp(10)
-                },
+                LinearLayout.LayoutParams(0, dp(56), 1f).apply { marginStart = dp(10) },
             )
-            addView(side, LinearLayout.LayoutParams(WRAP_CONTENT, dp(56)))
         }
         body.addView(panelBody, FrameLayout.LayoutParams(PanelLayout.MATCH, WRAP_CONTENT))
         card.orientation = LinearLayout.VERTICAL
@@ -181,7 +186,11 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
 
     fun render(state: PanelState) {
         last = state
-        bottom = PanelLayout.bottomFor(state.phase, state.errorCode)
+        bottom = PanelLayout.bottomFor(
+            state.phase,
+            state.errorCode,
+            PanelLayout.approvalKind(state.phase, state.approval),
+        )
         val label = when (bottom.main) {
             MainLabel.Send -> R.string.mind_panel_send
             MainLabel.AskAgain -> R.string.mind_panel_ask_again
@@ -192,6 +201,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             MainLabel.DownloadModel -> R.string.mind_panel_download_model
             MainLabel.Unlock -> R.string.mind_panel_unlock
             MainLabel.OpenMind -> R.string.mind_panel_open_mind
+            MainLabel.Yes -> R.string.mind_panel_yes
         }
         main.setText(label)
         main.contentDescription = context.getString(label)
@@ -203,6 +213,8 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         main.setTextColor(if (bottom.recording) palette.recInk else palette.accentInk)
         val sideLabel = when (bottom.side) {
             SideButton.AddMore -> R.string.mind_panel_add_more
+            SideButton.No -> R.string.mind_panel_no
+            SideButton.CancelReply -> R.string.mind_panel_cancel_reply
             else -> R.string.mind_panel_text
         }
         side.setText(sideLabel)
@@ -241,6 +253,10 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         super.onMeasure(widthSpec, heightSpec)
     }
 
+    /** True while the panel waits for a yes or no (the last drawn state). */
+    private fun requestOpen(): Boolean =
+        PanelLayout.approvalKind(last.phase, last.approval) != ApprovalKind.None
+
     @SuppressLint("ClickableViewAccessibility")
     private fun onMainTouch(v: View, event: MotionEvent): Boolean {
         when (event.actionMasked) {
@@ -249,12 +265,15 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
                 mainPressed = true
                 v.isPressed = true
                 v.parent.requestDisallowInterceptTouchEvent(true)
+                requestAtDown = requestOpen()
                 send(PanelEvent.MainDown)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 if (!mainPressed) return false
                 mainPressed = false
                 v.isPressed = false
+                val cancelled = event.actionMasked == MotionEvent.ACTION_CANCEL
+                if (PanelLayout.suppressRelease(cancelled, requestAtDown, requestOpen())) return true
                 send(PanelEvent.MainUp(PanelLayout.heldMs(event.downTime, event.eventTime)))
             }
             else -> Unit
