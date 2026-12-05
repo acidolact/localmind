@@ -8,7 +8,7 @@ import java.util.Locale
 
 /**
  * An intent described without Android classes, so unit tests can read it.
- * [extras] hold Int, Boolean, String or List of Int.
+ * [extras] hold Int, Long, Boolean, String or List of Int.
  */
 data class IntentSpec(
     val action: String,
@@ -28,6 +28,9 @@ sealed interface ToolPlan {
 
     /** Read the next alarm from the system, no intent. */
     data object NextAlarm : ToolPlan
+
+    /** Read the calendar events of [days] days from [first] (T31). */
+    data class ReadCalendar(val first: java.time.LocalDate, val days: Int) : ToolPlan
 
     /** The arguments are wrong; [text] tells the model what to fix. */
     data class Invalid(val text: String) : ToolPlan
@@ -90,7 +93,7 @@ object MindToolPlans {
     private const val NO_CLOCK = "No app that sets alarms was found on this phone. Tell the user."
     private val WHITESPACE = Regex("\\s+")
 
-    fun plan(tool: String, args: Map<*, *>?): ToolPlan = when (tool) {
+    fun plan(tool: String, args: Map<*, *>?, zone: ZoneId = ZoneId.systemDefault()): ToolPlan = when (tool) {
         SET_ALARM -> setAlarm(args)
         SET_TIMER -> setTimer(args)
         SHOW_ALARMS -> ToolPlan.Launch(
@@ -101,6 +104,8 @@ object MindToolPlans {
         )
         NEXT_ALARM -> ToolPlan.NextAlarm
         OPEN_MAP -> openMap(args)
+        MindCalendarPlans.CALENDAR_EVENTS -> MindCalendarPlans.read(args, java.time.LocalDate.now(zone))
+        MindCalendarPlans.CALENDAR_NEW_EVENT -> MindCalendarPlans.insert(args, zone)
         else -> ToolPlan.Invalid("Unknown tool: $tool")
     }
 

@@ -155,6 +155,13 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@style/MindMicTheme" />
+        <!-- Mind: see-through screen that asks for the calendar permission (T31). -->
+        <activity
+            android:name="dev.ustno.mind.tools.MindCalendarAccessActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/MindMicTheme" />
         <!-- Mind: the diagnostic report screen, opened from the assistant panel. -->
         <activity
             android:name="dev.ustno.mind.assist.MindDiagnosticsActivity"
@@ -221,5 +228,10 @@
         </intent>
         <package android:name="ru.yandex.yandexmaps" />
         <package android:name="ru.dublgis.dgismobile" />
+        <!-- Mind: the new-event screen of the calendar app (T31). -->
+        <intent>
+            <action android:name="android.intent.action.INSERT" />
+            <data android:mimeType="vnd.android.cursor.dir/event" />
+        </intent>
     </queries>
 </manifest>
