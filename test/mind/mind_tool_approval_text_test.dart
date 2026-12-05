@@ -114,6 +114,72 @@ void main() {
     );
   });
 
+  test('open_url lists every link on its own line', () {
+    final text = mindApprovalText(
+      en,
+      _call('open_url', {
+        'urls': ['https://a.example/x', 'https://b.example'],
+      }),
+    );
+    expect(text.title, 'Open these 2 links in the browser?');
+    expect(text.fields.map((f) => f.label).toList(), ['Link 1', 'Link 2']);
+    expect(text.fields.map((f) => f.value).toList(), [
+      'https://a.example/x',
+      'https://b.example',
+    ]);
+    final one = mindApprovalText(
+      ru,
+      _call('open_url', {
+        'urls': ['https://a.example'],
+      }),
+    );
+    expect(one.title, 'Открыть эту ссылку в браузере?');
+  });
+
+  test('flashlight, volume, app and do not disturb', () {
+    expect(
+      mindApprovalText(en, _call('flashlight', {'on': true})).title,
+      'Turn on the flashlight?',
+    );
+    expect(
+      mindApprovalText(ru, _call('flashlight', {'on': false})).title,
+      'Выключить фонарик?',
+    );
+    final level = mindApprovalText(
+      en,
+      _call('set_volume', {'level': 30, 'stream': 'ring'}),
+    );
+    expect(level.title, 'Set the volume to 30%?');
+    expect(level.fields.single.value, 'Ringtone');
+    final up = mindApprovalText(en, _call('set_volume', {'direction': 'up'}));
+    expect(up.title, 'Make the sound louder?');
+    expect(up.fields.single.value, 'Media');
+    expect(
+      mindApprovalText(en, _call('launch_app', {'name': 'Chrome'})).title,
+      'Open the app Chrome?',
+    );
+    expect(
+      mindApprovalText(en, _call('do_not_disturb', {'mode': 'priority'}))
+          .title,
+      'Turn on Do Not Disturb, priority only?',
+    );
+  });
+
+  test('bad link, volume and mode arguments give the general question', () {
+    expect(
+      mindApprovalText(en, _call('open_url', {'urls': <String>[]})).title,
+      'Allow the tool open_url?',
+    );
+    expect(
+      mindApprovalText(en, _call('set_volume', {'stream': 'media'})).title,
+      'Allow the tool set_volume?',
+    );
+    expect(
+      mindApprovalText(en, _call('do_not_disturb', {'mode': 'x'})).title,
+      'Allow the tool do_not_disturb?',
+    );
+  });
+
   test('bad phone arguments and unknown tool give the general question', () {
     expect(
       mindApprovalText(en, _call('set_alarm', {'hour': 99})).title,

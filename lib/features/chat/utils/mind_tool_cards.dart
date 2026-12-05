@@ -17,6 +17,12 @@ enum MindToolKind {
   call,
   messages,
   reply,
+  // Mind: link, flashlight, volume, app and do-not-disturb cards (T51b).
+  link,
+  flashlight,
+  volume,
+  app,
+  dnd,
   other,
 }
 
@@ -55,6 +61,17 @@ MindToolKind mindToolKind(String toolName) {
       return MindToolKind.messages;
     case 'reply_message':
       return MindToolKind.reply;
+    // Mind: link, flashlight, volume, app and do-not-disturb (T51b).
+    case 'open_url':
+      return MindToolKind.link;
+    case 'flashlight':
+      return MindToolKind.flashlight;
+    case 'set_volume':
+      return MindToolKind.volume;
+    case 'launch_app':
+      return MindToolKind.app;
+    case 'do_not_disturb':
+      return MindToolKind.dnd;
     default:
       return MindToolKind.other;
   }
@@ -75,6 +92,11 @@ String mindToolTitle(AppLocalizations l10n, String toolName) {
     MindToolKind.call => l10n.mind_tool_call,
     MindToolKind.messages => l10n.mind_tool_messages,
     MindToolKind.reply => l10n.mind_tool_reply,
+    MindToolKind.link => l10n.mind_tool_link,
+    MindToolKind.flashlight => l10n.mind_tool_flashlight,
+    MindToolKind.volume => l10n.mind_tool_volume,
+    MindToolKind.app => l10n.mind_tool_app,
+    MindToolKind.dnd => l10n.mind_tool_dnd,
     MindToolKind.other => toolName,
   };
 }
@@ -94,6 +116,11 @@ List<List<dynamic>> mindToolIcon(String toolName) {
     MindToolKind.call => HugeIcons.strokeRoundedCall02,
     MindToolKind.messages ||
     MindToolKind.reply => HugeIcons.strokeRoundedMessage01,
+    MindToolKind.link => HugeIcons.strokeRoundedLink01,
+    MindToolKind.flashlight => HugeIcons.strokeRoundedFlash,
+    MindToolKind.volume => HugeIcons.strokeRoundedVolumeUp,
+    MindToolKind.app => HugeIcons.strokeRoundedSmartPhone01,
+    MindToolKind.dnd => HugeIcons.strokeRoundedMoon02,
     MindToolKind.other => HugeIcons.strokeRoundedTools,
   };
 }
