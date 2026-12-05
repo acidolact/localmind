@@ -44,6 +44,8 @@
     <string name="mind_panel_speak">Озвучить</string>
     <string name="mind_panel_speak_stop">Остановить озвучку</string>
     <string name="mind_panel_speak_stop_short">Стоп</string>
+    <string name="mind_panel_speak_on">Озвучка вкл</string>
+    <string name="mind_panel_speak_off">Выключить озвучку</string>
     <string name="mind_panel_new_dialog">Новый диалог</string>
     <string name="mind_panel_copied">Скопировано</string>
     <string name="mind_panel_yes">Да</string>

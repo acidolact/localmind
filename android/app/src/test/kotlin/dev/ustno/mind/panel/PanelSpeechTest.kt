@@ -58,4 +58,62 @@ class PanelSpeechTest {
         val effects = c.handle(PanelEvent.EditText)
         assertEquals(1, effects.count { it == PanelEffect.StopSpeaking })
     }
+
+    private fun askAgain(c: PanelController, id: Int, answer: String): List<PanelEffect> {
+        c.handle(PanelEvent.EditText)
+        c.handle(PanelEvent.TextEdited("еще вопрос"))
+        c.handle(PanelEvent.Send)
+        return c.handle(PanelEvent.AnswerDone(id, answer))
+    }
+
+    @Test fun modeReadsNextAnswerAtOnce() {
+        val c = answered()
+        c.handle(PanelEvent.Speak)
+        assertTrue(c.state.speakMode)
+        assertEquals(listOf(PanelEffect.SpeakAnswer), askAgain(c, 2, "второй ответ"))
+        assertTrue(c.state.speaking)
+        assertTrue(c.state.speakMode)
+    }
+
+    @Test fun modeSurvivesNewDialog() {
+        val c = answered()
+        c.handle(PanelEvent.Speak)
+        c.handle(PanelEvent.NewDialog)
+        assertTrue(c.state.speakMode)
+        assertFalse(c.state.speaking)
+    }
+
+    @Test fun secondTapSwitchesModeOffAndNextAnswerIsSilent() {
+        val c = answered()
+        c.handle(PanelEvent.Speak)
+        assertEquals(listOf(PanelEffect.StopSpeaking), c.handle(PanelEvent.Speak))
+        assertFalse(c.state.speakMode)
+        assertEquals(emptyList<PanelEffect>(), askAgain(c, 2, "второй ответ"))
+        assertFalse(c.state.speaking)
+    }
+
+    @Test fun tapAfterSpeechEndedOnlySwitchesOff() {
+        val c = answered()
+        c.handle(PanelEvent.Speak)
+        c.handle(PanelEvent.SpeechChanged(1, false))
+        assertTrue(c.state.speakMode)
+        assertEquals(emptyList<PanelEffect>(), c.handle(PanelEvent.Speak))
+        assertFalse(c.state.speakMode)
+    }
+
+    @Test fun closingThePanelSwitchesModeOff() {
+        val c = answered()
+        c.handle(PanelEvent.Speak)
+        c.handle(PanelEvent.Cancel)
+        assertFalse(c.state.speakMode)
+    }
+
+    @Test fun lockedPhoneSwitchesModeOff() {
+        val c = answered()
+        c.handle(PanelEvent.Speak)
+        val locked = Env(locked = true, micGranted = true, modelReady = true)
+        c.handle(PanelEvent.Show(wasVisible = true, env = locked, fromCamera = false))
+        assertEquals(Phase.Locked, c.state.phase)
+        assertFalse(c.state.speakMode)
+    }
 }

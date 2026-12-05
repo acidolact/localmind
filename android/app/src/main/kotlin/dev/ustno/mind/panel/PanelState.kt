@@ -82,6 +82,8 @@ data class PanelState(
     val inChat: Boolean = false,
     /** The answer is being read aloud. */
     val speaking: Boolean = false,
+    // Mind: "Read aloud" is a switch (T39): while on, every finished answer is read. Reset when the panel closes.
+    val speakMode: Boolean = false,
     /** Earlier questions and answers of this dialog, oldest first. The current question is not in it. */
     val history: List<Turn> = emptyList(),
     /** "New dialog" was pressed and no answer has come yet. The controller's own bookkeeping. */
