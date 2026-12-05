@@ -34,6 +34,9 @@ object PanelLayout {
 
     fun maxCardHeightPx(containerHeightPx: Int): Int = containerHeightPx * MAX_HEIGHT_PERCENT / 100
 
+    /** Mind (T45b): the main button is not drawn while the phone is locked; the body says why. */
+    fun mainShown(phase: Phase): Boolean = phase != Phase.Locked
+
     /** The "New dialog" button: after an answer; after an error only when earlier questions are in the feed. */
     fun newDialogVisible(phase: Phase, hasHistory: Boolean): Boolean = when (phase) {
         Phase.Answer -> true

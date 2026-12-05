@@ -91,6 +91,12 @@ class PanelLayoutTest {
         assertFalse(PanelLayout.bottomFor(Phase.Idle).mainEnabled)
     }
 
+    @Test fun mainButtonIsHiddenOnlyWhileLocked() {
+        assertFalse(PanelLayout.mainShown(Phase.Locked))
+        assertTrue(PanelLayout.mainShown(Phase.Idle))
+        assertTrue(PanelLayout.mainShown(Phase.Answer))
+    }
+
     @Test fun micAndModelPhasesOfferTheirAction() {
         assertEquals(MainLabel.AllowMic, PanelLayout.bottomFor(Phase.NeedsMic).main)
         assertEquals(MainLabel.DownloadModel, PanelLayout.bottomFor(Phase.NeedsModel).main)

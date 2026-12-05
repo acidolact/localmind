@@ -221,9 +221,16 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         // Off while the model downloads or installs: a second tap would do nothing.
         val mainOn = bottom.mainEnabled && !PanelBodyLogic.downloadBusy(state.phase, state.download)
         main.isEnabled = mainOn
-        main.alpha = if (mainOn) 1f else 0.4f
-        main.background = pill(if (bottom.recording) palette.rec else palette.accent)
-        main.setTextColor(if (bottom.recording) palette.recInk else palette.accentInk)
+        // Mind: off state by colour (card background, grey text), not by alpha; Locked has no main button (T45b).
+        main.alpha = 1f
+        main.visibility = if (PanelLayout.mainShown(state.phase)) View.VISIBLE else View.GONE
+        val ink = when {
+            !mainOn -> palette.sub
+            bottom.recording -> palette.recInk
+            else -> palette.accentInk
+        }
+        main.background = pill(if (!mainOn) palette.card else if (bottom.recording) palette.rec else palette.accent)
+        main.setTextColor(ink)
         // Mind: icon left of the label: send, stop, microphone (T45a).
         val mainIcon = when (bottom.main) {
             MainLabel.Send -> R.drawable.mind_ic_send
@@ -231,7 +238,6 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             MainLabel.AskAgain -> R.drawable.mind_ic_mic
             else -> 0
         }
-        val ink = if (bottom.recording) palette.recInk else palette.accentInk
         main.setCompoundDrawablesRelativeWithIntrinsicBounds(tinted(mainIcon, ink), null, null, null)
         main.compoundDrawablePadding = dp(8)
         val sideLabel = when (bottom.side) {
@@ -242,7 +248,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         }
         side.setText(sideLabel)
         side.contentDescription = context.getString(sideLabel)
-        side.visibility = if (bottom.side == SideButton.Hidden) View.INVISIBLE else View.VISIBLE
+        side.visibility = if (bottom.side == SideButton.Hidden) View.GONE else View.VISIBLE // Mind: GONE (T45b)
         panelBody.render(state, bodyColors)
     }
 
@@ -338,7 +344,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
 
     private fun applyTheme() {
         val colors = palette
-        setBackgroundColor(Color.argb(128, 0, 0, 0))
+        setBackgroundColor(Color.argb(72, 0, 0, 0)) // Mind: 28% dim, was 50% (T45b)
         val radius = dp(28).toFloat()
         card.background = GradientDrawable().apply {
             setColor(colors.panel)
