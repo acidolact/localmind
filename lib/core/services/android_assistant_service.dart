@@ -80,6 +80,12 @@ class AndroidAssistantService {
     }
   }
 
+  // Mind: opens the panel diagnostics screen from settings (T48b).
+  Future<void> openDiagnostics() async {
+    if (!isSupportedPlatform) return;
+    await _channel.invokeMethod<void>('openDiagnostics');
+  }
+
   Future<void> openSettings() async {
     if (!isSupportedPlatform) return;
     await _channel.invokeMethod<void>('openAssistantSettings');
