@@ -19,6 +19,8 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- Mind: the assistant looks a person up in the contacts to dial them (T30; asked when first needed). -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Mind: the assistant reads the newest incoming SMS when the person asks (T32h; asked when first needed). -->
+    <uses-permission android:name="android.permission.READ_SMS" />
     <!-- Mind: hands the downloaded update APK to the system installer (T16b). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

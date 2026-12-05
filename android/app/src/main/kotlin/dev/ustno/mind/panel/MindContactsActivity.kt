@@ -14,13 +14,13 @@ import dev.ustno.mind.assist.MindAssistantService
 class MindContactsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
+        if (checkSelfPermission(requestedPermission()) == PackageManager.PERMISSION_GRANTED) {
             finishAndShowPanel()
             return
         }
         // After a rotation the system still holds the open question and delivers its answer here.
         if (savedInstanceState == null) {
-            requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), REQUEST_CONTACTS)
+            requestPermissions(arrayOf(requestedPermission()), REQUEST_CONTACTS)
         }
     }
 
@@ -34,6 +34,14 @@ class MindContactsActivity : Activity() {
         finishAndShowPanel()
     }
 
+    /** Mind (T32h): the SMS permission when [EXTRA_PERMISSION] asks for it; the contacts otherwise. */
+    private fun requestedPermission(): String =
+        if (intent.getStringExtra(EXTRA_PERMISSION) == Manifest.permission.READ_SMS) {
+            Manifest.permission.READ_SMS
+        } else {
+            Manifest.permission.READ_CONTACTS
+        }
+
     private fun finishAndShowPanel() {
         if (intent.getBooleanExtra(EXTRA_PANEL, false)) MindAssistantService.showPanel()
         finish()
@@ -42,6 +50,8 @@ class MindContactsActivity : Activity() {
     companion object {
         /** Boolean extra: the screen was opened from the assistant panel, which must be shown again. */
         const val EXTRA_PANEL = "dev.ustno.mind.extra.PANEL"
+        /** String extra: the permission to ask, `android.permission.READ_SMS`; absent: the contacts. */
+        const val EXTRA_PERMISSION = "dev.ustno.mind.extra.PERMISSION"
         private const val REQUEST_CONTACTS = 1
     }
 }
