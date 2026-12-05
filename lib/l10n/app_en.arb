@@ -3075,6 +3075,15 @@
   "mind_tool_call": "Call",
   "mind_tool_messages": "Messages",
   "mind_tool_reply": "Reply to a message",
+  "mind_tool_card_title": "System actions",
+  "mind_tool_card_count": "{count, plural, one{1 action} other{{count} actions}}",
+  "@mind_tool_card_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "model_favorite_toggle": "Toggle favorite",
   "@model_favorite_toggle": {
     "description": "Long-press menu option to favorite a model"

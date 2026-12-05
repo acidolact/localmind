@@ -48,16 +48,20 @@ class ToolBubble extends StatelessWidget {
                       : AppColors.lightMutedText,
                 ),
                 const SizedBox(width: 4),
-                Text(
-                  message.toolCallId != null
-                      ? l10n.tool_label(message.toolCallId!)
-                      : l10n.tool_unknown,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: isDark
-                        ? AppColors.darkMutedText
-                        : AppColors.lightMutedText,
+                Flexible(
+                  child: Text(
+                    message.toolCallId != null
+                        ? l10n.tool_label(message.toolCallId!)
+                        : l10n.tool_unknown,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: isDark
+                          ? AppColors.darkMutedText
+                          : AppColors.lightMutedText,
+                    ),
                   ),
                 ),
               ],
@@ -70,6 +74,7 @@ class ToolBubble extends StatelessWidget {
                 color: isDark ? Colors.white : Colors.black87,
                 fontFamily: 'monospace',
               ),
+              softWrap: true,
             ),
           ],
         ),

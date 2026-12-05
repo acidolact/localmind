@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:localmind/core/theme/colors.dart';
 import 'package:localmind/features/chat/data/tools/tool_event.dart';
 import 'package:localmind/features/chat/data/models/grouped_tool_call.dart';
+import 'package:localmind/l10n/app_localizations.dart';
 import 'tool_row.dart';
 
 class ToolTimeline extends StatelessWidget {
@@ -71,6 +72,7 @@ class ToolTimeline extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final l10n = AppLocalizations.of(context)!;
     final groupedCalls = _groupEvents(events);
 
     if (groupedCalls.isEmpty) {
@@ -116,7 +118,7 @@ class ToolTimeline extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'SYSTEM ACTIONS',
+                  l10n.mind_tool_card_title.toUpperCase(),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
@@ -139,7 +141,7 @@ class ToolTimeline extends StatelessWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    '${groupedCalls.length} ${groupedCalls.length == 1 ? "action" : "actions"}',
+                    l10n.mind_tool_card_count(groupedCalls.length),
                     style: TextStyle(
                       fontSize: 9,
                       fontWeight: FontWeight.bold,
@@ -155,6 +157,8 @@ class ToolTimeline extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: ListView.separated(
               shrinkWrap: true,
+              // Mind: no inherited top inset above the first row.
+              padding: EdgeInsets.zero,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: groupedCalls.length,
               separatorBuilder: (context, index) => Padding(

@@ -71,6 +71,17 @@ class AssistantBubble extends StatelessWidget {
     final imageError =
         ImageGenerationFailure.fromCode(message.errorMessage) != null;
     final muted = isDark ? AppColors.darkMutedText : AppColors.lightMutedText;
+    // Mind: a tool-call message without text, answered by a tool result, has
+    // no action row; the final reply of the turn keeps the only row.
+    final midTurn =
+        !isStreaming &&
+        message.content.trim().isEmpty &&
+        attachments.isEmpty &&
+        message.status != MessageStatus.error &&
+        (message.toolEvents?.isNotEmpty ?? false) &&
+        allMessages.any(
+          (m) => m.role == MessageRole.tool && m.parentMessageId == message.id,
+        );
 
     return Container(
       width: double.infinity,
@@ -141,7 +152,7 @@ class AssistantBubble extends StatelessWidget {
             ),
           // The model name, time and generation stats live in the
           // actions sheet ("more") rather than under every reply.
-          if (!isStreaming)
+          if (!isStreaming && !midTurn)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Row(
