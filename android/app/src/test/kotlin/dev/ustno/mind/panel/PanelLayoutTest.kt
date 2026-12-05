@@ -113,6 +113,14 @@ class PanelLayoutTest {
         assertTrue(PanelLayout.mainShown(Phase.Answer))
     }
 
+    @Test fun handleClosesOnTapOrLongPullAndReturnsOnShortPull() {
+        assertTrue(PanelLayout.handleCloses(0f, 800, 8))
+        assertTrue(PanelLayout.handleCloses(8f, 800, 8))
+        assertFalse(PanelLayout.handleCloses(100f, 800, 8))
+        assertTrue(PanelLayout.handleCloses(200f, 800, 8))
+        assertTrue(PanelLayout.handleCloses(500f, 800, 8))
+    }
+
     @Test fun micAndModelPhasesOfferTheirAction() {
         assertEquals(MainLabel.AllowMic, PanelLayout.bottomFor(Phase.NeedsMic).main)
         assertEquals(MainLabel.DownloadModel, PanelLayout.bottomFor(Phase.NeedsModel).main)

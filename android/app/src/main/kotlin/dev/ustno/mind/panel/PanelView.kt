@@ -86,6 +86,9 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         // Mind: the "You can hold" hint shows on "Ask again" until the first touch of it in this process (T45a).
         @Volatile
         var holdHintSeen = false
+
+        // Mind (T38r): the slide of the card when it closes or returns, in milliseconds.
+        const val CLOSE_MS = 180L
     }
 
     // Mind: was a request open when the touch of the main button began (T43a); see [PanelLayout.suppressRelease].
@@ -110,7 +113,12 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
 
     /** Set by the session: gets the keyboard facts after every window insets change. */
     var onKeyboard: ((PanelKeyboardFacts) -> Unit)? = null
-    private val cancel = button(R.string.mind_panel_cancel, "✕", 20f)
+    // Mind (T38r): the drag handle replaces the cross; a tap or a pull down closes the panel with a slide.
+    private val handleZone = FrameLayout(context)
+    private val handleBar = View(context)
+    private var dragFrom = 0f
+    private var dragged = 0f
+    private var closing = false
     private val camera = button(0, null, 12f)
     private val main = button(0, null, 16f)
     private val side = button(0, null, 14f)
@@ -131,7 +139,9 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             val chip = PanelBodyLogic.searchChip(last.chips)
             send(if (chip?.enabled == true) PanelEvent.ToggleChip(Chip.SEARCH) else PanelEvent.OpenChat)
         }
-        cancel.setOnClickListener { send(PanelEvent.Cancel) }
+        handleZone.contentDescription = context.getString(R.string.mind_panel_cancel)
+        handleZone.setOnClickListener { dismiss() } // a screen reader click; a touch goes through onHandleTouch
+        handleZone.setOnTouchListener { _, event -> onHandleTouch(event) }
         side.setOnClickListener {
             when (bottom.side) {
                 SideButton.Text -> send(PanelEvent.EditText)
@@ -158,7 +168,6 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             addView(searchToggle, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
             addView(speakToggle, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
             addView(openChat, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-            addView(cancel, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         }
         val foot = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -178,13 +187,15 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         body.addView(panelBody, FrameLayout.LayoutParams(PanelLayout.MATCH, WRAP_CONTENT))
         card.orientation = LinearLayout.VERTICAL
         card.isClickable = true // taps on the card must not reach the dimmed area
+        handleZone.addView(handleBar, FrameLayout.LayoutParams(dp(36), dp(4), Gravity.CENTER)) // Mind (T38r)
+        card.addView(handleZone, LinearLayout.LayoutParams(PanelLayout.MATCH, dp(32)))
         card.addView(top, LinearLayout.LayoutParams(PanelLayout.MATCH, WRAP_CONTENT))
         card.addView(body, LinearLayout.LayoutParams(PanelLayout.MATCH, 0, 1f))
         card.addView(actionRow, LinearLayout.LayoutParams(PanelLayout.MATCH, WRAP_CONTENT)) // Mind (T46c)
         card.addView(foot, LinearLayout.LayoutParams(PanelLayout.MATCH, WRAP_CONTENT))
         addView(card, FrameLayout.LayoutParams(PanelLayout.MATCH, WRAP_CONTENT, Gravity.BOTTOM))
 
-        setOnClickListener { send(PanelEvent.Cancel) } // a touch outside the card
+        setOnClickListener { dismiss() } // a touch outside the card (T38r: with the slide)
         setOnApplyWindowInsetsListener { _, insets ->
             applyInsets(insets)
             onKeyboard?.invoke(keyboardFacts(insets)) // Mind: facts for the report
@@ -195,7 +206,15 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
     }
 
     fun render(state: PanelState) {
+        val wasIdle = last.phase == Phase.Idle
         last = state
+        // Mind (T38r): the panel was slid away (state Idle) and is shown again: put the card back. A render during
+        // the slide (a recording text, for example) must not stop it, so only the step out of Idle counts.
+        if (closing && wasIdle && state.phase != Phase.Idle) {
+            card.animate().cancel()
+            card.translationY = 0f
+            closing = false
+        }
         bottom = PanelLayout.bottomFor(
             state.phase,
             state.errorCode,
@@ -295,6 +314,58 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         requestLayout()
     }
 
+    /**
+     * Mind (T38r): slides the card down, then sends [PanelEvent.Cancel] (stops a recording and an answer in progress,
+     * wipes the question, closes the panel). The handle, a touch outside the card and Back all come here.
+     */
+    fun dismiss() {
+        if (closing) return
+        if (last.phase == Phase.Idle || card.height == 0) {
+            send(PanelEvent.Cancel)
+            return
+        }
+        closing = true
+        card.animate().cancel()
+        card.animate()
+            .translationY(card.height.toFloat())
+            .setDuration(CLOSE_MS)
+            .withEndAction { send(PanelEvent.Cancel) }
+            .start()
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun onHandleTouch(event: MotionEvent): Boolean {
+        if (closing) return true
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                card.animate().cancel()
+                dragFrom = event.rawY
+                dragged = 0f
+            }
+            MotionEvent.ACTION_MOVE -> {
+                dragged = maxOf(0f, event.rawY - dragFrom)
+                card.translationY = dragged
+            }
+            MotionEvent.ACTION_UP -> {
+                if (PanelLayout.handleCloses(dragged, card.height, dp(8))) {
+                    dismiss()
+                } else {
+                    card.animate().translationY(0f).setDuration(CLOSE_MS).start()
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> card.animate().translationY(0f).setDuration(CLOSE_MS).start()
+            else -> Unit
+        }
+        return true
+    }
+
+    override fun onDetachedFromWindow() {
+        card.animate().cancel()
+        card.translationY = 0f
+        closing = false
+        super.onDetachedFromWindow()
+    }
+
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val width = PanelLayout.cardWidthPx(View.MeasureSpec.getSize(widthSpec), resources.displayMetrics.density)
         val wide = width != PanelLayout.MATCH
@@ -384,7 +455,10 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             colors.text, colors.sub, colors.accent, colors.accentInk, colors.rec, colors.card,
         )
         openChat.setColorFilter(colors.text)
-        cancel.setTextColor(colors.text)
+        handleBar.background = GradientDrawable().apply {
+            setColor(colors.sub)
+            cornerRadius = dp(2).toFloat()
+        }
         for (item in listOf(camera, side)) {
             item.setTextColor(colors.text)
             item.background = pill(colors.card)

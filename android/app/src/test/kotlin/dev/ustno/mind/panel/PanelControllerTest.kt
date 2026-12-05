@@ -135,6 +135,15 @@ class PanelControllerTest {
         assertEquals("текст", c.state.text)
     }
 
+    @Test fun visibleShowWhileSendingOnlyPrewarms() {
+        val c = editing("вопрос")
+        c.handle(PanelEvent.Send)
+        assertEquals(Phase.Sending, c.state.phase)
+        val effects = c.handle(show(true))
+        assertEquals(listOf(PanelEffect.Prewarm), effects)
+        assertEquals(Phase.Sending, c.state.phase)
+    }
+
     @Test fun visibleShowWhileAnswerStartsNewQuestion() {
         val c = answered()
         val effects = c.handle(show(true))
