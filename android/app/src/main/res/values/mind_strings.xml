@@ -56,6 +56,10 @@
     <string name="mind_panel_approve_alarms">Open the alarm list?</string>
     <string name="mind_panel_approve_next_alarm">Check the next alarm?</string>
     <string name="mind_panel_approve_map">Show this on the map?</string>
+    <string name="mind_panel_tool_dial">Opening the dialer: %1$s</string>
+    <string name="mind_panel_tool_contact">Looking in contacts: %1$s</string>
+    <string name="mind_panel_approve_dial">Dial %1$s?</string>
+    <string name="mind_panel_approve_contact">Look up %1$s in contacts?</string>
     <string name="mind_panel_tool_route">Building a route: %1$s</string>
     <string name="mind_panel_approve_route">Build a route to this place?</string>
     <string name="mind_unit_hour">h</string>

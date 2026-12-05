@@ -570,13 +570,15 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
     private fun toolText(call: QuickAskCall): String = when (PanelAnswerLogic.toolKind(call.name)) {
         ToolKind.Search -> context.getString(R.string.mind_panel_tool_search, PanelAnswerLogic.detail(call))
         ToolKind.Fetch -> context.getString(R.string.mind_panel_tool_fetch, PanelAnswerLogic.detail(call))
-        ToolKind.Other -> phoneToolText(call) ?: context.getString(R.string.mind_panel_tool_other, call.name)
+        ToolKind.Other -> phoneToolText(call) ?: contactToolText(call)
+            ?: context.getString(R.string.mind_panel_tool_other, call.name)
     }
 
     private fun approvalText(call: QuickAskCall): String = when (PanelAnswerLogic.toolKind(call.name)) {
         ToolKind.Search -> context.getString(R.string.mind_panel_approve_search)
         ToolKind.Fetch -> context.getString(R.string.mind_panel_approve_fetch)
-        ToolKind.Other -> phoneApprovalText(call) ?: context.getString(R.string.mind_panel_approve_other, call.name)
+        ToolKind.Other -> phoneApprovalText(call) ?: contactApprovalText(call)
+            ?: context.getString(R.string.mind_panel_approve_other, call.name)
     }
 
     /** The step line of a phone tool (alarm, timer, map); null for any other tool or arguments that are not valid. */
@@ -606,6 +608,26 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             if (PanelToolText.isRoute(call)) R.string.mind_panel_approve_route else R.string.mind_panel_approve_map,
         )
         null -> null
+    }
+
+    /** The step line of a contact tool (dial, find contact); null for any other tool or a call with no target. */
+    private fun contactToolText(call: QuickAskCall): String? {
+        val target = PanelContactText.target(call) ?: return null
+        return when (PanelContactText.kind(call.name)) {
+            ContactTool.Dial -> context.getString(R.string.mind_panel_tool_dial, target)
+            ContactTool.Find -> context.getString(R.string.mind_panel_tool_contact, target)
+            null -> null
+        }
+    }
+
+    /** The question of a contact tool request ("Dial Anna?"); null for any other tool or a call with no target. */
+    private fun contactApprovalText(call: QuickAskCall): String? {
+        val target = PanelContactText.target(call) ?: return null
+        return when (PanelContactText.kind(call.name)) {
+            ContactTool.Dial -> context.getString(R.string.mind_panel_approve_dial, target)
+            ContactTool.Find -> context.getString(R.string.mind_panel_approve_contact, target)
+            null -> null
+        }
     }
 
     private fun durationText(seconds: Int): String = MindToolPlans.duration(
