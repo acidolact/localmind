@@ -394,7 +394,7 @@ class AppSettings {
       'conciseVoiceResponsesEnabled': conciseVoiceResponsesEnabled,
       'ttsProcessMarkdown': ttsProcessMarkdown,
       'ttsSkipSeconds': ttsSkipSeconds,
-      'smartReplyEnabled': smartReplyEnabled,
+      'smartReplyEnabledMind': smartReplyEnabled, // Mind: renamed key resets old true once (T38c3)
       'localModelsEnabled': localModelsEnabled,
       'lmStudioSearchEnabled': lmStudioSearchEnabled,
       'personasEnabled': personasEnabled,
@@ -473,7 +473,7 @@ class AppSettings {
       conciseVoiceResponsesEnabled: map['conciseVoiceResponsesEnabled'] ?? true,
       ttsProcessMarkdown: map['ttsProcessMarkdown'] ?? true,
       ttsSkipSeconds: _parseTtsSkipSeconds(map['ttsSkipSeconds']),
-      smartReplyEnabled: map['smartReplyEnabled'] ?? false,
+      smartReplyEnabled: map['smartReplyEnabledMind'] ?? false, // Mind: see toMap
       localModelsEnabled: map['localModelsEnabled'] ?? false,
       lmStudioSearchEnabled: map['lmStudioSearchEnabled'] ?? false,
       personasEnabled: map['personasEnabled'] ?? false,

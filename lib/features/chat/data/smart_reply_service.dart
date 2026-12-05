@@ -70,7 +70,7 @@ class SmartReplyService {
       content:
           'Based on the conversation history above, suggest 3 short, natural, context-appropriate reply options that the user (human) might want to send next. '
           'Return them strictly as a JSON array of strings, for example: ["Reply 1", "Reply 2", "Reply 3"]. '
-          'Each reply should be brief (under 8 words). Return ONLY the raw JSON array, with no markdown code block formatting (do not wrap in ```json), explanations, or extra text.',
+          'Write every reply in the same language as the last assistant message. Each reply should be brief (under 8 words). Return ONLY the raw JSON array, with no markdown code block formatting (do not wrap in ```json), explanations, or extra text.',
       createdAt: DateTime.now(),
     );
 
@@ -307,6 +307,12 @@ class SmartReplyService {
   List<String> getFallbackReplies(String content) {
     final cleanContent = content.trim();
     final lowerContent = cleanContent.toLowerCase();
+
+    // Mind: the templates below are English, so any letter outside basic
+    // Latin (Cyrillic, accented, CJK, ...) means no template (T38c3).
+    if (RegExp(r'[À-῿Ⰰ-퟿豈-ￜ]').hasMatch(cleanContent)) {
+      return const <String>[];
+    }
 
     // 1. Greetings & Welcomes
     if (_greetingPattern.hasMatch(cleanContent)) {
