@@ -1,0 +1,127 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:localmind/features/chat/data/tools/adapters/tool_transport_adapter.dart';
+import 'package:localmind/features/chat/views/components/mind_tool_approval_body.dart';
+import 'package:localmind/l10n/app_localizations.dart';
+
+ParsedToolCall _call(String name, Map<String, dynamic> args) =>
+    ParsedToolCall(id: name, name: name, arguments: args);
+
+void main() {
+  late AppLocalizations en;
+  late AppLocalizations ru;
+
+  setUpAll(() async {
+    await initializeDateFormatting('en');
+    await initializeDateFormatting('ru');
+    en = lookupAppLocalizations(const Locale('en'));
+    ru = lookupAppLocalizations(const Locale('ru'));
+  });
+
+  test('alarm: time in the question, label and days as fields', () {
+    final text = mindApprovalText(
+      en,
+      _call('set_alarm', {
+        'hour': 7,
+        'minute': 5,
+        'label': 'Gym',
+        'days': [1, 3],
+      }),
+    );
+    expect(text.title, 'Set an alarm for 07:05?');
+    expect(text.fields.map((f) => f.value).toList(), ['Gym', 'Mon, Wed']);
+  });
+
+  test('alarm in Russian', () {
+    final text = mindApprovalText(
+      ru,
+      _call('set_alarm', {'hour': 7, 'minute': 30}),
+    );
+    expect(text.title, 'Поставить будильник на 07:30?');
+    expect(text.fields, isEmpty);
+  });
+
+  test('timer: length in parts', () {
+    final text = mindApprovalText(
+      en,
+      _call('set_timer', {'seconds': 5405}),
+    );
+    expect(text.title, 'Start a timer for 1 h 30 min 5 s?');
+  });
+
+  test('map and route', () {
+    final map = mindApprovalText(
+      en,
+      _call('open_map', {'query': 'Central park'}),
+    );
+    expect(map.title, 'Show this on the map?');
+    expect(map.fields.single.value, 'Central park');
+    final route = mindApprovalText(
+      en,
+      _call('open_map', {'query': 'Central park', 'route': true}),
+    );
+    expect(route.title, 'Build a route to this place?');
+  });
+
+  test('new event: start without T, length', () {
+    final text = mindApprovalText(
+      en,
+      _call('calendar_new_event', {
+        'title': 'Dentist',
+        'start': '2026-12-05T14:00',
+      }),
+    );
+    expect(text.title, 'Create an event in the calendar?');
+    expect(text.fields.map((f) => f.value).toList(), [
+      'Dentist',
+      '2026-12-05 14:00',
+      '1 h',
+    ]);
+  });
+
+  test('dial and find_contact', () {
+    expect(
+      mindApprovalText(en, _call('dial', {'name': 'Anna'})).title,
+      'Dial Anna?',
+    );
+    expect(
+      mindApprovalText(ru, _call('find_contact', {'name': 'Анна'})).title,
+      'Найти Анна в контактах?',
+    );
+  });
+
+  test('reply shows chat and text', () {
+    final text = mindApprovalText(
+      en,
+      _call('reply_message', {'chat': 'Anna', 'text': 'On my way'}),
+    );
+    expect(text.title, 'Send this reply?');
+    expect(text.fields.map((f) => f.value).toList(), ['Anna', 'On my way']);
+  });
+
+  test('web tools', () {
+    final search = mindApprovalText(
+      en,
+      _call('web.search', {'query': 'weather'}),
+    );
+    expect(search.title, 'Search the web for this?');
+    expect(search.fields.single.value, 'weather');
+    expect(
+      mindApprovalText(en, _call('web.fetch', {'url': 'https://a.example'}))
+          .title,
+      'Open this address?',
+    );
+  });
+
+  test('bad phone arguments and unknown tool give the general question', () {
+    expect(
+      mindApprovalText(en, _call('set_alarm', {'hour': 99})).title,
+      'Allow the tool set_alarm?',
+    );
+    expect(
+      mindApprovalText(en, _call('some_mcp_tool', {'a': 1})).title,
+      'Allow the tool some_mcp_tool?',
+    );
+  });
+}
