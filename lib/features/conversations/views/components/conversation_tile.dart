@@ -4,6 +4,7 @@ import 'package:localmind/core/components/action_sheet.dart';
 import 'package:localmind/l10n/app_localizations.dart';
 import 'package:localmind/core/theme/colors.dart';
 import '../../data/models/conversation.dart';
+import 'package:localmind/mind/mind_chat_title.dart'; // Mind: T38c3b
 
 class ConversationTile extends StatelessWidget {
   const ConversationTile({
@@ -163,7 +164,7 @@ class ConversationTile extends StatelessWidget {
                           ],
                           Expanded(
                             child: Text(
-                              conversation.title,
+                              mindChatTitle(conversation.title, l10n), // Mind: T38c3b
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: isActive
@@ -299,7 +300,7 @@ class ConversationActionsSheet extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  conversation.title,
+                  mindChatTitle(conversation.title, l10n), // Mind: T38c3b
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

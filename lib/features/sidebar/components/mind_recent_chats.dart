@@ -9,6 +9,7 @@ import '../../chat/providers/chat_providers.dart';
 import '../../conversations/data/models/conversation.dart';
 import '../../conversations/providers/conversation_providers.dart';
 import 'drawer_nav_item.dart';
+import 'package:localmind/mind/mind_chat_title.dart'; // Mind: T38c3b
 
 /// How many recent chats the menu lists (T50).
 const int kMindRecentChatsLimit = 5;
@@ -46,7 +47,7 @@ class MindRecentChats extends ConsumerWidget {
             iconData: HugeIcons.strokeRoundedMessage01,
             label: conversation.title.trim().isEmpty
                 ? l10n.nav_new_chat
-                : conversation.title.trim(),
+                : mindChatTitle(conversation.title, l10n).trim(), // Mind: T38c3b
             isSelected: conversation.id == activeId,
             onTap: () {
               ref.read(chatProvider.notifier).loadConversation(conversation);

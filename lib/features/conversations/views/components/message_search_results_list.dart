@@ -8,6 +8,7 @@ import 'package:localmind/l10n/app_localizations.dart';
 import '../../../chat/providers/chat_providers.dart';
 import '../../data/models/conversation.dart';
 import '../../providers/conversation_providers.dart';
+import 'package:localmind/mind/mind_chat_title.dart'; // Mind: T38c3b
 
 class MessageSearchResultsList extends ConsumerWidget {
   const MessageSearchResultsList({super.key});
@@ -44,7 +45,7 @@ class MessageSearchResultsList extends ConsumerWidget {
                     : HugeIcons.strokeRoundedRobot01,
               ),
               title: Text(
-                hit.conversationTitle,
+                mindChatTitle(hit.conversationTitle, l10n), // Mind: T38c3b
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

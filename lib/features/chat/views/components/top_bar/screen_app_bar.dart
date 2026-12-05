@@ -14,6 +14,7 @@ import 'package:localmind/features/chat/providers/chat_providers.dart';
 import 'package:localmind/features/chat/data/export_service.dart';
 import 'package:localmind/features/servers/providers/server_providers.dart';
 import 'package:localmind/core/providers/app_providers.dart'; // Mind: T40b
+import 'package:localmind/mind/mind_chat_title.dart'; // Mind: T38c3b
 
 class ScreenAppBar extends ConsumerWidget {
   const ScreenAppBar({
@@ -220,7 +221,7 @@ class ScreenAppBar extends ConsumerWidget {
   String _appBarTitle(AppLocalizations l10n) {
     if (isTemporary) return l10n.temporary_chat;
     if (activeConversation?.title.isNotEmpty == true) {
-      final title = activeConversation!.title;
+      final title = mindChatTitle(activeConversation!.title, l10n); // Mind: T38c3b
       if (title.length > 30) {
         return '${title.substring(0, 30)}...';
       }
