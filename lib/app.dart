@@ -43,6 +43,7 @@ import 'features/lm_studio_catalog/views/lm_studio_model_browser_screen.dart';
 import 'features/sidebar/sidebar_drawer.dart';
 import 'features/sidebar/sidebar_widget.dart';
 import 'mind/mind_onboarding_assistant_screen.dart'; // Mind: assistant step (T49a)
+import 'mind/update/mind_update_host.dart'; // Mind: update check at start (T16a2b)
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorKey = GlobalKey<NavigatorState>();
@@ -118,7 +119,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           return AppUpdateHost(
             child: OsWidgetInvocationHost(
               child: AndroidAssistantInvocationHost(
-                child: AppShell(child: child),
+                // Mind: GitHub update check at start (T16a2b).
+                child: MindUpdateHost(child: AppShell(child: child)),
               ),
             ),
           );
