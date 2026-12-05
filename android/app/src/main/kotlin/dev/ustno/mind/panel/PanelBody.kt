@@ -174,11 +174,21 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         setText(R.string.mind_panel_no)
         setOnClickListener { send(PanelEvent.Approve(false)) }
     }
+    // Mind: "Edit" of the reply card (T32e2a2).
+    private val approveEdit = Button(context).apply {
+        setAllCaps(false)
+        textSize = 14f
+        minHeight = dp(48)
+        minimumHeight = dp(48)
+        setText(R.string.mind_panel_edit)
+        setOnClickListener { send(PanelEvent.EditReply) }
+    }
     private val approvalCard = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(12), dp(10), dp(12), dp(10))
         val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         row.addView(approveYes, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
+        row.addView(approveEdit, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
         row.addView(approveNo, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         addView(approvalTitle, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, WRAP_CONTENT))
         addView(
@@ -357,6 +367,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             val reply = PanelMessageText.kind(request.name) == MessageTool.Reply
             setLabel(approveYes, if (reply) R.string.mind_panel_send else R.string.mind_panel_yes)
             setLabel(approveNo, if (reply) R.string.mind_panel_cancel_reply else R.string.mind_panel_no)
+            show(approveEdit, reply)
             val detail = replyDetail(request) ?: PanelToolText.detail(request, Locale.getDefault())
             show(approvalDetail, detail.isNotBlank())
             approvalDetail.text = detail
@@ -501,7 +512,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             setColor(p.card)
             cornerRadius = dp(16).toFloat()
         }
-        for (item in listOf(approveYes, approveNo)) {
+        for (item in listOf(approveYes, approveEdit, approveNo)) {
             item.setTextColor(p.accentInk)
             item.background = GradientDrawable().apply {
                 setColor(p.accent)

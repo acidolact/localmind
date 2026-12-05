@@ -133,6 +133,11 @@ class QuickAskBackend(
         if (ready) link.invoke("approve", mapOf("ok" to ok), null)
     }
 
+    // Mind: "Yes" with the person's own reply text (T32e2a2). [text] is private: never log it.
+    override fun approveEdited(text: String) {
+        if (ready) link.invoke("approve", mapOf("ok" to true, "text" to text), null)
+    }
+
     override fun openInChat() {
         if (!ready) {
             link.openChat()
