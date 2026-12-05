@@ -381,51 +381,36 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
   }) {
     final l10n = AppLocalizations.of(context)!;
     final isDark = theme.brightness == Brightness.dark;
-    final button = Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.06)
-            : Colors.black.withValues(alpha: 0.05),
-        shape: BoxShape.circle,
-      ),
-      child: IconButton(
-        padding: EdgeInsets.zero,
-        icon: HugeIcon(
+    // Mind: 48dp tap area, 40dp circle; an active option tints the circle
+    // with the accent colour instead of showing a dot.
+    final primary = theme.colorScheme.primary;
+    return IconButton(
+      key: const ValueKey('chat_add_button'),
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+      tooltip: l10n.add_attachment,
+      onPressed: isConnected ? _showAttachMenu : null,
+      icon: Container(
+        key: const ValueKey('chat_add_circle'),
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: optionActive
+              ? primary.withValues(alpha: 0.18)
+              : isDark
+              ? Colors.white.withValues(alpha: 0.06)
+              : Colors.black.withValues(alpha: 0.05),
+          shape: BoxShape.circle,
+        ),
+        child: HugeIcon(
           icon: HugeIcons.strokeRoundedAdd01,
           size: 22,
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+          color: optionActive
+              ? primary
+              : theme.colorScheme.onSurface.withValues(alpha: 0.7),
         ),
-        onPressed: isConnected ? _showAttachMenu : null,
-        tooltip: l10n.add_attachment,
       ),
-    );
-    if (!optionActive) return button;
-    // Thinking or send-as-assistant is on; both live in the + sheet.
-    return Stack(
-      clipBehavior: .none,
-      children: [
-        button,
-        PositionedDirectional(
-          top: 1,
-          end: 1,
-          child: Container(
-            width: 9,
-            height: 9,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary,
-              shape: .circle,
-              border: Border.all(
-                color: isDark
-                    ? AppColors.darkSurfaceInput
-                    : AppColors.lightSurface,
-                width: 1.5,
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -563,13 +548,18 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
   Widget _buildActionButton(bool canSend, ThemeData theme) {
     final l10n = AppLocalizations.of(context)!;
 
+    // Mind: one style for send / disabled / stop (accent, muted, error).
     final backgroundColor = widget.isStreaming
-        ? Colors.red
-        : theme.colorScheme.primary;
+        ? theme.colorScheme.error
+        : canSend
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurface.withValues(alpha: 0.08);
 
     final iconColor = widget.isStreaming
-        ? Colors.white
-        : theme.colorScheme.onPrimary;
+        ? theme.colorScheme.onError
+        : canSend
+        ? theme.colorScheme.onPrimary
+        : theme.colorScheme.onSurface.withValues(alpha: 0.38);
 
     final connectionStatus = ref.watch(connectionStatusProvider);
     final isConnected = connectionStatus == ConnectionStatus.connected;
@@ -628,6 +618,8 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
     // Listener always fires regardless of who else claims the gesture.
     return Listener(
       key: const ValueKey('chat_send_button'),
+      // Mind: the whole 48dp square takes the touch, not only the circle.
+      behavior: HitTestBehavior.opaque,
       onPointerDown: (_) => handleTapDown(),
 
       onPointerUp: (_) => handleTapUp(),
@@ -645,11 +637,11 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
               animation: _holdProgressController,
               builder: (context, child) {
                 if (_holdProgressController.value <= 0) {
-                  return const SizedBox(width: 44, height: 44);
+                  return const SizedBox(width: 48, height: 48);
                 }
                 return SizedBox(
-                  width: 44,
-                  height: 44,
+                  width: 48,
+                  height: 48,
                   child: CircularProgressIndicator(
                     value: _holdProgressController.value,
                     strokeWidth: 2.5,
@@ -669,10 +661,8 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: backgroundColor.withValues(
-                    alpha: (canSend || widget.isStreaming) ? 1.0 : 0.2,
-                  ),
-                  borderRadius: BorderRadius.circular(8),
+                  color: backgroundColor,
+                  shape: BoxShape.circle,
                 ),
                 child: Center(
                   child: AnimatedSwitcher(
@@ -697,18 +687,11 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
                             color: iconColor,
                             size: 18,
                           )
-                        : canSend
-                        ? HugeIcon(
-                            icon: HugeIcons.strokeRoundedArrowRight01,
-                            key: ValueKey(canSend),
-                            color: iconColor,
-                            size: 18,
-                          )
                         : HugeIcon(
                             icon: HugeIcons.strokeRoundedArrowUp01,
                             key: ValueKey(canSend),
                             color: iconColor,
-                            size: 18,
+                            size: 20,
                           ),
                   ),
                 ),
@@ -793,7 +776,8 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
           bottom: 8,
         ),
 
-        padding: const EdgeInsets.all(6),
+        // Mind: 2 + (48 - 40) / 2 = 6dp around the 40dp circles.
+        padding: const EdgeInsets.all(2),
 
         decoration: BoxDecoration(
           color: isDark ? AppColors.darkSurfaceInput : AppColors.lightSurface,
@@ -948,7 +932,7 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
             ),
             // One row: add, the text (growing upward as it wraps), mic,
             // and voice mode or send. Thinking and send-as-assistant live in
-            // the + sheet; a dot on + shows when either is on.
+            // the + sheet; + is tinted with the accent when either is on.
             Row(
               crossAxisAlignment: .end,
               children: [
@@ -959,7 +943,11 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
                     optionActive: thinkingToggledOn || sendingAsAssistant,
                   ),
                 Expanded(
-                  child: Stack(
+                  // Mind: lifts the one-line field (36dp) to the centre of the
+                  // 48dp buttons; the extra `)` closes this Padding below.
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Stack(
                     children: [
                       IgnorePointer(
                         ignoring: widget.keyboardIncognito,
@@ -1100,17 +1088,9 @@ class ChatInputBarState extends ConsumerState<ChatInputBar>
                         ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 6),
-                SizedBox(
-                  width: 40,
-                  height: 40,
-                  child: OverflowBox(
-                    maxWidth: 44,
-                    maxHeight: 44,
-                    child: _buildActionButton(canSend, theme),
                   ),
                 ),
+                _buildActionButton(canSend, theme),
               ],
             ),
           ],
