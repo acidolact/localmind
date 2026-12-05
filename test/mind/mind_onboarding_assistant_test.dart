@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:localmind/core/routes/app_routes.dart';
 import 'package:localmind/core/services/android_assistant_service.dart';
 import 'package:localmind/features/chat/providers/tooling_providers.dart';
+import 'package:localmind/l10n/app_localizations.dart';
 import 'package:localmind/mind/mind_onboarding_assistant_screen.dart';
 
 Widget _app(bool supported) {
@@ -28,7 +29,12 @@ Widget _app(bool supported) {
       ),
       webSearchReadyProvider.overrideWith((ref) async => false),
     ],
-    child: MaterialApp.router(routerConfig: router),
+    child: MaterialApp.router(
+      routerConfig: router,
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+    ),
   );
 }
 
@@ -41,6 +47,7 @@ void main() {
     expect(find.text('Mind as an assistant'), findsOneWidget);
     expect(find.text('Assistant role'), findsOneWidget);
     expect(find.text('Set as assistant'), findsOneWidget);
+    expect(find.text('Try saying'), findsOneWidget);
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
     expect(find.text('NEXT-STEP'), findsOneWidget);

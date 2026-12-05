@@ -4103,5 +4103,9 @@
   "mind_update_err_no_handler": "No app on this phone can install the file.",
   "mind_update_err_unavailable": "Installing is not available in this build.",
   "mind_update_err_install": "Could not open the installer.",
-  "mind_update_err_unknown": "Something went wrong."
+  "mind_update_err_unknown": "Something went wrong.",
+  "mind_example_phrases_title": "Try saying",
+  "mind_example_phrase_1": "Explain in simple words how a rainbow forms.",
+  "mind_example_phrase_2": "Translate “good evening” into French.",
+  "mind_example_phrase_3": "Write a short polite message that I will be late."
 }
