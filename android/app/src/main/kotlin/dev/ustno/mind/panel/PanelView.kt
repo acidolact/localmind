@@ -16,6 +16,7 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import pro.momin.localmind.R
@@ -81,6 +82,12 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
     private var bottom = PanelLayout.bottomFor(Phase.Idle)
     private var mainPressed = false
 
+    private companion object {
+        // Mind: the "You can hold" hint shows on "Ask again" until the first touch of it in this process (T45a).
+        @Volatile
+        var holdHintSeen = false
+    }
+
     // Mind: was a request open when the touch of the main button began (T43a); see [PanelLayout.suppressRelease].
     private var requestAtDown = false
     private val palette: Palette get() = if (dark) DARK else LIGHT
@@ -94,8 +101,9 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
     }
-    private val openChat = button(R.string.mind_panel_open_chat, "↗", 20f)
-    private val diagnostics = button(R.string.mind_panel_diagnostics, "⚙", 20f)
+    // Mind: vector icons instead of text glyphs (T45a).
+    private val openChat = iconButton(R.string.mind_panel_open_chat, R.drawable.mind_ic_open)
+    private val diagnostics = iconButton(R.string.mind_panel_diagnostics, R.drawable.mind_ic_settings)
 
     /** Set by the session: opens the diagnostics screen. */
     var onDiagnostics: (() -> Unit)? = null
@@ -203,7 +211,12 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             MainLabel.OpenMind -> R.string.mind_panel_open_mind
             MainLabel.Yes -> R.string.mind_panel_yes
         }
-        main.setText(label)
+        // Mind: two-line label with the hold hint until the first touch of "Ask again" (T45a).
+        if (bottom.main == MainLabel.AskAgain && !holdHintSeen) {
+            main.setText(R.string.mind_panel_ask_again_hold)
+        } else {
+            main.setText(label)
+        }
         main.contentDescription = context.getString(label)
         // Off while the model downloads or installs: a second tap would do nothing.
         val mainOn = bottom.mainEnabled && !PanelBodyLogic.downloadBusy(state.phase, state.download)
@@ -211,6 +224,16 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         main.alpha = if (mainOn) 1f else 0.4f
         main.background = pill(if (bottom.recording) palette.rec else palette.accent)
         main.setTextColor(if (bottom.recording) palette.recInk else palette.accentInk)
+        // Mind: icon left of the label: send, stop, microphone (T45a).
+        val mainIcon = when (bottom.main) {
+            MainLabel.Send -> R.drawable.mind_ic_send
+            MainLabel.Stop -> R.drawable.mind_ic_stop
+            MainLabel.AskAgain -> R.drawable.mind_ic_mic
+            else -> 0
+        }
+        val ink = if (bottom.recording) palette.recInk else palette.accentInk
+        main.setCompoundDrawablesRelativeWithIntrinsicBounds(tinted(mainIcon, ink), null, null, null)
+        main.compoundDrawablePadding = dp(8)
         val sideLabel = when (bottom.side) {
             SideButton.AddMore -> R.string.mind_panel_add_more
             SideButton.No -> R.string.mind_panel_no
@@ -266,6 +289,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
                 v.isPressed = true
                 v.parent.requestDisallowInterceptTouchEvent(true)
                 requestAtDown = requestOpen()
+                if (bottom.main == MainLabel.AskAgain) holdHintSeen = true // Mind (T45a)
                 send(PanelEvent.MainDown)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -324,13 +348,32 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         bodyColors = BodyColors(
             colors.text, colors.sub, colors.accent, colors.accentInk, colors.rec, colors.card,
         )
-        openChat.setTextColor(colors.text)
-        diagnostics.setTextColor(colors.text)
+        openChat.setColorFilter(colors.text)
+        diagnostics.setColorFilter(colors.text)
         cancel.setTextColor(colors.text)
         for (item in listOf(camera, side)) {
             item.setTextColor(colors.text)
             item.background = pill(colors.card)
         }
+    }
+
+    /** Mind (T45a): a 48dp round-ripple button with a 24dp vector icon; the colour is set in [applyTheme]. */
+    private fun iconButton(description: Int, icon: Int): ImageButton = ImageButton(context).apply {
+        setImageResource(icon)
+        scaleType = android.widget.ImageView.ScaleType.CENTER
+        minimumWidth = dp(48)
+        minimumHeight = dp(48)
+        setPadding(dp(12), dp(12), dp(12), dp(12))
+        background = pressFeedback()
+        contentDescription = context.getString(description)
+    }
+
+    /** Mind (T45a): a private copy of a vector drawable painted [color], or null for resource 0. */
+    private fun tinted(res: Int, color: Int): android.graphics.drawable.Drawable? {
+        if (res == 0) return null
+        val drawable = context.getDrawable(res)?.mutate() ?: return null
+        drawable.setTint(color)
+        return drawable
     }
 
     private fun button(description: Int, glyph: String?, size: Float): Button = Button(context).apply {

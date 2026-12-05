@@ -10,6 +10,7 @@
     <string name="mind_panel_add_more">Add more</string>
     <string name="mind_panel_send">Send</string>
     <string name="mind_panel_ask_again">Ask again</string>
+    <string name="mind_panel_ask_again_hold">Ask again\nYou can hold</string>
     <string name="mind_panel_try_again">Try again</string>
     <string name="mind_panel_stop">Stop</string>
     <string name="mind_panel_recognizing">Recognizing…</string>
