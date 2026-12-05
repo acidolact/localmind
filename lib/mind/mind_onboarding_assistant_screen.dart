@@ -6,6 +6,7 @@ import 'package:hugeicons/hugeicons.dart';
 import '../core/routes/app_routes.dart';
 import '../core/services/android_assistant_service.dart';
 import '../features/settings/views/mind_readiness_setting.dart';
+import '../features/settings/views/mind_trial_dictation.dart';
 
 /// Mind (T49a): onboarding step "Mind as an assistant". It sits in the
 /// assembly layer because it reuses the readiness list from the settings
@@ -85,7 +86,11 @@ class _MindOnboardingAssistantScreenState
               ),
               const SizedBox(height: 16),
               const Expanded(
-                child: SingleChildScrollView(child: MindReadinessSetting()),
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [MindReadinessSetting(), MindTrialDictation()],
+                  ),
+                ),
               ),
               const SizedBox(height: 16),
               FilledButton(
