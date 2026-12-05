@@ -54,6 +54,7 @@ class AppSettings {
   // Mind: local models and LM Studio search are off by default (T40a1).
   final bool localModelsEnabled;
   final bool lmStudioSearchEnabled;
+  final bool personasEnabled;
   final bool aiUserResponseEnabled;
   final String? localeCode;
   final String? huggingFaceToken;
@@ -153,6 +154,7 @@ class AppSettings {
     this.smartReplyEnabled = false,
     this.localModelsEnabled = false,
     this.lmStudioSearchEnabled = false,
+    this.personasEnabled = false,
     this.aiUserResponseEnabled = false,
     this.localeCode,
     this.huggingFaceToken,
@@ -225,6 +227,7 @@ class AppSettings {
     bool? smartReplyEnabled,
     bool? localModelsEnabled,
     bool? lmStudioSearchEnabled,
+    bool? personasEnabled,
     bool? aiUserResponseEnabled,
     Object? localeCode = _unset,
     Object? huggingFaceToken = _unset,
@@ -307,6 +310,7 @@ class AppSettings {
       localModelsEnabled: localModelsEnabled ?? this.localModelsEnabled,
       lmStudioSearchEnabled:
           lmStudioSearchEnabled ?? this.lmStudioSearchEnabled,
+      personasEnabled: personasEnabled ?? this.personasEnabled,
       aiUserResponseEnabled:
           aiUserResponseEnabled ?? this.aiUserResponseEnabled,
       localeCode: identical(localeCode, _unset)
@@ -393,6 +397,7 @@ class AppSettings {
       'smartReplyEnabled': smartReplyEnabled,
       'localModelsEnabled': localModelsEnabled,
       'lmStudioSearchEnabled': lmStudioSearchEnabled,
+      'personasEnabled': personasEnabled,
       'aiUserResponseEnabled': aiUserResponseEnabled,
       'localeCode': localeCode,
       'huggingFaceToken': huggingFaceToken,
@@ -471,6 +476,7 @@ class AppSettings {
       smartReplyEnabled: map['smartReplyEnabled'] ?? false,
       localModelsEnabled: map['localModelsEnabled'] ?? false,
       lmStudioSearchEnabled: map['lmStudioSearchEnabled'] ?? false,
+      personasEnabled: map['personasEnabled'] ?? false,
       aiUserResponseEnabled: map['aiUserResponseEnabled'] ?? false,
       localeCode: map['localeCode'] as String?,
       huggingFaceToken: map['huggingFaceToken'] as String?,

@@ -35,7 +35,6 @@ class SidebarWidget extends ConsumerWidget {
     final isLibrary = location.startsWith(AppRoutes.library);
     final isServers = location.startsWith(AppRoutes.servers);
     final isMcpTools = location.startsWith(AppRoutes.mcpTools);
-    final isPersonas = location.startsWith(AppRoutes.personas);
     final isLocalApi = location.startsWith(AppRoutes.localApi);
     final isSettings = location == AppRoutes.settings;
     final isHome = location == AppRoutes.home || location == '/';
@@ -184,12 +183,7 @@ class SidebarWidget extends ConsumerWidget {
                           badgeText: libraryCount > 0 ? '$libraryCount' : null,
                           onTap: () => open(AppRoutes.library),
                         ),
-                        DrawerNavItem(
-                          iconData: HugeIcons.strokeRoundedCompass01,
-                          label: l10n.nav_personas,
-                          isSelected: isPersonas,
-                          onTap: () => open(AppRoutes.personas),
-                        ),
+                        // Mind: the Personas entry moved to Settings (T40b).
                         DrawerSectionLabel(label: l10n.sidebar_section_models),
                         DrawerNavItem(
                           iconData: HugeIcons.strokeRoundedServerStack01,
