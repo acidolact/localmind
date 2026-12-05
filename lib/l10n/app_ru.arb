@@ -694,6 +694,8 @@
   "mind_tool_call": "Звонок",
   "mind_tool_messages": "Сообщения",
   "mind_tool_reply": "Ответ на сообщение",
+  "mind_tool_card_title": "Действия системы",
+  "mind_tool_card_count": "{count, plural, one{{count} действие} few{{count} действия} many{{count} действий} other{{count} действия}}",
   "model_favorite_toggle": "Добавить в избранное",
   "model_note_label": "Заметка",
   "model_note_hint": "Добавить личную заметку для этой модели...",
