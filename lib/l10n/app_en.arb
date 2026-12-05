@@ -722,7 +722,7 @@
   "@delete_conversation": {
     "description": "Delete conversation dialog title"
   },
-  "nav_history": "History",
+  "nav_history": "All chats",
   "@nav_history": {
     "description": "Navigation item for chat history"
   },

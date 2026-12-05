@@ -18,6 +18,7 @@ import '../servers/providers/server_providers.dart';
 import 'components/active_server_indicator.dart';
 import 'components/conversation_drawer_header.dart';
 import 'components/drawer_nav_item.dart';
+import 'components/mind_recent_chats.dart'; // Mind: recent chats (T50)
 import 'components/sidebar_search_button.dart';
 import '../tts/views/components/tts_player_bar.dart';
 
@@ -162,6 +163,8 @@ class SidebarWidget extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         DrawerSectionLabel(label: l10n.sidebar_section_chats),
+                        // Mind: last chats in the menu; "History" is now "All chats" (T50).
+                        const MindRecentChats(),
                         DrawerNavItem(
                           iconData: HugeIcons.strokeRoundedChatting01,
                           label: l10n.nav_history,
