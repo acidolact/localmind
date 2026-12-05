@@ -162,7 +162,9 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     /** Back closes the panel and wipes the question, the same as the cross. */
     override fun onBackPressed() {
         MindReport.add("onBackPressed")
-        PanelHolder.send(context, PanelEvent.Cancel)
+        // Mind (T38r): the same slide as the handle; without a drawn panel the plain event.
+        val shown = panel
+        if (shown != null) shown.dismiss() else PanelHolder.send(context, PanelEvent.Cancel)
     }
 
     /** The phone locked: stay on screen, stop listening, say "Unlock". The base class would hide the panel. */
