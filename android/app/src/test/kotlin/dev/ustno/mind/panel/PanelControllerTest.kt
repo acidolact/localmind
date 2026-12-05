@@ -113,7 +113,10 @@ class PanelControllerTest {
         assertEquals(Phase.Finishing, c.state.phase)
         val sent = c.handle(PanelEvent.RecordingFinished("привет мир"))
         assertEquals(Phase.Sending, c.state.phase)
-        assertEquals(listOf(PanelEffect.Ask(Question(1, "привет мир", emptyList(), emptyList()))), sent)
+        assertEquals(
+            listOf(PanelEffect.Ask(Question(1, "привет мир", emptyList(), emptyList())), PanelEffect.Buzz(BuzzKind.SEND)),
+            sent,
+        )
     }
 
     @Test fun thirdShowWhileFinishingDoesNotSendTwice() {
@@ -193,7 +196,10 @@ class PanelControllerTest {
         assertEquals(Phase.Finishing, c.state.phase)
         val effects = c.handle(PanelEvent.RecordingFinished("сколько"))
         assertEquals(Phase.Sending, c.state.phase)
-        assertEquals(listOf(PanelEffect.Ask(Question(1, "сколько", emptyList(), emptyList()))), effects)
+        assertEquals(
+            listOf(PanelEffect.Ask(Question(1, "сколько", emptyList(), emptyList())), PanelEffect.Buzz(BuzzKind.SEND)),
+            effects,
+        )
     }
 
     @Test fun emptySendStaysInEditing() {
@@ -246,7 +252,10 @@ class PanelControllerTest {
         assertEquals(Phase.Finishing, c.state.phase)
         val effects = c.handle(PanelEvent.RecordingFinished("еще вопрос"))
         assertEquals(2, c.state.questionId)
-        assertEquals(listOf(PanelEffect.Ask(Question(2, "еще вопрос", emptyList(), emptyList()))), effects)
+        assertEquals(
+            listOf(PanelEffect.Ask(Question(2, "еще вопрос", emptyList(), emptyList())), PanelEffect.Buzz(BuzzKind.SEND)),
+            effects,
+        )
     }
 
     @Test fun holdOfExactlyThreeHundredMsCountsAsHold() {
@@ -268,7 +277,10 @@ class PanelControllerTest {
         assertEquals(listOf(PanelEffect.HideKeyboard, PanelEffect.StartRecording), c.handle(PanelEvent.MainDown))
         assertEquals(listOf(PanelEffect.StopRecording), c.handle(PanelEvent.MainUp(400)))
         val effects = c.handle(PanelEvent.RecordingFinished("def"))
-        assertEquals(listOf(PanelEffect.Ask(Question(1, "abc def", emptyList(), emptyList()))), effects)
+        assertEquals(
+            listOf(PanelEffect.Ask(Question(1, "abc def", emptyList(), emptyList())), PanelEffect.Buzz(BuzzKind.SEND)),
+            effects,
+        )
     }
 
     @Test fun shortTapInEditingDropsTentativeRecordingAndSends() {
@@ -277,7 +289,11 @@ class PanelControllerTest {
         c.handle(PanelEvent.RecordingText("шум"))
         val effects = c.handle(PanelEvent.MainUp(100))
         assertEquals(
-            listOf(PanelEffect.CancelRecording, PanelEffect.Ask(Question(1, "abc", emptyList(), emptyList()))),
+            listOf(
+                PanelEffect.CancelRecording,
+                PanelEffect.Ask(Question(1, "abc", emptyList(), emptyList())),
+                PanelEffect.Buzz(BuzzKind.SEND),
+            ),
             effects,
         )
         assertEquals(Phase.Sending, c.state.phase)
@@ -348,7 +364,7 @@ class PanelControllerTest {
         assertEquals(Phase.Sending, c.state.phase)
         assertEquals("", c.state.errorCode)
         assertFalse(c.state.retry)
-        val question = (effects.single() as PanelEffect.Ask).question
+        val question = (effects.first() as PanelEffect.Ask).question
         assertEquals("вопрос", question.text)
         assertEquals(2, question.id)
         c.handle(PanelEvent.AnswerDone(1, "старый"))
@@ -462,7 +478,10 @@ class PanelControllerTest {
         )
         val c = PanelController(start)
         val effects = c.handle(PanelEvent.Send)
-        assertEquals(listOf(PanelEffect.Ask(Question(1, "вопрос", listOf("a"), listOf("p")))), effects)
+        assertEquals(
+            listOf(PanelEffect.Ask(Question(1, "вопрос", listOf("a"), listOf("p"))), PanelEffect.Buzz(BuzzKind.SEND)),
+            effects,
+        )
     }
 
     private fun editingWithSearch(ready: Boolean, on: Boolean): PanelController {
@@ -497,12 +516,12 @@ class PanelControllerTest {
     @Test fun searchGoesToTheQuestionOnlyWhenOn() {
         val on = editingWithSearch(ready = true, on = true)
         assertEquals(
-            listOf<PanelEffect>(PanelEffect.Ask(Question(1, "q", listOf("search"), emptyList()))),
+            listOf<PanelEffect>(PanelEffect.Ask(Question(1, "q", listOf("search"), emptyList())), PanelEffect.Buzz(BuzzKind.SEND)),
             on.handle(PanelEvent.Send),
         )
         val off = editingWithSearch(ready = true, on = false)
         assertEquals(
-            listOf<PanelEffect>(PanelEffect.Ask(Question(1, "q", emptyList(), emptyList()))),
+            listOf<PanelEffect>(PanelEffect.Ask(Question(1, "q", emptyList(), emptyList())), PanelEffect.Buzz(BuzzKind.SEND)),
             off.handle(PanelEvent.Send),
         )
     }

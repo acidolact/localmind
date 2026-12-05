@@ -176,7 +176,8 @@ class PanelController(
             errorCode = "",
             retry = false,
         )
-        return listOf(PanelEffect.Ask(question))
+        // Mind: the question left: a short buzz (T43b).
+        return listOf(PanelEffect.Ask(question), PanelEffect.Buzz(BuzzKind.SEND))
     }
 
     /** "New dialog" after an answer or an error: the feed and the current exchange go, recording starts. */
@@ -317,7 +318,12 @@ class PanelController(
             download = DownloadUi.None,
             downloadPercent = 0,
         )
-        return listOf(PanelEffect.CancelRecording)
+        // Mind: a real error buzzes; a lost microphone or model only changes the screen (T43b).
+        return if (next == Phase.Error) {
+            listOf(PanelEffect.CancelRecording, PanelEffect.Buzz(BuzzKind.ERROR))
+        } else {
+            listOf(PanelEffect.CancelRecording)
+        }
     }
 
     private fun current(id: Int): Boolean = state.phase == Phase.Sending && id == state.questionId
@@ -339,10 +345,11 @@ class PanelController(
     }
 
     private fun answerFrame(event: PanelEvent.AnswerFrame): List<PanelEffect> {
-        if (current(event.id)) {
-            state = state.copy(tool = event.tool, sources = event.sources, approval = event.approval)
-        }
-        return emptyList()
+        if (!current(event.id)) return emptyList()
+        // Mind: a new request waiting for the person buzzes once (T43b).
+        val newRequest = event.approval != null && event.approval != state.approval
+        state = state.copy(tool = event.tool, sources = event.sources, approval = event.approval)
+        return if (newRequest) listOf(PanelEffect.Buzz(BuzzKind.CONFIRM)) else emptyList()
     }
 
     private fun answerElsewhere(id: Int): List<PanelEffect> {
@@ -454,8 +461,10 @@ class PanelController(
     }
 
     private fun answerFailed(id: Int, code: String): List<PanelEffect> {
-        if (current(id)) state = state.copy(phase = Phase.Error, errorCode = code, approval = null, retry = true)
-        return emptyList()
+        if (!current(id)) return emptyList()
+        state = state.copy(phase = Phase.Error, errorCode = code, approval = null, retry = true)
+        // Mind: the answer failed: a long buzz (T43b).
+        return listOf(PanelEffect.Buzz(BuzzKind.ERROR))
     }
 
     companion object {

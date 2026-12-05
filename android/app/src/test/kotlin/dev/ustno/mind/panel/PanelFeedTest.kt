@@ -20,7 +20,7 @@ class PanelFeedTest {
         c.handle(PanelEvent.EditText)
         c.handle(PanelEvent.RecordingFinished(text))
         val effects = c.handle(PanelEvent.Send)
-        return (effects.single() as PanelEffect.Ask).question
+        return (effects.first() as PanelEffect.Ask).question
     }
 
     private fun answer(c: PanelController, text: String, reply: String): Question {
@@ -76,7 +76,7 @@ class PanelFeedTest {
         assertEquals(Phase.Editing, c.state.phase)
         assertEquals(listOf(Turn("q1", "a1", emptyList())), c.state.history)
         c.handle(PanelEvent.TextEdited("q2"))
-        val question = (c.handle(PanelEvent.Send).single() as PanelEffect.Ask).question
+        val question = (c.handle(PanelEvent.Send).first() as PanelEffect.Ask).question
         assertFalse(question.newConversation)
     }
 
@@ -120,7 +120,7 @@ class PanelFeedTest {
         assertTrue(c.state.newDialog)
         val retry = c.handle(PanelEvent.MainUp(0))
         assertEquals(Phase.Sending, c.state.phase)
-        val again = (retry.single() as PanelEffect.Ask).question
+        val again = (retry.first() as PanelEffect.Ask).question
         assertEquals("q2", again.text)
         assertEquals(failed.id + 1, again.id)
         assertTrue(again.newConversation)

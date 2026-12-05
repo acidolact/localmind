@@ -105,6 +105,9 @@ sealed interface PanelEffect {
     /** Stop recording and drop the sound and the text. */
     object CancelRecording : PanelEffect
     object Vibrate : PanelEffect
+
+    // Mind: a short pattern for [kind] (T43b).
+    data class Buzz(val kind: BuzzKind) : PanelEffect
     object Prewarm : PanelEffect
     object ShowKeyboard : PanelEffect
     object HideKeyboard : PanelEffect
@@ -139,3 +142,6 @@ sealed interface PanelEffect {
     /** The label [id] was switched to [selected]. */
     data class ChipChanged(val id: String, val selected: Boolean) : PanelEffect
 }
+
+/** Which vibration pattern [PanelEffect.Buzz] asks for. */
+enum class BuzzKind { SEND, CONFIRM, ERROR }
