@@ -26,7 +26,8 @@ class _NoPersonas extends PersonasNotifier {
 
 Future<ProviderContainer> _pump(WidgetTester tester) async {
   // The test font draws every glyph a full em wide; give rows room.
-  tester.view.physicalSize = const Size(700, 1000);
+  // The settings list is long, so the surface is tall enough to build it all.
+  tester.view.physicalSize = const Size(700, 4000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
