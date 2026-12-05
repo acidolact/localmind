@@ -105,6 +105,8 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
     private val openChat = iconButton(R.string.mind_panel_open_chat, R.drawable.mind_ic_open)
     // Mind (T45c): the read-aloud switch; the gear moved to the settings of Mind.
     private val speakToggle = iconButton(R.string.mind_panel_speak, R.drawable.mind_ic_speaker)
+    // Mind (T45c2): the web search switch, left of the read-aloud switch.
+    private val searchToggle = iconButton(R.string.mind_panel_search, R.drawable.mind_ic_search)
 
     /** Set by the session: gets the keyboard facts after every window insets change. */
     var onKeyboard: ((PanelKeyboardFacts) -> Unit)? = null
@@ -124,6 +126,11 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
     init {
         openChat.setOnClickListener { send(PanelEvent.OpenChat) }
         speakToggle.setOnClickListener { send(PanelEvent.Speak) }
+        // Mind (T45c2): search not set up: open the app, like the old label did (T46b).
+        searchToggle.setOnClickListener {
+            val chip = PanelBodyLogic.searchChip(last.chips)
+            send(if (chip?.enabled == true) PanelEvent.ToggleChip(Chip.SEARCH) else PanelEvent.OpenChat)
+        }
         cancel.setOnClickListener { send(PanelEvent.Cancel) }
         side.setOnClickListener {
             when (bottom.side) {
@@ -148,6 +155,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(18), dp(8), dp(8), dp(4))
             addView(model, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(searchToggle, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
             addView(speakToggle, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
             addView(openChat, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
             addView(cancel, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
@@ -252,6 +260,24 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         speakToggle.background = if (speakOn) speakOnBackground() else pressFeedback()
         speakToggle.contentDescription = context.getString(
             if (speakOn) R.string.mind_panel_speak_off else R.string.mind_panel_speak,
+        )
+        // Mind (T45c2): header search switch: accent circle while on, grey while not set up.
+        val searchChip = PanelBodyLogic.searchChip(state.chips)
+        val searchReady = searchChip?.enabled == true
+        val searchOn = searchReady && searchChip?.selected == true
+        searchToggle.visibility =
+            if (searchChip != null && PanelLayout.searchToggleShown(state.phase)) View.VISIBLE else View.GONE
+        searchToggle.setColorFilter(
+            when {
+                searchOn -> palette.accentInk
+                searchReady -> palette.text
+                else -> palette.sub
+            },
+        )
+        searchToggle.background = if (searchOn) speakOnBackground() else pressFeedback()
+        searchToggle.isSelected = searchOn
+        searchToggle.contentDescription = context.getString(
+            if (searchReady) R.string.mind_panel_search else R.string.mind_panel_search_setup,
         )
     }
 

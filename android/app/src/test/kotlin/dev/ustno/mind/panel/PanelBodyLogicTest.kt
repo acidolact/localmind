@@ -111,12 +111,19 @@ class PanelBodyLogicTest {
         assertFalse(PanelBodyLogic.waitingBar(BodyMessage.None, false))
     }
 
-    @Test fun unavailableScreenChipIsHiddenSearchChipStays() {
+    @Test fun bodyRowHasNoSearchChipAndHidesUnavailableScreenChip() {
         val search = Chip(Chip.SEARCH, "", selected = false, enabled = false)
         val screenOff = Chip(Chip.SCREEN, "", selected = false, enabled = false)
         val screenOn = Chip(Chip.SCREEN, "", selected = false, enabled = true)
-        assertEquals(listOf(search), PanelBodyLogic.visibleChips(listOf(search, screenOff)))
-        assertEquals(listOf(search, screenOn), PanelBodyLogic.visibleChips(listOf(search, screenOn)))
+        assertEquals(emptyList<Chip>(), PanelBodyLogic.visibleChips(listOf(search, screenOff)))
+        assertEquals(listOf(screenOn), PanelBodyLogic.visibleChips(listOf(search, screenOn)))
+    }
+
+    @Test fun searchChipIsFoundForTheHeader() {
+        val search = Chip(Chip.SEARCH, "", selected = true, enabled = true)
+        val other = Chip("a", "A", selected = false, enabled = true)
+        assertEquals(search, PanelBodyLogic.searchChip(listOf(other, search)))
+        assertEquals(null, PanelBodyLogic.searchChip(listOf(other)))
     }
 
     @Test fun elapsedSecondsIsWholeAndNeverNegative() {

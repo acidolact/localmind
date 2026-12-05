@@ -28,6 +28,14 @@ class PanelLayoutTest {
         assertTrue(PanelLayout.speakToggleShown(Phase.Error))
     }
 
+    @Test fun searchToggleFollowsTheSpeakToggle() {
+        for (phase in Phase.values()) {
+            assertEquals(PanelLayout.speakToggleShown(phase), PanelLayout.searchToggleShown(phase))
+        }
+        assertFalse(PanelLayout.searchToggleShown(Phase.Idle))
+        assertTrue(PanelLayout.searchToggleShown(Phase.Answer))
+    }
+
     @Test fun heldTimeIsDifferenceAndNeverNegative() {
         assertEquals(350L, PanelLayout.heldMs(1000L, 1350L))
         assertEquals(0L, PanelLayout.heldMs(1000L, 900L))
