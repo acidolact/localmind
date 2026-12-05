@@ -532,6 +532,10 @@
   "@smart_replies_use_persona_desc": {
     "description": "Description for the smart-replies-use-persona toggle"
   },
+  "settings_local_models_enabled": "Local models on this device",
+  "settings_local_models_enabled_desc": "Shows on-device models and their settings. Downloaded models are kept when this is off.",
+  "settings_lm_studio_search_enabled": "LM Studio model search",
+  "settings_lm_studio_search_enabled_desc": "Adds model search for LM Studio servers to the menu and the model picker.",
   "keep_persona_on_new_chat": "Keep persona on new chat",
   "@keep_persona_on_new_chat": {
     "description": "Settings toggle to not clear persona selection when starting a new chat"
