@@ -66,6 +66,7 @@
     <string name="mind_panel_approve_reply">Отправить этот ответ?</string>
     <string name="mind_panel_approve_messages_access">Открыть настройки доступа к уведомлениям?</string>
     <string name="mind_panel_cancel_reply">Отмена</string>
+    <string name="mind_panel_edit">Править</string>
     <string name="mind_panel_way_now">Уйдет сразу</string>
     <string name="mind_panel_way_opens">Откроется приложение: нажмите там «Отправить»</string>
     <string name="mind_panel_app_sms">SMS</string>

@@ -219,6 +219,19 @@ class QuickAskBackendTest {
         assertEquals(mapOf("ok" to true), link.calls.first { it.method == "approve" }.args)
     }
 
+    @Test fun approveEditedSendsTheTextOverTheApproveChannel() {
+        backend.prewarm()
+        link.listener!!.onReady()
+        backend.approveEdited("my words")
+        val call = link.calls.first { it.method == "approve" }
+        assertEquals(mapOf("ok" to true, "text" to "my words"), call.args)
+    }
+
+    @Test fun approveEditedBeforeReadyGoesNowhere() {
+        backend.approveEdited("my words")
+        assertFalse(link.methods().contains("approve"))
+    }
+
     @Test fun stopBeforeReadyDropsTheQuestion() {
         val sink = FakeSink()
         backend.ask(question(1), sink)

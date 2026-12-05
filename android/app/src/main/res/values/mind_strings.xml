@@ -66,6 +66,7 @@
     <string name="mind_panel_approve_reply">Send this reply?</string>
     <string name="mind_panel_approve_messages_access">Open the notification access settings?</string>
     <string name="mind_panel_cancel_reply">Cancel</string>
+    <string name="mind_panel_edit">Edit</string>
     <string name="mind_panel_way_now">Sends right away</string>
     <string name="mind_panel_way_opens">Opens the app: tap Send there</string>
     <string name="mind_panel_app_sms">SMS</string>
