@@ -1325,5 +1325,9 @@
   "mind_update_err_no_handler": "На телефоне нет приложения, которое может установить файл.",
   "mind_update_err_unavailable": "В этой сборке установка недоступна.",
   "mind_update_err_install": "Не удалось открыть установщик.",
-  "mind_update_err_unknown": "Что-то пошло не так."
+  "mind_update_err_unknown": "Что-то пошло не так.",
+  "mind_example_phrases_title": "Можно сказать",
+  "mind_example_phrase_1": "Объясните простыми словами, как возникает радуга.",
+  "mind_example_phrase_2": "Переведите «добрый вечер» на французский.",
+  "mind_example_phrase_3": "Напишите короткое вежливое сообщение, что я опоздаю."
 }
