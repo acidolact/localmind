@@ -32,6 +32,7 @@ import 'mind_mcp_auto_setting.dart'; // Mind: MCP without asking (T36)
 import 'mind_readiness_setting.dart'; // Mind: readiness list (T48a)
 import 'mind_messages_setting.dart'; // Mind: message notifications (T32f)
 import 'mind_diagnostics_setting.dart'; // Mind: diagnostics row (T48b)
+import 'mind_phone_skills_setting.dart'; // Mind: phone skills (T48c1)
 
 /// Settings on one page: search and section chips up top, then compact
 /// grouped lists. The chat options people change least live one level down
@@ -285,6 +286,8 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
               // Mind: readiness list with ticks (T48a).
               MindReadinessSetting(),
               _SettingPanel(child: _AndroidAssistantSetting()),
+              // Mind: phone skills with switches and permission state (T48c1).
+              MindPhoneSkillsSetting(),
               // Mind: the map app of the assistant's map tool (T33).
               MindMapAppSetting(),
               // Mind: message notifications of the assistant (T32f).
