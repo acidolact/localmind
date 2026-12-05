@@ -29,6 +29,7 @@ import '../data/models/app_settings.dart';
 import 'data_backup_actions.dart';
 import 'mind_map_app_setting.dart'; // Mind: map app choice (T33)
 import 'mind_mcp_auto_setting.dart'; // Mind: MCP without asking (T36)
+import 'mind_readiness_setting.dart'; // Mind: readiness list (T48a)
 import 'mind_messages_setting.dart'; // Mind: message notifications (T32f)
 
 /// Settings on one page: search and section chips up top, then compact
@@ -41,7 +42,8 @@ class SettingsViews extends ConsumerStatefulWidget {
   ConsumerState<SettingsViews> createState() => _SettingsViewsState();
 }
 
-enum _SettingsSection { general, chat, voice, models, data, about }
+// Mind: assistant first (T48a).
+enum _SettingsSection { assistant, general, chat, voice, models, data, about }
 
 class _SettingsViewsState extends ConsumerState<SettingsViews> {
   final _search = TextEditingController();
@@ -118,7 +120,13 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
         settings.defaultModelServerId != null &&
         settings.defaultModelServerId == defaultServerId;
 
+    // Mind: assistant section title, in code like other Mind rows (T48a).
+    final assistantTitle =
+        Localizations.localeOf(context).languageCode == 'ru'
+        ? 'Ассистент'
+        : 'Assistant';
     final sectionLabels = {
+      _SettingsSection.assistant: assistantTitle,
       _SettingsSection.general: l10n.settings_section_general,
       _SettingsSection.chat: l10n.settings_section_chat,
       _SettingsSection.voice: l10n.settings_section_voice,
@@ -270,9 +278,11 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
 
     final assistant = assistantService.isSupportedPlatform
         ? _SettingsSectionCard(
-            title: l10n.settings_android_assistant,
-            badges: [_FeatureBadge(label: l10n.beta_label)],
+            key: _sectionKeys[_SettingsSection.assistant],
+            title: assistantTitle,
             children: const [
+              // Mind: readiness list with ticks (T48a).
+              MindReadinessSetting(),
               _SettingPanel(child: _AndroidAssistantSetting()),
               // Mind: the map app of the assistant's map tool (T33).
               MindMapAppSetting(),
@@ -501,7 +511,10 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
               onQueryChanged: (_) => setState(() {}),
               sections: [
                 for (final section in _SettingsSection.values)
-                  (sectionLabels[section]!, () => _jumpTo(section)),
+                  // Mind: no assistant chip off Android (T48a).
+                  if (section != _SettingsSection.assistant ||
+                      assistant != null)
+                    (sectionLabels[section]!, () => _jumpTo(section)),
               ],
             ),
           ),
@@ -514,10 +527,10 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      ?assistant, // Mind: first (T48a)
                       general,
                       chat,
                       voice,
-                      ?assistant,
                       defaults,
                       pictureTags,
                       onDevice,
