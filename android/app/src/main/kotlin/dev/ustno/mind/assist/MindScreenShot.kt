@@ -62,10 +62,10 @@ fun mindShotFromBitmap(source: Bitmap): Shot? {
         Bitmap.createScaledBitmap(base, size.width, size.height, true)
     }
     try {
-        val picked = mindPickQuality { quality ->
+        val picked = mindPickQuality(encode = { quality ->
             val out = ByteArrayOutputStream()
             if (scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)) out.toByteArray() else null
-        } ?: return null
+        }) ?: return null
         return Shot(picked.bytes, scaled.width, scaled.height, picked.quality)
     } finally {
         if (scaled !== base) scaled.recycle()
