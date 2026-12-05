@@ -15,6 +15,7 @@ import '../../../core/routes/app_routes.dart';
 import '../../../core/services/android_assistant_service.dart';
 import '../../../core/services/app_haptics.dart';
 import '../../../core/services/crash_report_service.dart';
+import '../../../core/utils/mind_visible_servers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/system_insets.dart';
 import '../../chat/providers/chat_providers.dart';
@@ -88,6 +89,13 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
     final servers = (ref.watch(serversProvider).value ?? [])
         .map((server) => (server.id, server.name))
         .toList();
+    // Mind: no On-Device server in the default-server list while local models
+    // are off, unless it is the default or active one (T40a2).
+    final visibleServers = mindVisibleServers(
+      ref.watch(serversProvider).value ?? [],
+      settings.localModelsEnabled,
+      keepIds: [settings.defaultServerId, ref.watch(activeServerProvider)?.id],
+    ).map((server) => (server.id, server.name)).toList();
     final personas = (ref.watch(personasNotifierProvider).value ?? [])
         .map((persona) => (persona.id, '${persona.emoji} ${persona.name}'))
         .toList();
@@ -283,7 +291,7 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
         _DropdownSetting(
           label: l10n.settings_default_server,
           currentValue: settings.defaultServerId,
-          items: servers,
+          items: visibleServers,
           onChanged: notifier.setDefaultServer,
           icon: HugeIcons.strokeRoundedComputer,
         ),

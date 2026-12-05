@@ -7,7 +7,9 @@ import 'package:localmind/core/theme/colors.dart';
 
 import '../../../core/components/server_logo.dart';
 import '../../../core/models/enums.dart';
+import '../../../core/providers/app_providers.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../core/utils/mind_visible_servers.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../servers/providers/server_providers.dart';
 import '../../servers/views/components/server_icon_picker.dart';
@@ -96,7 +98,13 @@ class ActiveServerIndicator extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: InkWell(
         onTap: () {
-          final servers = serversAsync.value ?? [];
+          // Mind: no On-Device server while local models are off (T40a2).
+          final mindSettings = ref.read(settingsProvider);
+          final servers = mindVisibleServers(
+            serversAsync.value ?? [],
+            mindSettings.localModelsEnabled,
+            keepIds: [activeServer.id, mindSettings.defaultServerId],
+          );
           final scaffold = Scaffold.maybeOf(context);
           final router = GoRouter.of(context);
 
