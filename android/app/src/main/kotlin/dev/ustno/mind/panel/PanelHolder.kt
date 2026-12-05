@@ -8,7 +8,12 @@ import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
+import dev.ustno.mind.assist.MindScreenStore
+import dev.ustno.mind.assist.mindScreenFileText
+import dev.ustno.mind.assist.mindScreenInfo
+import dev.ustno.mind.assist.mindScreenNoteName
 import dev.ustno.mind.asr.MindAsr
+import pro.momin.localmind.R
 
 /**
  * The one [PanelRuntime] of the process. The state and the recording live here, not in the session: the panel
@@ -46,6 +51,35 @@ object PanelHolder {
         }
     }
 
+    /** True when the person switched the screen text off in the system settings; told at every show. */
+    private var screenTextOff = false
+
+    /** Hands the screen of the open panel to the backend once, then erases it and tells the label. */
+    private class StoreScreenSource(private val context: Context) : ScreenSource {
+        override fun take(): ScreenAttachment? {
+            val store = MindScreenStore.shared
+            val snapshot = store.forAsk() ?: return null
+            if (mindScreenInfo(snapshot, false).label != ScreenLabel.Ready) return null
+            val name = mindScreenNoteName(appLabel(snapshot.packageName), snapshot.packageName)
+            val attachment = ScreenAttachment(
+                note = context.getString(R.string.mind_panel_screen_note, name),
+                text = mindScreenFileText(snapshot),
+            )
+            store.clear()
+            PanelHolder.screenChanged(context)
+            return attachment
+        }
+
+        /** The name of the app, or its package when the system does not show it to us. */
+        @Suppress("DEPRECATION")
+        private fun appLabel(packageName: String): String = try {
+            val manager = context.packageManager
+            manager.getApplicationLabel(manager.getApplicationInfo(packageName, 0)).toString()
+        } catch (e: PackageManager.NameNotFoundException) {
+            packageName
+        }
+    }
+
     /** Lock, microphone and model state right now. */
     fun readEnv(context: Context): Env {
         val app = context.applicationContext
@@ -63,7 +97,12 @@ object PanelHolder {
         val app = context.applicationContext
         val made = PanelRuntime(
             dictation = MindAsr.dictation(app),
-            backend = QuickAskBackend(EngineLink(app), MainTimer(), store = PrefsSearchStore(app)).also { backend = it },
+            backend = QuickAskBackend(
+                EngineLink(app),
+                MainTimer(),
+                store = PrefsSearchStore(app),
+                screens = StoreScreenSource(app),
+            ).also { backend = it },
             haptics = VibratorHaptics(app),
             initialEnv = readEnv(app),
         )
@@ -97,6 +136,19 @@ object PanelHolder {
     fun refreshEnv(context: Context) {
         val app = context.applicationContext
         onMain { runtime(app).dispatch(PanelEvent.EnvChanged(readEnv(app))) }
+    }
+
+    /**
+     * The collector holds new data, or a show began: tell the "Screen" label what it can offer. [textOff]: whether
+     * the person switched the screen text off in the system settings; null keeps the last value.
+     */
+    fun screenChanged(context: Context, textOff: Boolean? = null) {
+        val app = context.applicationContext
+        onMain {
+            if (textOff != null) screenTextOff = textOff
+            val info = mindScreenInfo(MindScreenStore.shared.forAsk(), screenTextOff)
+            runtime(app).dispatch(ScreenInfoChanged(info))
+        }
     }
 
     /** Any other event: buttons, text edits. */

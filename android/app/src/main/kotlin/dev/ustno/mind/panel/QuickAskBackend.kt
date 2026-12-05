@@ -27,6 +27,14 @@ interface SearchStore {
     fun set(on: Boolean)
 }
 
+/** What the "Screen" label sends: [note] goes into the chat history, [text] only into this request. Never logged. */
+class ScreenAttachment(val note: String, val text: String)
+
+/** Hands the screen text out once and erases it from memory. Main thread only. */
+fun interface ScreenSource {
+    fun take(): ScreenAttachment?
+}
+
 /** Runs [block] once after [delayMs] on the main thread. Returns a function that cancels it. */
 fun interface QuickAskTimer {
     fun after(delayMs: Long, block: () -> Unit): () -> Unit
@@ -43,6 +51,7 @@ class QuickAskBackend(
     private val readyLimitMs: Long = 30_000L,
     private val pingEveryMs: Long = 500L,
     private val store: SearchStore? = null,
+    private val screens: ScreenSource? = null,
 ) : PanelBackend {
     private var started = false
     private var ready = false
@@ -52,6 +61,9 @@ class QuickAskBackend(
     private var pending: Question? = null
     private var activeId: Int? = null
     private var sink: AnswerSink? = null
+
+    /** The screen text of the question that waits for the engine or is being sent. Erased when it is used or dropped. */
+    private var screen: ScreenAttachment? = null
 
     /** Who waits for [SearchInfo] until the engine is ready (the last one only). */
     private var infoWaiter: ((SearchInfo) -> Unit)? = null
@@ -92,6 +104,8 @@ class QuickAskBackend(
     }
 
     override fun ask(question: Question, sink: AnswerSink) {
+        // Mind: the screen text is taken only when the person touched the label (T13b).
+        screen = if (question.chipIds.contains(Chip.SCREEN)) screens?.take() else null
         activeId = question.id
         this.sink = sink
         lastFrame = null
@@ -108,6 +122,7 @@ class QuickAskBackend(
     override fun stop() {
         if (pending != null) {
             pending = null
+            screen = null
             activeId = null
             sink = null
         }
@@ -161,6 +176,7 @@ class QuickAskBackend(
         endedId = null
         endedSink = null
         pending = null
+        screen = null
         activeId = null
         sink = null
         if (ready) link.invoke("panelClosed", null, null)
@@ -205,13 +221,14 @@ class QuickAskBackend(
         if (pending == null) return
         val target = sink
         pending = null
+        screen = null
         activeId = null
         sink = null
         target?.onFailed("engine")
     }
 
     private fun send(question: Question) {
-        val args = mapOf(
+        val args = mutableMapOf<String, Any?>(
             "requestId" to question.id.toString(),
             "text" to question.text,
             "files" to emptyList<String>(),
@@ -220,6 +237,10 @@ class QuickAskBackend(
             "newConversation" to (newConversation || question.newConversation),
         )
         newConversation = false
+        // Mind: the screen text goes to Dart for this question only and is forgotten here (T13b).
+        val attached = screen
+        screen = null
+        if (attached != null) args["screen"] = mapOf("note" to attached.note, "text" to attached.text)
         val id = question.id
         link.invoke("ask", args) { reply ->
             if ((reply as? Map<*, *>)?.get("accepted") == false && activeId == id) {

@@ -117,6 +117,12 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
             MindReport.add("onShow attach took ${SystemClock.elapsedRealtime() - began} ms")
             // Returning from the camera is not possible yet: T11 will set this flag.
             PanelHolder.show(context, wasVisible = wasVisible, fromCamera = false)
+            // Mind: the "Screen" label learns what the collector holds and whether the screen text is off (T13b).
+            val disabled = runCatching { userDisabledShowContext }.getOrDefault(0)
+            PanelHolder.screenChanged(
+                context,
+                textOff = (disabled and VoiceInteractionSession.SHOW_WITH_ASSIST) != 0,
+            )
             MindReport.add("onShow done in ${SystemClock.elapsedRealtime() - began} ms")
         }
         val shown = panel
@@ -328,6 +334,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
                 } else {
                     MindScreenStore.shared.put(snapshot)
                     MindReport.add(snapshot.facts())
+                    PanelHolder.screenChanged(context)
                 }
             }
             .onFailure { MindReport.add("screen capture failed ${it.javaClass.simpleName}") }
