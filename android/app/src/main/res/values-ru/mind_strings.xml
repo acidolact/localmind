@@ -9,9 +9,9 @@
     <string name="mind_panel_text">Текст</string>
     <string name="mind_panel_add_more">Дозаписать</string>
     <string name="mind_panel_send">Отправить</string>
-    <string name="mind_panel_ask_again">Спросить еще</string>
-    <string name="mind_panel_ask_again_hold">Спросить еще\nМожно удерживать</string>
-    <string name="mind_panel_try_again">Еще раз</string>
+    <string name="mind_panel_ask_again">Спросить ещё</string>
+    <string name="mind_panel_ask_again_hold">Спросить ещё\nМожно удерживать</string>
+    <string name="mind_panel_try_again">Ещё раз</string>
     <string name="mind_panel_stop">Остановить</string>
     <string name="mind_panel_recognizing">Распознаю…</string>
     <string name="mind_panel_allow_mic">Разрешить микрофон</string>

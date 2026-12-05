@@ -176,6 +176,9 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
 
     init {
         overScrollMode = View.OVER_SCROLL_NEVER
+        // Mind (T38r): older messages fade out under the header instead of being cut by a hard edge.
+        isVerticalFadingEdgeEnabled = true
+        setFadingEdgeLength(dp(28))
         for (bar in bars) {
             wave.addView(
                 bar,
@@ -272,7 +275,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         show(answer, showAnswer)
         if (showAnswer) {
             val md = PanelAnswerLogic.markdown(state.answer)
-            if (answer.text.toString() != md.text) answer.text = styled(md)
+            if (answer.text.toString() != md.text) answer.text = styled(md, answer.paint)
         }
 
         val toolCall = state.tool
@@ -387,13 +390,16 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
                 textSize = 16f
                 setTextIsSelectable(true)
                 setTextColor(p.sub)
-                text = styled(PanelAnswerLogic.markdown(turn.answer))
+                text = styled(PanelAnswerLogic.markdown(turn.answer), paint)
             }
             addView(reply, wide(dp(10)))
         }
         for (source in turn.sources) addView(sourceView(source, p))
         setPadding(0, 0, 0, dp(6))
     }
+
+    /** Mind (T38r): only the top edge fades; the bottom stays sharp. */
+    override fun getBottomFadingEdgeStrength(): Float = 0f
 
     /** Input level 0..1 of the current recording. Main thread. */
     fun setLevel(level: Float) {
@@ -507,11 +513,26 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) }
     }
 
-    private fun styled(md: MdText): SpannableStringBuilder {
+    private fun styled(md: MdText, paint: android.graphics.Paint): SpannableStringBuilder {
         val result = SpannableStringBuilder(md.text)
         for (span in md.spans) {
             val what: Any = if (span.kind == MdKind.Bold) StyleSpan(Typeface.BOLD) else TypefaceSpan("monospace")
             result.setSpan(what, span.start, span.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        // Mind (T38r): a bullet line is indented by 8dp and its wrapped lines start under the text, not under the bullet.
+        val first = dp(8)
+        val rest = first + Math.ceil(paint.measureText("• ").toDouble()).toInt()
+        var at = 0
+        for (line in md.text.split("\n")) {
+            if (line.startsWith("• ")) {
+                result.setSpan(
+                    android.text.style.LeadingMarginSpan.Standard(first, rest),
+                    at,
+                    at + line.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+            }
+            at += line.length + 1
         }
         return result
     }
