@@ -26,6 +26,7 @@ import '../../personas/providers/personas_providers.dart';
 import '../../servers/providers/server_providers.dart';
 import '../data/models/app_settings.dart';
 import 'data_backup_actions.dart';
+import 'mind_map_app_setting.dart'; // Mind: map app choice (T33)
 
 /// Settings on one page: search and section chips up top, then compact
 /// grouped lists. The chat options people change least live one level down
@@ -261,7 +262,11 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
         ? _SettingsSectionCard(
             title: l10n.settings_android_assistant,
             badges: [_FeatureBadge(label: l10n.beta_label)],
-            children: const [_SettingPanel(child: _AndroidAssistantSetting())],
+            children: const [
+              _SettingPanel(child: _AndroidAssistantSetting()),
+              // Mind: the map app of the assistant's map tool (T33).
+              MindMapAppSetting(),
+            ],
           )
         : null;
 
