@@ -18,7 +18,8 @@ class PanelController(
 
     fun handle(event: PanelEvent): List<PanelEffect> {
         val wasSpeaking = state.speaking
-        val effects = dispatch(event)
+        // Mind: an answer or a gone request ends the reply edit before the event is applied (T32e2).
+        val effects = endReplyEdit(event) + dispatch(event)
         val stopped = wasSpeaking && !state.speaking && event !is PanelEvent.SpeechChanged
         return if (stopped && effects.none { it is PanelEffect.StopSpeaking }) {
             effects + PanelEffect.StopSpeaking
@@ -52,6 +53,7 @@ class PanelController(
         is PanelEvent.AnswerElsewhere -> answerElsewhere(event.id)
         is PanelEvent.AnswerStopped -> answerStopped(event.id, event.text)
         is PanelEvent.Approve -> approve(event.ok)
+        is PanelEvent.EditReply -> editReply()
         is PanelEvent.Speak -> speak()
         is PanelEvent.SpeechChanged -> speechChanged(event.id, event.on)
         is PanelEvent.ToggleChip -> toggleChip(event.id)
@@ -144,10 +146,11 @@ class PanelController(
 
     private fun send(): List<PanelEffect> = when (state.phase) {
         Phase.Recording -> {
-            state = state.copy(phase = Phase.Finishing, sendWhenDone = true, holdFrom = null)
+            // Mind: a reply under edit is never sent by dictation (T32e2).
+            state = state.copy(phase = Phase.Finishing, sendWhenDone = state.replyOf == null, holdFrom = null)
             listOf(PanelEffect.StopRecording)
         }
-        Phase.Editing -> if (state.text.isBlank()) emptyList() else ask()
+        Phase.Editing -> if (state.text.isBlank()) emptyList() else submit()
         else -> emptyList()
     }
 
@@ -251,7 +254,7 @@ class PanelController(
     /** The cross, outside touch and Back (and "Open in chat" when [openChat]): everything is wiped, the panel closes. */
     private fun cancel(openChat: Boolean): List<PanelEffect> {
         val effects = ArrayList<PanelEffect>(stopWork())
-        if (state.phase == Phase.Sending && !openChat) effects.add(PanelEffect.StopBackend)
+        if ((state.phase == Phase.Sending || state.replyOf != null) && !openChat) effects.add(PanelEffect.StopBackend)
         if (openChat) effects.add(PanelEffect.OpenInChat)
         effects.add(PanelEffect.Hide)
         state = fresh(Phase.Idle, closing = true)
@@ -385,6 +388,44 @@ class PanelController(
         val chip = Chip(Chip.SEARCH, "", selected = ready && on, enabled = ready)
         state = state.copy(chips = listOf(chip) + state.chips.filter { it.id != Chip.SEARCH })
         return emptyList()
+    }
+
+    // Mind: the reply edit (T32e2). Texts here are private and never logged.
+
+    /** "Edit" on the reply card: the reply goes into the field, the question text waits in [PanelState.replyOf]. */
+    private fun editReply(): List<PanelEffect> {
+        val request = state.approval
+        if (state.phase != Phase.Sending || request == null) return emptyList()
+        if (PanelMessageText.kind(request.name) != MessageTool.Reply) return emptyList()
+        val draft = request.args["text"] as? String
+        if (draft.isNullOrBlank()) return emptyList()
+        state = state.copy(phase = Phase.Editing, replyOf = state.text, text = draft, base = draft)
+        return listOf(PanelEffect.ShowKeyboard)
+    }
+
+    /** "Send" in the field: a reply under edit is approved with the written text, any other text is a question. */
+    private fun submit(): List<PanelEffect> {
+        val question = state.replyOf ?: return ask()
+        val draft = state.text.trim()
+        state = state.copy(phase = Phase.Sending, text = question, base = question, replyOf = null, approval = null)
+        return listOf(PanelEffect.HideKeyboard, PanelEffect.ApproveEdited(draft))
+    }
+
+    /** The request is gone or the answer came while the field holds a draft: back to [Phase.Sending] and the question. */
+    private fun endReplyEdit(event: PanelEvent): List<PanelEffect> {
+        val question = state.replyOf ?: return emptyList()
+        val over = when (event) {
+            is PanelEvent.AnswerFrame -> event.id == state.questionId && event.approval == null
+            is PanelEvent.AnswerDone -> event.id == state.questionId
+            is PanelEvent.AnswerFailed -> event.id == state.questionId
+            is PanelEvent.AnswerStopped -> event.id == state.questionId
+            is PanelEvent.AnswerElsewhere -> event.id == state.questionId
+            else -> false
+        }
+        if (!over) return emptyList()
+        val effects = stopWork() + PanelEffect.HideKeyboard
+        state = state.copy(phase = Phase.Sending, text = question, base = question, replyOf = null)
+        return effects
     }
 
     private fun approve(ok: Boolean): List<PanelEffect> {
