@@ -24,6 +24,11 @@ interface PanelUi {
 /** A short vibration when recording starts. */
 fun interface Haptics {
     fun tick()
+
+    // Mind: other patterns; the default is the tick (T43b).
+    fun buzz(kind: BuzzKind) {
+        tick()
+    }
 }
 
 /**
@@ -91,6 +96,7 @@ class PanelRuntime(
                 dictation.cancel()
             }
             is PanelEffect.Vibrate -> haptics.tick()
+            is PanelEffect.Buzz -> haptics.buzz(effect.kind)
             is PanelEffect.Prewarm -> {
                 backend.prewarm()
                 backend.searchInfo { info -> dispatch(PanelEvent.SearchInfoChanged(info.ready, info.on)) }

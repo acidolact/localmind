@@ -37,6 +37,22 @@ object PanelHolder {
                 // The VIBRATE permission is not granted: a silent start is better than a crash.
             }
         }
+
+        // Mind: three patterns: one short (send), two short (request), one long (error) (T43b).
+        override fun buzz(kind: BuzzKind) {
+            try {
+                val target = vibrator ?: return
+                if (!target.hasVibrator()) return
+                val pattern = when (kind) {
+                    BuzzKind.SEND -> longArrayOf(0, 40)
+                    BuzzKind.CONFIRM -> longArrayOf(0, 30, 60, 30)
+                    BuzzKind.ERROR -> longArrayOf(0, 250)
+                }
+                target.vibrate(VibrationEffect.createWaveform(pattern, -1))
+            } catch (e: SecurityException) {
+                // The VIBRATE permission is not granted: stay silent.
+            }
+        }
     }
 
     /** The search switch, kept in the private preferences of the app. */

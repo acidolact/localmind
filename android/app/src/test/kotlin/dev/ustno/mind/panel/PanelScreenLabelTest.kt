@@ -22,7 +22,7 @@ class PanelScreenLabelTest {
         assertTrue(chip.enabled)
         assertEquals(ready, chip.screen)
         assertEquals(
-            listOf<PanelEffect>(PanelEffect.Ask(Question(1, "q", emptyList(), emptyList()))),
+            listOf<PanelEffect>(PanelEffect.Ask(Question(1, "q", emptyList(), emptyList())), PanelEffect.Buzz(BuzzKind.SEND)),
             c.handle(PanelEvent.Send),
         )
     }
@@ -35,7 +35,7 @@ class PanelScreenLabelTest {
             c.handle(PanelEvent.ToggleChip(Chip.SCREEN)),
         )
         assertEquals(
-            listOf<PanelEffect>(PanelEffect.Ask(Question(1, "q", listOf(Chip.SCREEN), emptyList()))),
+            listOf<PanelEffect>(PanelEffect.Ask(Question(1, "q", listOf(Chip.SCREEN), emptyList())), PanelEffect.Buzz(BuzzKind.SEND)),
             c.handle(PanelEvent.Send),
         )
     }
