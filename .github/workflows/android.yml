@@ -4,7 +4,9 @@ name: Android
 # for runs started by hand. The APK is signed with the key from the
 # MIND_ANDROID_CI_KEYSTORE_* secrets, so that a new build installs over the
 # previous one, or with a throwaway key when they aren't set
-# (tasks/github-build.md). Nothing is released or published.
+# (tasks/github-build.md). Nothing is released by a push. A release `build-<N>` is
+# created only by a run started by hand with `publish` ticked (N = 1000 + run number,
+# also the versionCode of the APK).
 #
 # The key never reaches the runner that built the APK: third-party build code
 # runs there. A separate job on a fresh runner signs with Android's own tools.
@@ -14,10 +16,20 @@ on:
     branches: [main, "task/**", "check/**"]
     paths-ignore: ["docs/**", "tasks/**", "mockup/**", "README.md"]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Create the release build-<N> with the signed APK"
+        type: boolean
+        default: false
+      notes:
+        description: "Release notes"
+        type: string
+        default: ""
 
+# A push must not cancel a run that publishes.
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 permissions:
   contents: read
@@ -32,6 +44,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       unsigned-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+      build-number: ${{ steps.number.outputs.build-number }}
+      version-name: ${{ steps.number.outputs.version-name }}
     steps:
       # The release build and its downloads don't fit in the runner's free space:
       # drop the preinstalled toolchains it never uses.
@@ -67,6 +81,18 @@ jobs:
       - name: Get the packages
         run: flutter pub get --enforce-lockfile
 
+      # The build number is the versionCode. 1000 keeps it above the 100 of builds made before this step.
+      - name: Build number
+        id: number
+        run: |
+          n=$((1000 + GITHUB_RUN_NUMBER))
+          version="$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml | head -n 1)"
+          test -n "$version" || { echo "::error::No version in pubspec.yaml"; exit 1; }
+          echo "BUILD_NUMBER=$n" >> "$GITHUB_ENV"
+          echo "build-number=$n" >> "$GITHUB_OUTPUT"
+          echo "version-name=$version" >> "$GITHUB_OUTPUT"
+          echo "Build number $n, version $version"
+
       # Without key.properties the build signs with the runner's debug key; the
       # sign job replaces that signature.
       # A full disk kills the runner along with its logs, so the free space is
@@ -76,7 +102,7 @@ jobs:
           (while sleep 60; do df -h / | tail -n 1; done) &
           monitor=$!
           trap 'kill "$monitor"' EXIT
-          flutter build apk --release --target-platform android-arm64
+          flutter build apk --release --target-platform android-arm64 --build-number "$BUILD_NUMBER"
           df -h /
 
       # Mind: one ONNX Runtime and one sherpa JNI library, or the speech engine would load the wrong copy.
@@ -122,6 +148,7 @@ jobs:
         env:
           KEYSTORE: ${{ secrets.MIND_ANDROID_CI_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.MIND_ANDROID_CI_KEYSTORE_PASSWORD }}
+          BUILD_NUMBER: ${{ needs.apk.outputs.build-number }}
         run: |
           apk=unsigned/Mind-unsigned.apk
           tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
@@ -143,10 +170,13 @@ jobs:
           fi
           mkdir -p out
           "$tools/zipalign" -f -P 16 4 "$apk" "$RUNNER_TEMP/aligned.apk"
-          signed="out/Mind-${GITHUB_SHA::7}.apk"
+          test -n "$BUILD_NUMBER" || { echo "::error::No build number from the APK job"; exit 1; }
+          signed="out/Mind-$BUILD_NUMBER.apk"
           "$tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias mind \
             --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$signed" "$RUNNER_TEMP/aligned.apk"
           "$tools/apksigner" verify --print-certs "$signed" > "$RUNNER_TEMP/certs.txt"
+          "$tools/aapt2" dump badging "$signed" | grep -F "versionCode='$BUILD_NUMBER'" > /dev/null \
+            || { echo "::error::The APK's versionCode is not $BUILD_NUMBER"; exit 1; }
           {
             echo "### Подпись APK"
             echo
@@ -181,3 +211,36 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ARTIFACT_ID: ${{ needs.apk.outputs.unsigned-artifact-id }}
         run: gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID"
+
+  # Only a run started by hand with `publish` ticked. The key is not here: the APK is already signed.
+  publish:
+    name: Publish the release
+    needs: [apk, sign]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Mind-Android-${{ github.sha }}
+          path: release
+      # Notes and title go in through the environment, never into the command text.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_NUMBER: ${{ needs.apk.outputs.build-number }}
+          VERSION_NAME: ${{ needs.apk.outputs.version-name }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          test -n "$BUILD_NUMBER" || { echo "::error::No build number from the APK job"; exit 1; }
+          tag="build-$BUILD_NUMBER"
+          apk="release/Mind-$BUILD_NUMBER.apk"
+          test -f "$apk" || { echo "::error::$apk is missing"; exit 1; }
+          test "$(ls release | wc -l)" = 1 || { echo "::error::Expected exactly one file in release/"; exit 1; }
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" > /dev/null 2>&1; then
+            echo "::error::The tag $tag already exists; it is never overwritten"
+            exit 1
+          fi
+          gh release create "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Mind $VERSION_NAME ($BUILD_NUMBER)" --notes "$NOTES"
