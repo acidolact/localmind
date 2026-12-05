@@ -1,0 +1,268 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:localmind/features/chat/data/mind_android_tools.dart';
+import 'package:localmind/features/chat/data/mind_contact_tools.dart';
+import 'package:localmind/features/chat/data/mind_message_tools.dart';
+import 'package:localmind/features/chat/data/tools/adapters/tool_transport_adapter.dart';
+import 'package:localmind/l10n/app_localizations.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+/// Mind (T44): the words of a tool request in the chat. They are the words of
+/// the quick panel (`PanelBody.kt`, `mind_strings.xml`), in the ARB files. The
+/// arguments are the ones Kotlin gets (`mindAndroidPanelArgs`), so the person
+/// reads what the phone will do.
+
+/// One line under the question: a label and what the model passed.
+class MindApprovalField {
+  const MindApprovalField(this.label, this.value);
+
+  final String label;
+  final String value;
+}
+
+/// The question and the fields of one request.
+class MindApprovalText {
+  const MindApprovalText({required this.title, required this.fields});
+
+  final String title;
+  final List<MindApprovalField> fields;
+}
+
+/// The question and the fields for [call]. A tool this app does not know, or
+/// phone tool arguments that are not valid, give the general question with the
+/// tool name and no fields (as the panel does).
+MindApprovalText mindApprovalText(AppLocalizations l10n, ParsedToolCall call) {
+  final raw = call.arguments;
+  if (call.name == 'web.search') {
+    return MindApprovalText(
+      title: l10n.mind_ask_search,
+      fields: _field(l10n.mind_ask_f_query, raw['query']),
+    );
+  }
+  if (call.name == 'web.fetch') {
+    return MindApprovalText(
+      title: l10n.mind_ask_fetch,
+      fields: _field(l10n.mind_ask_f_address, raw['url']),
+    );
+  }
+  final other = MindApprovalText(
+    title: l10n.mind_ask_other(call.name),
+    fields: const [],
+  );
+  final args = mindAndroidPanelArgs(call.name, raw);
+  if (args == null) return other;
+  switch (call.name) {
+    case mindSetAlarmTool:
+      final hour = args['hour'];
+      final minute = args['minute'];
+      if (hour is! int || minute is! int) return other;
+      final days = args['days'];
+      final dayNumbers = days is List ? days.whereType<int>().toList() : <int>[];
+      return MindApprovalText(
+        title: l10n.mind_ask_alarm('${_two(hour)}:${_two(minute)}'),
+        fields: [
+          ..._field(l10n.mind_ask_f_label, args['label']),
+          if (dayNumbers.isNotEmpty)
+            MindApprovalField(
+              l10n.mind_ask_f_days,
+              _daysText(l10n, dayNumbers),
+            ),
+        ],
+      );
+    case mindSetTimerTool:
+      final seconds = args['seconds'];
+      if (seconds is! int) return other;
+      return MindApprovalText(
+        title: l10n.mind_ask_timer(_durationText(l10n, seconds)),
+        fields: _field(l10n.mind_ask_f_label, args['label']),
+      );
+    case mindShowAlarmsTool:
+      return MindApprovalText(title: l10n.mind_ask_alarms, fields: const []);
+    case mindNextAlarmTool:
+      return MindApprovalText(
+        title: l10n.mind_ask_next_alarm,
+        fields: const [],
+      );
+    case mindOpenMapTool:
+      final route = args['route'] == true;
+      return MindApprovalText(
+        title: route ? l10n.mind_ask_route : l10n.mind_ask_map,
+        fields: [
+          ..._field(l10n.mind_ask_f_place, args['query']),
+          ..._field(l10n.mind_ask_f_from, args['from']),
+        ],
+      );
+    case mindCalendarEventsTool:
+      return MindApprovalText(
+        title: l10n.mind_ask_calendar_events,
+        fields: _field(l10n.mind_ask_f_date, args['date']),
+      );
+    case mindCalendarNewEventTool:
+      final start = args['start'];
+      final minutes = args['duration_minutes'];
+      return MindApprovalText(
+        title: l10n.mind_ask_calendar_new,
+        fields: [
+          ..._field(l10n.mind_ask_f_title, args['title']),
+          if (start is String)
+            MindApprovalField(
+              l10n.mind_ask_f_start,
+              start.replaceFirst('T', ' '),
+            ),
+          if (minutes is int)
+            MindApprovalField(
+              l10n.mind_ask_f_length,
+              _durationText(l10n, minutes * 60),
+            ),
+          ..._field(l10n.mind_ask_f_place, args['location']),
+          ..._field(l10n.mind_ask_f_note, args['description']),
+        ],
+      );
+    case mindDialTool:
+    case mindFindContactTool:
+      final target = _target(args);
+      if (target == null) return other;
+      return MindApprovalText(
+        title: call.name == mindDialTool
+            ? l10n.mind_ask_dial(target)
+            : l10n.mind_ask_contact(target),
+        fields: const [],
+      );
+    case mindReplyMessageTool:
+      return MindApprovalText(
+        title: l10n.mind_ask_reply,
+        fields: [
+          ..._field(l10n.mind_ask_f_chat, args['chat']),
+          ..._field(l10n.mind_ask_f_text, args['text']),
+          ..._field(l10n.mind_ask_f_phone, args['phone']),
+        ],
+      );
+    case mindMessagesAccessTool:
+      return MindApprovalText(
+        title: l10n.mind_ask_messages_access,
+        fields: const [],
+      );
+    default:
+      return other;
+  }
+}
+
+List<MindApprovalField> _field(String label, Object? value) {
+  if (value is! String) return const [];
+  final text = value.trim();
+  return text.isEmpty ? const [] : [MindApprovalField(label, text)];
+}
+
+String _two(int value) => value.toString().padLeft(2, '0');
+
+/// `Anna (+79991234567)`, or the name or the number alone; null when neither.
+String? _target(Map<String, Object?> args) {
+  final rawName = args['name'];
+  final rawNumber = args['number'];
+  final name = rawName is String ? rawName.trim() : '';
+  final number = rawNumber is String ? rawNumber.trim() : '';
+  if (name.isNotEmpty && number.isNotEmpty) return '$name ($number)';
+  if (name.isNotEmpty) return name;
+  if (number.isNotEmpty) return number;
+  return null;
+}
+
+/// `1 h 30 min 5 s`; zero parts are left out.
+String _durationText(AppLocalizations l10n, int totalSeconds) {
+  final hours = totalSeconds ~/ 3600;
+  final minutes = totalSeconds % 3600 ~/ 60;
+  final seconds = totalSeconds % 60;
+  final parts = [
+    if (hours > 0) '$hours ${l10n.mind_ask_unit_h}',
+    if (minutes > 0) '$minutes ${l10n.mind_ask_unit_min}',
+    if (seconds > 0) '$seconds ${l10n.mind_ask_unit_s}',
+  ];
+  return parts.isEmpty ? '0 ${l10n.mind_ask_unit_s}' : parts.join(' ');
+}
+
+/// Calendar day numbers (Sunday is 1) as short names, Monday first.
+String _daysText(AppLocalizations l10n, List<int> calendarDays) {
+  final iso =
+      calendarDays
+          .where((day) => day >= 1 && day <= 7)
+          .map((day) => day == 1 ? 7 : day - 1)
+          .toSet()
+          .toList()
+        ..sort();
+  return iso.map((day) {
+    try {
+      // 2024-01-01 is a Monday.
+      return DateFormat.E(l10n.localeName).format(DateTime(2024, 1, day));
+    } on Exception catch (_) {
+      return '$day';
+    }
+  }).join(', ');
+}
+
+/// Mind (T44): the fields of a request, and the raw arguments under a toggle.
+class MindToolApprovalBody extends StatefulWidget {
+  const MindToolApprovalBody({
+    super.key,
+    required this.view,
+    required this.arguments,
+  });
+
+  final MindApprovalText view;
+  final Map<String, dynamic> arguments;
+
+  @override
+  State<MindToolApprovalBody> createState() => _MindToolApprovalBodyState();
+}
+
+class _MindToolApprovalBodyState extends State<MindToolApprovalBody> {
+  bool _showDetails = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = ShadTheme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final field in widget.view.fields)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '${field.label}: ',
+                    style: theme.textTheme.muted,
+                  ),
+                  TextSpan(text: field.value),
+                ],
+              ),
+            ),
+          ),
+        ShadButton.ghost(
+          onPressed: () => setState(() => _showDetails = !_showDetails),
+          child: Text(l10n.mind_ask_details),
+        ),
+        if (_showDetails)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Text(
+                const JsonEncoder.withIndent('  ').convert(widget.arguments),
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

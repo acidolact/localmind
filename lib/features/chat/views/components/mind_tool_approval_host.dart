@@ -1,11 +1,11 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:localmind/l10n/app_localizations.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'package:localmind/features/chat/providers/chat_providers.dart';
+// Mind (T44): the words of the request, as in the panel.
+import 'mind_tool_approval_body.dart';
 
 /// Mind: shows the tool-approval dialog for the pending request in
 /// [chatProvider] and closes exactly its own route when the request ends
@@ -65,6 +65,7 @@ class _MindToolApprovalHostState extends ConsumerState<MindToolApprovalHost> {
     _dialogApproval = approval;
     _dialogRoute = null;
     final l10n = AppLocalizations.of(context)!;
+    final view = mindApprovalText(l10n, approval.toolCall);
 
     showShadDialog<bool>(
       context: context,
@@ -81,42 +82,18 @@ class _MindToolApprovalHostState extends ConsumerState<MindToolApprovalHost> {
           });
         }
         return ShadDialog.alert(
-          title: Text('${l10n.execute_tool_title}: ${approval.toolCall.name}?'),
-          description: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(l10n.execute_tool_request_desc),
-              const SizedBox(height: 8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Theme.of(dialogContext).colorScheme.surfaceContainer,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Text(
-                    const JsonEncoder.withIndent(
-                      '  ',
-                    ).convert(approval.toolCall.arguments),
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          title: Text(view.title),
+          description: MindToolApprovalBody(
+            view: view,
+            arguments: approval.toolCall.arguments,
           ),
           actions: [
             ShadButton.outline(
-              child: Text(l10n.reject),
+              child: Text(l10n.mind_ask_deny),
               onPressed: () => Navigator.of(dialogContext).pop(false),
             ),
             ShadButton(
-              child: Text(l10n.approve),
+              child: Text(l10n.mind_ask_allow),
               onPressed: () => Navigator.of(dialogContext).pop(true),
             ),
           ],

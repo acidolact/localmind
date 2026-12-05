@@ -39,6 +39,15 @@ PendingToolApproval _approval(String name) => PendingToolApproval(
   completer: Completer<bool>(),
 );
 
+PendingToolApproval _alarmApproval() => PendingToolApproval(
+  toolCall: const ParsedToolCall(
+    id: 'alarm',
+    name: 'set_alarm',
+    arguments: {'hour': 7, 'minute': 30, 'label': 'Gym'},
+  ),
+  completer: Completer<bool>(),
+);
+
 void main() {
   late ProviderContainer container;
 
@@ -74,12 +83,12 @@ void main() {
     final a = _approval('tool_a');
     notifier().setApproval(a);
     await tester.pumpAndSettle();
-    expect(find.text('Execute Tool: tool_a?'), findsOneWidget);
+    expect(find.text('Allow the tool tool_a?'), findsOneWidget);
 
-    await tester.tap(find.text('Approve'));
+    await tester.tap(find.text('Allow'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Execute Tool: tool_a?'), findsNothing);
+    expect(find.text('Allow the tool tool_a?'), findsNothing);
     expect(notifier().answers.length, 1);
     expect(notifier().answers.single.approved, isTrue);
     expect(identical(notifier().answers.single.approval, a), isTrue);
@@ -91,10 +100,10 @@ void main() {
     notifier().setApproval(a);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Reject'));
+    await tester.tap(find.text('Deny'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Execute Tool: tool_a?'), findsNothing);
+    expect(find.text('Allow the tool tool_a?'), findsNothing);
     expect(notifier().answers.length, 1);
     expect(notifier().answers.single.approved, isFalse);
     expect(identical(notifier().answers.single.approval, a), isTrue);
@@ -118,7 +127,7 @@ void main() {
     notifier().setApproval(null);
     await tester.pumpAndSettle();
 
-    expect(find.text('Execute Tool: tool_a?'), findsNothing);
+    expect(find.text('Allow the tool tool_a?'), findsNothing);
     expect(find.text('OTHER'), findsOneWidget);
     expect(notifier().answers.length, 1);
     expect(notifier().answers.single.approved, isFalse);
@@ -139,10 +148,10 @@ void main() {
     notifier().setApproval(b);
     await tester.pumpAndSettle();
 
-    expect(find.text('Execute Tool: tool_a?'), findsNothing);
-    expect(find.text('Execute Tool: tool_b?'), findsOneWidget);
+    expect(find.text('Allow the tool tool_a?'), findsNothing);
+    expect(find.text('Allow the tool tool_b?'), findsOneWidget);
 
-    await tester.tap(find.text('Approve'));
+    await tester.tap(find.text('Allow'));
     await tester.pumpAndSettle();
 
     expect(notifier().answers.length, 2);
@@ -162,7 +171,23 @@ void main() {
     notifier().setApproval(null);
     await tester.pumpAndSettle();
 
-    expect(find.text('Execute Tool: tool_a?'), findsNothing);
+    expect(find.text('Allow the tool tool_a?'), findsNothing);
     expect(find.text('body'), findsOneWidget);
+  });
+
+  testWidgets('Phone request reads like the panel, JSON is under a toggle', (
+    tester,
+  ) async {
+    await pumpHost(tester);
+    notifier().setApproval(_alarmApproval());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Set an alarm for 07:30?'), findsOneWidget);
+    expect(find.textContaining('Gym'), findsOneWidget);
+    expect(find.textContaining('"hour"'), findsNothing);
+
+    await tester.tap(find.text('Technical details'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('"hour": 7'), findsOneWidget);
   });
 }
