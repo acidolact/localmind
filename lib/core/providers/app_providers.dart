@@ -148,6 +148,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
       _update(state.copyWith(localModelsEnabled: value));
   void setLmStudioSearchEnabled(bool value) =>
       _update(state.copyWith(lmStudioSearchEnabled: value));
+  // Mind: personas are hidden until this switch is on (T40b).
+  void setPersonasEnabled(bool value) =>
+      _update(state.copyWith(personasEnabled: value));
   void setAiUserResponseEnabled(bool value) =>
       _update(state.copyWith(aiUserResponseEnabled: value));
   void setLocaleCode(String? value) =>

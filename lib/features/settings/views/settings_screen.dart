@@ -308,27 +308,42 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
           ),
           icon: HugeIcons.strokeRoundedSmartPhone01,
         ),
-        _DropdownSetting(
-          label: l10n.settings_default_persona,
-          currentValue: settings.defaultPersonaId,
-          items: personas,
-          onChanged: notifier.setDefaultPersona,
-          icon: HugeIcons.strokeRoundedRobot01,
+        // Mind: personas are hidden until this switch is on (T40b).
+        _ToggleSetting(
+          label: l10n.personas_label,
+          value: settings.personasEnabled,
+          onChanged: notifier.setPersonasEnabled,
         ),
-        _SectionActionButton(
-          icon: HugeIcons.strokeRoundedRefresh,
-          label: l10n.restore_builtin_personas,
-          onPressed: () async {
-            await ref
-                .read(personasNotifierProvider.notifier)
-                .restoreBuiltInPersonas();
-            if (context.mounted) {
-              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                SnackBar(content: Text(l10n.restore_builtin_personas_success)),
-              );
-            }
-          },
-        ),
+        if (settings.personasEnabled) ...[
+          _SectionActionButton(
+            icon: HugeIcons.strokeRoundedCompass01,
+            label: l10n.manage_personas,
+            onPressed: () => context.push(AppRoutes.personas),
+          ),
+          _DropdownSetting(
+            label: l10n.settings_default_persona,
+            currentValue: settings.defaultPersonaId,
+            items: personas,
+            onChanged: notifier.setDefaultPersona,
+            icon: HugeIcons.strokeRoundedRobot01,
+          ),
+          _SectionActionButton(
+            icon: HugeIcons.strokeRoundedRefresh,
+            label: l10n.restore_builtin_personas,
+            onPressed: () async {
+              await ref
+                  .read(personasNotifierProvider.notifier)
+                  .restoreBuiltInPersonas();
+              if (context.mounted) {
+                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                  SnackBar(
+                    content: Text(l10n.restore_builtin_personas_success),
+                  ),
+                );
+              }
+            },
+          ),
+        ],
       ],
     );
 

@@ -13,6 +13,7 @@ import 'package:localmind/core/components/anchored_menu.dart';
 import 'package:localmind/features/chat/providers/chat_providers.dart';
 import 'package:localmind/features/chat/data/export_service.dart';
 import 'package:localmind/features/servers/providers/server_providers.dart';
+import 'package:localmind/core/providers/app_providers.dart'; // Mind: T40b
 
 class ScreenAppBar extends ConsumerWidget {
   const ScreenAppBar({
@@ -43,6 +44,11 @@ class ScreenAppBar extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final messageSelectionMode = ref.watch(messageSelectionModeProvider);
     final selectedMessageIds = ref.watch(selectedMessageIdsProvider);
+    // Mind: the persona menu entry needs the Settings switch or a persona
+    // already set on this chat (T40b).
+    final personasEnabled = ref.watch(
+      settingsProvider.select((s) => s.personasEnabled),
+    );
 
     if (messageSelectionMode) {
       return SafeArea(
@@ -137,7 +143,8 @@ class ScreenAppBar extends ConsumerWidget {
                 key: const ValueKey('chat_more_menu'),
                 tooltip: MaterialLocalizations.of(context).showMenuTooltip,
                 icon: const HugeIcon(icon: HugeIcons.strokeRoundedMoreVertical),
-                onPressed: () => _openMenu(buttonContext, l10n),
+                onPressed: () =>
+                    _openMenu(buttonContext, l10n, personasEnabled),
               ),
             ),
           ],
@@ -148,7 +155,11 @@ class ScreenAppBar extends ConsumerWidget {
 
   /// Groups: this chat's settings, the saved chat, sharing it, and — set
   /// apart — clearing it. "New chat" lives in the app bar itself.
-  Future<void> _openMenu(BuildContext context, AppLocalizations l10n) async {
+  Future<void> _openMenu(
+    BuildContext context,
+    AppLocalizations l10n,
+    bool personasEnabled,
+  ) async {
     final isSavedChat = activeConversation != null && !isTemporary;
     final action = await showAnchoredMenu(context, [
       AnchoredMenuEntry(
@@ -156,13 +167,14 @@ class ScreenAppBar extends ConsumerWidget {
         icon: HugeIcons.strokeRoundedFilterHorizontal,
         label: l10n.chat_parameters_tooltip,
       ),
-      AnchoredMenuEntry(
-        value: 'persona',
-        icon: hasPersonas
-            ? HugeIcons.strokeRoundedExchange01
-            : HugeIcons.strokeRoundedRobot01,
-        label: hasPersonas ? l10n.change_persona : l10n.set_persona,
-      ),
+      if (personasEnabled || hasPersonas)
+        AnchoredMenuEntry(
+          value: 'persona',
+          icon: hasPersonas
+              ? HugeIcons.strokeRoundedExchange01
+              : HugeIcons.strokeRoundedRobot01,
+          label: hasPersonas ? l10n.change_persona : l10n.set_persona,
+        ),
       if (isSavedChat) ...[
         const AnchoredMenuEntry.divider(),
         AnchoredMenuEntry(
