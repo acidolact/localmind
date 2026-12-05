@@ -6,6 +6,7 @@ import dev.ustno.mind.asr.DictationError
 enum class BodyMessage {
     None, Recognizing, Waiting, Locked, NeedsMic, NeedsModel, ErrorLoad, ErrorRecognition, ErrorGeneric,
     ErrorNoModel, ErrorNotReady, ErrorNotSent, ErrorChat, ErrorInternal,
+    NoticeLimit, NoticeNothingHeard,
     DownloadRunning, DownloadWaiting, DownloadInstalling, DownloadFailed, DownloadNoStorage
 }
 
@@ -37,6 +38,16 @@ object PanelBodyLogic {
     const val BARS = 22
     const val MIN_SCALE = 0.12f
 
+    /** Mind (T42b): in [Phase.Editing] the code in `errorCode` says why the recording ended: nothing was heard. */
+    const val NOTHING_HEARD = "nothing_heard"
+
+    /** Mind (T42b): the line above the field after a recording that stopped at the limit or heard nothing. */
+    fun noticeMessage(code: String): BodyMessage = when (code) {
+        DictationError.LIMIT_REACHED -> BodyMessage.NoticeLimit
+        NOTHING_HEARD -> BodyMessage.NoticeNothingHeard
+        else -> BodyMessage.None
+    }
+
     fun planFor(
         phase: Phase,
         errorCode: String,
@@ -51,8 +62,9 @@ object PanelBodyLogic {
             progress = isDownloading(download), cancel = isDownloading(download),
         )
         Phase.Recording -> BodyPlan(true, false, true, false, false, true, BodyMessage.None)
-        Phase.Finishing -> BodyPlan(true, false, false, false, false, true, BodyMessage.Recognizing)
-        Phase.Editing -> BodyPlan(false, true, false, false, false, true, BodyMessage.None)
+        // Mind: "Recognizing…" is on the disabled main button only (T42b).
+        Phase.Finishing -> BodyPlan(true, false, false, false, false, true, BodyMessage.None)
+        Phase.Editing -> BodyPlan(false, true, false, false, false, true, noticeMessage(errorCode))
         Phase.Sending -> BodyPlan(
             false, false, false, true, hasAnswer, false,
             if (hasAnswer) BodyMessage.None else BodyMessage.Waiting,

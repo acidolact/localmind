@@ -22,7 +22,9 @@
     <string name="mind_panel_waiting">Жду ответа…</string>
     <string name="mind_panel_locked_body">Пока телефон заблокирован, Mind не слушает.</string>
     <string name="mind_panel_needs_mic_body">Для вопроса голосом нужен микрофон. Можно набрать вопрос текстом.</string>
-    <string name="mind_panel_needs_model_body">Модель распознавания еще не скачана. Скачайте ее или наберите вопрос текстом.</string>
+    <string name="mind_panel_needs_model_body">Модель распознавания еще не скачана (около 250 МБ, только по Wi-Fi). Скачайте ее или наберите вопрос текстом.</string>
+    <string name="mind_panel_notice_limit">Запись остановлена: достигнут предел.</string>
+    <string name="mind_panel_notice_nothing_heard">Не удалось расслышать. Скажите еще раз или наберите вопрос.</string>
     <string name="mind_panel_error_load">Не удалось загрузить модель распознавания. Попробуйте еще раз или наберите вопрос.</string>
     <string name="mind_panel_error_recognition">Не удалось распознать речь. Попробуйте еще раз.</string>
     <string name="mind_panel_error_generic">Что-то пошло не так. Попробуйте еще раз.</string>

@@ -22,7 +22,9 @@
     <string name="mind_panel_waiting">Waiting for the answer…</string>
     <string name="mind_panel_locked_body">Mind does not listen while the phone is locked.</string>
     <string name="mind_panel_needs_mic_body">Mind needs the microphone to hear your question. You can type it instead.</string>
-    <string name="mind_panel_needs_model_body">The speech model is not downloaded yet. Download it, or type your question.</string>
+    <string name="mind_panel_needs_model_body">The speech model is not downloaded yet (about 250 MB, over Wi-Fi only). Download it, or type your question.</string>
+    <string name="mind_panel_notice_limit">Recording stopped: the time limit was reached.</string>
+    <string name="mind_panel_notice_nothing_heard">Could not make out any speech. Say it again or type your question.</string>
     <string name="mind_panel_error_load">The speech model could not be loaded. Try again or type your question.</string>
     <string name="mind_panel_error_recognition">Could not recognize the speech. Try again.</string>
     <string name="mind_panel_error_generic">Something went wrong. Try again.</string>
