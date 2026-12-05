@@ -176,7 +176,7 @@ class AppSettings {
     this.showSystemMessagesInChat = true,
     this.calendarToolsEnabled = false,
     this.locationToolsEnabled = false,
-    this.autoCollapseThinking = false,
+    this.autoCollapseThinking = true, // Mind: collapsed by default
     this.showPromptProcessingIndicator = true,
     this.sendTemperature = true,
     this.sendTopP = true,
@@ -414,7 +414,7 @@ class AppSettings {
       'showSystemMessagesInChat': showSystemMessagesInChat,
       'calendarToolsEnabled': calendarToolsEnabled,
       'locationToolsEnabled': locationToolsEnabled,
-      'autoCollapseThinking': autoCollapseThinking,
+      'autoCollapseThinkingMind': autoCollapseThinking, // Mind: renamed key resets old false once
       'showPromptProcessingIndicator': showPromptProcessingIndicator,
       'sendTemperature': sendTemperature,
       'sendTopP': sendTopP,
@@ -496,7 +496,7 @@ class AppSettings {
       showSystemMessagesInChat: map['showSystemMessagesInChat'] ?? true,
       calendarToolsEnabled: map['calendarToolsEnabled'] ?? false,
       locationToolsEnabled: map['locationToolsEnabled'] ?? false,
-      autoCollapseThinking: map['autoCollapseThinking'] ?? false,
+      autoCollapseThinking: map['autoCollapseThinkingMind'] ?? true, // Mind: see toMap
       showPromptProcessingIndicator:
           map['showPromptProcessingIndicator'] ?? true,
       sendTemperature: map['sendTemperature'] ?? true,

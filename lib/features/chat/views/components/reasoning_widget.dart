@@ -149,7 +149,7 @@ class _ReasoningWidgetState extends ConsumerState<ReasoningWidget>
                 child: Row(
                   children: [
                     HugeIcon(
-                      icon: HugeIcons.strokeRoundedBrain,
+                      icon: HugeIcons.strokeRoundedIdea01,
                       size: 18,
                       color: isDark
                           ? AppColors.darkMutedText
