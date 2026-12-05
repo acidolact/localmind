@@ -7,12 +7,13 @@ import '../core/routes/app_routes.dart';
 import '../core/services/android_assistant_service.dart';
 import '../features/settings/views/mind_readiness_setting.dart';
 import '../features/settings/views/mind_trial_dictation.dart';
+import '../l10n/app_localizations.dart';
 import 'mind_example_phrases.dart';
 
 /// Mind (T49a): onboarding step "Mind as an assistant". It sits in the
 /// assembly layer because it reuses the readiness list from the settings
-/// feature (features must not import each other). Texts are in code, not in
-/// ARB, like the other Mind screens. Nothing is stored or logged here.
+/// feature (features must not import each other). Texts come from the ARB
+/// files. Nothing is stored or logged here.
 class MindOnboardingAssistantScreen extends ConsumerStatefulWidget {
   const MindOnboardingAssistantScreen({super.key});
 
@@ -59,11 +60,11 @@ class _MindOnboardingAssistantScreenState
   @override
   Widget build(BuildContext context) {
     if (_skipped) return const Scaffold();
-    final ru = Localizations.localeOf(context).languageCode == 'ru';
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(ru ? 'Mind как ассистент' : 'Mind as an assistant'),
+        title: Text(l10n.mind_onboarding_title),
         leading: IconButton(
           icon: const HugeIcon(icon: HugeIcons.strokeRoundedArrowLeft01),
           onPressed: () => context.pop(),
@@ -75,16 +76,7 @@ class _MindOnboardingAssistantScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                ru
-                    ? 'Долгое нажатие на кнопку «Домой» открывает быстрый '
-                          'вопрос. Для этого Mind должен быть ассистентом по '
-                          'умолчанию. Это можно сделать позже в настройках.'
-                    : 'A long press on the Home button opens the quick '
-                          'question. For that Mind must be the default '
-                          'assistant. You can do it later in settings.',
-                style: theme.textTheme.bodyLarge,
-              ),
+              Text(l10n.mind_onboarding_hint, style: theme.textTheme.bodyLarge),
               const SizedBox(height: 16),
               const Expanded(
                 child: SingleChildScrollView(
@@ -100,14 +92,12 @@ class _MindOnboardingAssistantScreenState
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _setRole,
-                child: Text(
-                  ru ? 'Назначить ассистентом' : 'Set as assistant',
-                ),
+                child: Text(l10n.mind_onboarding_set),
               ),
               const SizedBox(height: 8),
               TextButton(
                 onPressed: _next,
-                child: Text(ru ? 'Далее' : 'Next'),
+                child: Text(l10n.mind_onboarding_next),
               ),
             ],
           ),

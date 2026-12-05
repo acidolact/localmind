@@ -100,6 +100,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
         // A new show starts a new screen; files of earlier questions are swept by age.
         MindScreenStore.shared.beginShow(shownBy != null)
         MindScreenFiles.sweep(MindScreenFiles.dir(context), System.currentTimeMillis())
+        MindShotStore.shared.beginShow(shownBy != null) // Mind: the screenshot follows the screen text (T13c)
         MindReport.add("screen userDisabledShowContext=${runCatching { userDisabledShowContext }.getOrDefault(-1)}")
     }
 
@@ -139,6 +140,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     override fun onHide() {
         MindReport.add("onHide")
         detach()
+        if (shownBy === this) MindShotStore.shared.clear() // Mind: T13c
         if (shownBy === this) MindScreenStore.shared.clear()
         if (shownBy === this) {
             shownBy = null
@@ -150,6 +152,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     override fun onDestroy() {
         MindReport.add("onDestroy")
         detach()
+        if (shownBy === this) MindShotStore.shared.clear() // Mind: T13c
         if (shownBy === this) MindScreenStore.shared.clear()
         if (shownBy === this) {
             shownBy = null
@@ -350,6 +353,27 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
             "onHandleScreenshot arrived=${screenshot != null} " +
                 "size=${screenshot?.width}x${screenshot?.height}"
         )
+        keepShot(screenshot)
+    }
+
+    /** Keeps the screenshot as a JPEG in memory (never on disk, never logged) and reports numbers only. */
+    private fun keepShot(screenshot: Bitmap?) {
+        if (screenshot == null) return
+        val keyguard = context.getSystemService(KeyguardManager::class.java)
+        if (keyguard?.isKeyguardLocked == true) {
+            MindReport.add("screenshot not kept: phone locked")
+            return
+        }
+        runCatching { mindShotFromBitmap(screenshot) }
+            .onSuccess { shot ->
+                if (shot == null) {
+                    MindReport.add("screenshot not kept: could not be encoded or too big")
+                } else {
+                    MindShotStore.shared.put(shot)
+                    MindReport.add(shot.facts())
+                }
+            }
+            .onFailure { MindReport.add("screenshot failed ${it.javaClass.simpleName}") }
     }
 
     /**
