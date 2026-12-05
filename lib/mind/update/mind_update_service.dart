@@ -11,7 +11,37 @@ import 'mind_update_release.dart';
 const mindUpdateLastCheckKey = 'mind_update_last_check';
 
 /// Why a check failed.
-enum MindUpdateError { network, rateLimited, http, badResponse, unknown }
+enum MindUpdateError {
+  network,
+  rateLimited,
+  http,
+  badResponse,
+  unknown,
+
+  /// Download: size or SHA-256 differs from the release, file deleted.
+  badFile,
+
+  /// Download: the cache folder or file could not be written.
+  storage,
+
+  /// Download stopped by the user (not shown as an error).
+  cancelled,
+
+  /// Install answer `missing`.
+  installMissing,
+
+  /// Install answers `badPath`, `badSize`, `badPackage`.
+  installRejected,
+
+  /// Install answer `noHandler`.
+  noHandler,
+
+  /// No Kotlin side (`MissingPluginException`).
+  installUnavailable,
+
+  /// Install answer `error` or an unknown one.
+  installError,
+}
 
 /// A failed check. [statusCode] is set for [MindUpdateError.http].
 class MindUpdateException implements Exception {
