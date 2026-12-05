@@ -56,6 +56,10 @@
     <string name="mind_panel_approve_alarms">Открыть список будильников?</string>
     <string name="mind_panel_approve_next_alarm">Проверить ближайший будильник?</string>
     <string name="mind_panel_approve_map">Показать на карте?</string>
+    <string name="mind_panel_tool_calendar_events">Читаю календарь</string>
+    <string name="mind_panel_tool_calendar_new">Готовлю новое событие</string>
+    <string name="mind_panel_approve_calendar_events">Прочитать события календаря?</string>
+    <string name="mind_panel_approve_calendar_new">Создать событие в календаре?</string>
     <string name="mind_panel_tool_dial">Открываю набор номера: %1$s</string>
     <string name="mind_panel_tool_contact">Ищу в контактах: %1$s</string>
     <string name="mind_panel_approve_dial">Набрать %1$s?</string>

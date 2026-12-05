@@ -56,6 +56,10 @@
     <string name="mind_panel_approve_alarms">Open the alarm list?</string>
     <string name="mind_panel_approve_next_alarm">Check the next alarm?</string>
     <string name="mind_panel_approve_map">Show this on the map?</string>
+    <string name="mind_panel_tool_calendar_events">Reading the calendar</string>
+    <string name="mind_panel_tool_calendar_new">Preparing a new event</string>
+    <string name="mind_panel_approve_calendar_events">Read your calendar events?</string>
+    <string name="mind_panel_approve_calendar_new">Create an event in the calendar?</string>
     <string name="mind_panel_tool_dial">Opening the dialer: %1$s</string>
     <string name="mind_panel_tool_contact">Looking in contacts: %1$s</string>
     <string name="mind_panel_approve_dial">Dial %1$s?</string>
