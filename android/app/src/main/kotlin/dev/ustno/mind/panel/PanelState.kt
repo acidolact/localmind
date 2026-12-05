@@ -10,9 +10,19 @@ enum class DownloadUi { None, Running, WaitingNetwork, Installing, Failed, NoSto
  * A label under the text. The label with the id [SEARCH] is the web search switch: its [label] is empty, the view
  * writes the text; it keeps [selected] between questions.
  */
-data class Chip(val id: String, val label: String, val selected: Boolean, val enabled: Boolean) {
+data class Chip(
+    val id: String,
+    val label: String,
+    val selected: Boolean,
+    val enabled: Boolean,
+    /** Only for the label [SCREEN]: what it can offer now (the view writes the text). Null for other labels. */
+    val screen: ScreenInfo? = null,
+) {
     companion object {
         const val SEARCH = "search"
+
+        /** The "Screen" label: off at every call of the panel, never remembered. */
+        const val SCREEN = "screen"
     }
 }
 

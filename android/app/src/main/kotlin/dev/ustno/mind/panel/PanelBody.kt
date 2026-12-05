@@ -527,9 +527,20 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
     }
 
     private fun chipLabel(chip: Chip): String = when {
+        chip.id == Chip.SCREEN -> screenChipLabel(chip.screen)
         chip.id != Chip.SEARCH -> chip.label
         chip.enabled -> context.getString(R.string.mind_panel_search)
         else -> context.getString(R.string.mind_panel_search_setup)
+    }
+
+    private fun screenChipLabel(info: ScreenInfo?): String {
+        val label = info?.label ?: ScreenLabel.None
+        return when (label) {
+            ScreenLabel.Ready -> context.getString(R.string.mind_panel_screen_ready, info?.chars ?: 0)
+            ScreenLabel.Blocked -> context.getString(R.string.mind_panel_screen_blocked)
+            ScreenLabel.Disabled -> context.getString(R.string.mind_panel_screen_disabled)
+            ScreenLabel.None -> context.getString(R.string.mind_panel_screen_none)
+        }
     }
 
     private fun chipView(chip: Chip, p: BodyColors): TextView = TextView(context).apply {
