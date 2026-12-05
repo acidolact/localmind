@@ -42,6 +42,7 @@ import 'features/local_api/views/local_api_screen.dart';
 import 'features/lm_studio_catalog/views/lm_studio_model_browser_screen.dart';
 import 'features/sidebar/sidebar_drawer.dart';
 import 'features/sidebar/sidebar_widget.dart';
+import 'mind/mind_onboarding_assistant_screen.dart'; // Mind: assistant step (T49a)
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorKey = GlobalKey<NavigatorState>();
@@ -99,6 +100,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.onboardingTheme,
         pageBuilder: (context, state) =>
             const MaterialPage(child: OnboardingThemeScreen()),
+      ),
+      // Mind: assistant step before notifications (T49a).
+      GoRoute(
+        path: AppRoutes.onboardingAssistant,
+        pageBuilder: (context, state) =>
+            const MaterialPage(child: MindOnboardingAssistantScreen()),
       ),
       GoRoute(
         path: AppRoutes.onboardingNotifications,

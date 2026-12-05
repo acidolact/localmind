@@ -131,7 +131,8 @@ class _OnboardingThemeScreenState extends ConsumerState<OnboardingThemeScreen> {
                     width: double.infinity,
                     onPressed: () async {
                       if (context.mounted) {
-                        context.push(AppRoutes.onboardingNotifications);
+                        // Mind: assistant step first (T49a).
+                        context.push(AppRoutes.onboardingAssistant);
                       }
                     },
                     child: Text(
