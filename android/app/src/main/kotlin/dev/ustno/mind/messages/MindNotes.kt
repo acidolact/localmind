@@ -68,6 +68,12 @@ object MindNotes {
             .sortedByDescending { it.time }
     }
 
+    /** The message of one posted notification for the journal; null for other notifications and those of Mind. */
+    internal fun noteOf(context: Context, sbn: StatusBarNotification): MessageNote? {
+        if (sbn.packageName == context.packageName) return null
+        return MindMessageNotes.parse(fieldsOf(sbn), Telephony.Sms.getDefaultSmsPackage(context))
+    }
+
     /** Sends [text] through the reply button of the notification [key]. */
     fun reply(context: Context, key: String, text: String): ReplyResult {
         if (listener == null) return ReplyResult.NoAccess

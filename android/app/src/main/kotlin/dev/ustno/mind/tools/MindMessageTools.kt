@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import dev.ustno.mind.assist.MindReport
+import dev.ustno.mind.messages.MindMessageJournal
+import dev.ustno.mind.messages.MindMessageJournalStore
+import dev.ustno.mind.messages.MindMessageSettings
 import dev.ustno.mind.messages.MindNotes
 import dev.ustno.mind.messages.MindReplyPlans
 import dev.ustno.mind.messages.ReplyIntent
@@ -54,7 +57,14 @@ object MindMessageTools {
 
     private fun read(app: Context, plan: MessageToolPlan.Read): Map<String, Any?> {
         problem(app)?.let { return it }
-        val text = MindMessagePlans.readText(MindNotes.messages(app), plan.name, plan.app, System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        val notes = MindNotes.messages(app)
+        val base = MindMessagePlans.readText(notes, plan.name, plan.app, now)
+        // Mind: the swiped messages of the notification journal (T32g); nothing when the journal is off.
+        val gone = MindMessageJournal.gone(
+            MindMessageJournalStore.load(app), notes, now, MindMessageSettings.journalDays(app)
+        )
+        val text = MindMessageJournal.withJournal(base, MindMessageJournal.section(gone, plan.name, plan.app, now))
         return answer(true, text, null)
     }
 

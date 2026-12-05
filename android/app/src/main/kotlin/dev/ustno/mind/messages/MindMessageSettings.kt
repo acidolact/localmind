@@ -8,7 +8,6 @@ import android.provider.Settings
 import dev.ustno.mind.assist.MindReport
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
-import java.io.File
 
 /**
  * The "Messages" block of the assistant settings: whether notification access is on, a button to the system page,
@@ -38,7 +37,7 @@ object MindMessageSettings {
 
     /** Deletes the journal file, if there is one. */
     fun clearJournal(context: Context) {
-        runCatching { File(context.noBackupFilesDir, JOURNAL_FILE).delete() }
+        MindMessageJournalStore.erase(context)
     }
 
     /** Listens on the engine of [messenger]. Safe to call again for the same engine: the handler is replaced. */
