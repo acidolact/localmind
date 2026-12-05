@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:localmind/features/chat/data/mind_android_tools.dart';
 import 'package:localmind/features/chat/data/mind_contact_tools.dart';
 import 'package:localmind/features/chat/data/mind_message_tools.dart';

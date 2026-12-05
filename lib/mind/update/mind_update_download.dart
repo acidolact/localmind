@@ -75,7 +75,8 @@ class MindUpdateDownloader {
     required Dio dio,
     Future<Directory> Function()? tempDir,
     MethodChannel? channel,
-  }) : _dio = dio,
+  }) : // ignore: prefer_initializing_formals
+       _dio = dio,
        _tempDir = tempDir ?? getTemporaryDirectory,
        _channel = channel ?? const MethodChannel(mindUpdateChannelName);
 

@@ -59,7 +59,9 @@ class MindUpdateService {
     required Dio dio,
     required SharedPreferences prefs,
     DateTime Function()? now,
-  }) : _dio = dio,
+  }) : // ignore: prefer_initializing_formals
+       _dio = dio,
+       // ignore: prefer_initializing_formals
        _prefs = prefs,
        _now = now ?? DateTime.now;
 

@@ -1035,13 +1035,11 @@ class _SettingsSectionCard extends StatelessWidget {
     super.key,
     required this.title,
     required this.children,
-    this.badges = const [],
     this.footer,
   });
 
   final String title;
   final List<Widget> children;
-  final List<Widget> badges;
   final String? footer;
 
   @override
@@ -1078,7 +1076,6 @@ class _SettingsSectionCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (badges.isNotEmpty) ...[const SizedBox(width: 8), ...badges],
               ],
             ),
           ),
