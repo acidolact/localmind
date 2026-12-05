@@ -131,6 +131,12 @@ String? _draft(Object? value) {
   return cut.isEmpty ? null : cut;
 }
 
+/// Mind: the reply text the person wrote in the panel for [tool], cleaned as
+/// the model text is; null when the tool is not `reply_message` or nothing is
+/// left. Null means the reply is refused, not sent.
+String? mindEditedReply(String tool, String text) =>
+    tool == mindReplyMessageTool ? _draft(text) : null;
+
 /// A phone number as digits with an optional leading plus, 3 to 15 digits;
 /// null for anything else.
 String? _phone(String raw) {
