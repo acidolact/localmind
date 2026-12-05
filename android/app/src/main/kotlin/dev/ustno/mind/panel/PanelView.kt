@@ -181,7 +181,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
 
     fun render(state: PanelState) {
         last = state
-        bottom = PanelLayout.bottomFor(state.phase)
+        bottom = PanelLayout.bottomFor(state.phase, state.errorCode)
         val label = when (bottom.main) {
             MainLabel.Send -> R.string.mind_panel_send
             MainLabel.AskAgain -> R.string.mind_panel_ask_again
@@ -191,6 +191,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             MainLabel.AllowMic -> R.string.mind_panel_allow_mic
             MainLabel.DownloadModel -> R.string.mind_panel_download_model
             MainLabel.Unlock -> R.string.mind_panel_unlock
+            MainLabel.OpenMind -> R.string.mind_panel_open_mind
         }
         main.setText(label)
         main.contentDescription = context.getString(label)

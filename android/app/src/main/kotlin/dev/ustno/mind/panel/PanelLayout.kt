@@ -1,7 +1,7 @@
 package dev.ustno.mind.panel
 
 /** What the main button says. The view maps each value to a string resource. */
-enum class MainLabel { Send, AskAgain, TryAgain, Stop, Recognizing, AllowMic, DownloadModel, Unlock }
+enum class MainLabel { Send, AskAgain, TryAgain, Stop, Recognizing, AllowMic, DownloadModel, Unlock, OpenMind }
 
 /** What the button right of the main one does. */
 enum class SideButton { Hidden, Text, AddMore }
@@ -40,7 +40,7 @@ object PanelLayout {
     /** How long the main button was held. Both times come from the same clock (MotionEvent.downTime, eventTime). */
     fun heldMs(downTime: Long, upTime: Long): Long = maxOf(0L, upTime - downTime)
 
-    fun bottomFor(phase: Phase): Bottom = when (phase) {
+    fun bottomFor(phase: Phase, errorCode: String = ""): Bottom = when (phase) {
         Phase.Idle -> Bottom(MainLabel.Send, false, false, SideButton.Hidden)
         Phase.Locked -> Bottom(MainLabel.Unlock, false, false, SideButton.Hidden)
         Phase.NeedsMic -> Bottom(MainLabel.AllowMic, true, false, SideButton.Text)
@@ -50,6 +50,9 @@ object PanelLayout {
         Phase.Editing -> Bottom(MainLabel.Send, true, false, SideButton.AddMore)
         Phase.Sending -> Bottom(MainLabel.Stop, true, false, SideButton.Hidden)
         Phase.Answer -> Bottom(MainLabel.AskAgain, true, false, SideButton.Text)
-        Phase.Error -> Bottom(MainLabel.TryAgain, true, false, SideButton.Text)
+        Phase.Error -> Bottom(
+            if (errorCode == AskError.NO_MODEL) MainLabel.OpenMind else MainLabel.TryAgain,
+            true, false, SideButton.Text,
+        )
     }
 }

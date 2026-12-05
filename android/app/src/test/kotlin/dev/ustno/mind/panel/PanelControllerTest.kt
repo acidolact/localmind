@@ -340,6 +340,41 @@ class PanelControllerTest {
         assertEquals("вопрос", c.state.text)
     }
 
+    @Test fun tapAfterAnswerFailureAsksTheSameQuestionAgain() {
+        val c = editing("вопрос")
+        c.handle(PanelEvent.Send)
+        c.handle(PanelEvent.AnswerFailed(1, "chat"))
+        val effects = c.handle(PanelEvent.MainUp(0))
+        assertEquals(Phase.Sending, c.state.phase)
+        assertEquals("", c.state.errorCode)
+        assertFalse(c.state.retry)
+        val question = (effects.single() as PanelEffect.Ask).question
+        assertEquals("вопрос", question.text)
+        assertEquals(2, question.id)
+        c.handle(PanelEvent.AnswerDone(1, "старый"))
+        assertEquals(Phase.Sending, c.state.phase)
+        c.handle(PanelEvent.AnswerDone(2, "ответ"))
+        assertEquals(Phase.Answer, c.state.phase)
+    }
+
+    @Test fun typingAfterAnswerFailureTurnsRetryOff() {
+        val c = editing("вопрос")
+        c.handle(PanelEvent.Send)
+        c.handle(PanelEvent.AnswerFailed(1, "chat"))
+        assertEquals(true, c.state.retry)
+        c.handle(PanelEvent.EditText)
+        assertEquals(Phase.Editing, c.state.phase)
+        assertFalse(c.state.retry)
+    }
+
+    @Test fun tapOnNoModelErrorOpensMind() {
+        val c = editing("вопрос")
+        c.handle(PanelEvent.Send)
+        c.handle(PanelEvent.AnswerFailed(1, AskError.NO_MODEL))
+        assertEquals(listOf(PanelEffect.OpenInChat, PanelEffect.Hide), c.handle(PanelEvent.MainUp(0)))
+        assertEquals(Phase.Idle, c.state.phase)
+    }
+
     @Test fun tapWhileSendingStopsAnswerAndKeepsPartText() {
         val c = editing("вопрос")
         c.handle(PanelEvent.Send)

@@ -25,6 +25,13 @@ class PanelLayoutTest {
         assertEquals(0L, PanelLayout.heldMs(1000L, 900L))
     }
 
+    @Test fun errorButtonOpensMindOnlyWithoutModel() {
+        assertEquals(MainLabel.TryAgain, PanelLayout.bottomFor(Phase.Error).main)
+        assertEquals(MainLabel.TryAgain, PanelLayout.bottomFor(Phase.Error, AskError.CHAT).main)
+        assertEquals(MainLabel.OpenMind, PanelLayout.bottomFor(Phase.Error, AskError.NO_MODEL).main)
+        assertTrue(PanelLayout.bottomFor(Phase.Error, AskError.NO_MODEL).mainEnabled)
+    }
+
     @Test fun everyPhaseHasButtons() {
         Phase.values().forEach { PanelLayout.bottomFor(it) }
     }
