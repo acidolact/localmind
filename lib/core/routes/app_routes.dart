@@ -8,6 +8,8 @@ class AppRoutes {
   static const String onboardingModelDownload = '/onboarding/model-download';
   static const String onboardingTheme = '/onboarding/theme';
   static const String onboardingNotifications = '/onboarding/notifications';
+  // Mind: assistant step (T49a).
+  static const String onboardingAssistant = '/onboarding/assistant';
   static const String servers = '/servers';
   static const String addServer = '/servers/add';
   static const String personas = '/personas';
