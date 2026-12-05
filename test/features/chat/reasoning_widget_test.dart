@@ -88,7 +88,7 @@ void main() {
     );
 
     testWidgets(
-      'default settings keep the bubble expanded after generation (issue #28)',
+      'default settings collapse the bubble after generation (Mind)',
       (tester) async {
         // No settings override: relies on the default value of autoCollapseThinking.
         await tester.pumpWidget(
@@ -103,13 +103,20 @@ void main() {
         final sizeTransition = tester.widget<SizeTransition>(
           find.byType(SizeTransition),
         );
-        expect(sizeTransition.sizeFactor.value, 1.0);
-        expect(
-          find.text('The answer lived inside the thinking block'),
-          findsOneWidget,
-        );
+        expect(sizeTransition.sizeFactor.value, 0.0);
       },
     );
+
+    test('old saved autoCollapseThinking=false is ignored (Mind)', () {
+      final settings = AppSettings.fromMap({'autoCollapseThinking': false});
+      expect(settings.autoCollapseThinking, isTrue);
+    });
+
+    test('new key autoCollapseThinkingMind round-trips (Mind)', () {
+      final saved = AppSettings(autoCollapseThinking: false).toMap();
+      expect(saved['autoCollapseThinkingMind'], isFalse);
+      expect(AppSettings.fromMap(saved).autoCollapseThinking, isFalse);
+    });
 
     testWidgets('is expanded while isStreaming is true', (tester) async {
       await tester.pumpWidget(
