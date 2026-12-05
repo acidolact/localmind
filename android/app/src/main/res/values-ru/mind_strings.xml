@@ -80,4 +80,5 @@
     <string name="mind_diag_asr_installing">Проверка файлов модели</string>
     <string name="mind_diag_asr_dictate">Отладка: надиктовать движком приложения</string>
     <string name="mind_diag_asr_stop">Остановить диктовку</string>
+    <string name="mind_notes_listener_label">Mind: сообщения для ассистента</string>
 </resources>

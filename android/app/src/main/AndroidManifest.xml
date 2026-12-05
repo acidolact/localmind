@@ -176,6 +176,19 @@
             android:name="dev.ustno.mind.assist.MindDiagnosticsActivity"
             android:exported="false"
             android:taskAffinity="" />
+        <!-- Mind: message notifications for the assistant (T32). Works only after the owner turns on notification access. -->
+        <service
+            android:name="dev.ustno.mind.messages.MindNotificationListener"
+            android:label="@string/mind_notes_listener_label"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.notification.default_filter_types"
+                android:value="conversations|alerting" />
+        </service>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
