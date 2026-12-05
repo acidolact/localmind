@@ -20,6 +20,8 @@ import '../features/chat/data/tools/web/web_tool_provider.dart'
 import '../features/chat/providers/chat_notifier.dart' show chatProvider;
 import '../features/chat/providers/confirm_search_next_provider.dart'
     show confirmSearchNextProvider;
+import '../features/chat/providers/mind_screen_next_provider.dart'
+    show mindScreenNextProvider;
 import '../features/chat/providers/mind_search_off_next_provider.dart'
     show mindSearchOffNextProvider;
 import '../features/chat/providers/tooling_providers.dart'
@@ -81,6 +83,32 @@ List<Map<String, String>> mindSourcesFrom(Iterable<ToolEvent> events) {
   }
   return out;
 }
+
+/// The screen the panel attached to a question: [note] for the chat history,
+/// [text] for this request only. Never logged.
+class MindScreenPart {
+  const MindScreenPart(this.note, this.text);
+
+  final String note;
+  final String text;
+}
+
+/// Reads the `screen` argument of `ask`: `{note, text}`. Null when it is
+/// missing or has no text. The note is one line without square brackets.
+MindScreenPart? mindScreenFrom(Object? raw) {
+  if (raw is! Map) return null;
+  final text = raw['text'];
+  if (text is! String || text.trim().isEmpty) return null;
+  final note = raw['note'];
+  final clean = note is String
+      ? note.replaceAll(RegExp(r'[\[\]]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim()
+      : '';
+  return MindScreenPart(clean, text);
+}
+
+/// The question with the note of the attached screen at its end.
+String mindWithScreenNote(String text, String note) =>
+    note.isEmpty ? text : '$text\n\n[$note]';
 
 class _Target {
   const _Target.ok(this.label, this.vision, [this.tools = false])
@@ -369,6 +397,7 @@ class QuickAskController {
   Future<void> _run(int epoch, Map<Object?, Object?> args) async {
     final text = (args['text'] ?? '').toString().trim();
     final files = _files(args['files']);
+    final screen = mindScreenFrom(args['screen']);
     if (text.isEmpty && files.isEmpty) {
       _fail('empty', 'The question is empty');
       return;
@@ -427,16 +456,21 @@ class QuickAskController {
     if (args['confirmSearch'] == true) {
       _container.read(confirmSearchNextProvider.notifier).set(true);
     }
+    // Mind: the screen text rides on this request only (T13b).
+    if (screen != null) {
+      _container.read(mindScreenNextProvider.notifier).set(screen.text);
+    }
     _sendStarted = true;
     // The send takes both flags before its first await; clear what it left.
     final sent = notifier.sendMessage(
-      text,
+      screen == null ? text : mindWithScreenNote(text, screen.note),
       attachments: files.isEmpty ? null : files,
     );
     _container.read(webSearchNextProvider.notifier).set(false);
     _container.read(confirmSearchNextProvider.notifier).set(false);
     _container.read(mindSearchOffNextProvider.notifier).set(false);
     _container.read(turnInstructionProvider.notifier).clear();
+    _container.read(mindScreenNextProvider.notifier).set(null);
     _schedule();
 
     await sent;

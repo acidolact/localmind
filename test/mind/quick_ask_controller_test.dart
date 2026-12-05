@@ -19,6 +19,7 @@ import 'package:localmind/features/chat/providers/chat_params_providers.dart';
 import 'package:localmind/features/chat/providers/chat_service_providers.dart';
 import 'package:localmind/features/chat/data/mind_tool_policy.dart';
 import 'package:localmind/features/chat/providers/confirm_search_next_provider.dart';
+import 'package:localmind/features/chat/providers/mind_screen_next_provider.dart';
 import 'package:localmind/features/chat/providers/mind_search_off_next_provider.dart';
 import 'package:localmind/features/chat/providers/web_search_next_provider.dart';
 import 'package:localmind/features/chat/providers/model_selection_providers.dart';
@@ -437,6 +438,112 @@ void main() {
     await _pump();
     expect(tools.executed, ['web.search']);
     await answer('Dogs.');
+  });
+
+  test('screen text rides on this request only, the chat keeps a note', () async {
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Summarize this',
+        'newConversation': true,
+        'screen': {
+          'note': 'screen of the app Notes',
+          'text': "Text copied from the user's screen.\n--- page ---\nPAGE-TEXT",
+        },
+      }),
+    );
+    await _pump();
+    final sent = chat.requests.single
+        .where((m) => m.role == MessageRole.user)
+        .last;
+    expect(sent.content, contains('PAGE-TEXT'));
+    expect(sent.content, contains('Summarize this'));
+    final kept = rig.container
+        .read(chatProvider)
+        .messages
+        .where((m) => m.role == MessageRole.user)
+        .single;
+    expect(kept.content, 'Summarize this\n\n[screen of the app Notes]');
+    expect(kept.content, isNot(contains('PAGE-TEXT')));
+    expect(rig.container.read(mindScreenNextProvider), isNull);
+    await answer('Done.');
+  });
+
+  test('the next question of the panel does not carry the screen text',
+      () async {
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Summarize this',
+        'newConversation': true,
+        'screen': {'note': 'screen of the app Notes', 'text': 'PAGE-TEXT'},
+      }),
+    );
+    await _pump();
+    await answer('One');
+
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r2',
+        'text': 'And then?',
+        'newConversation': false,
+      }),
+    );
+    await _pump();
+    final users = chat.requests.last
+        .where((m) => m.role == MessageRole.user)
+        .map((m) => m.content)
+        .join('\n');
+    expect(users, isNot(contains('PAGE-TEXT')));
+    expect(users, contains('[screen of the app Notes]'));
+    expect(users, contains('And then?'));
+    await answer('Two');
+  });
+
+  test('without a screen or with an empty one nothing is added', () async {
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Hello',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    expect(
+      chat.requests.single.where((m) => m.role == MessageRole.user).last.content,
+      'Hello',
+    );
+    await answer('Hi');
+
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r2',
+        'text': 'Again',
+        'newConversation': true,
+        'screen': {'note': 'screen of the app Notes', 'text': '   '},
+      }),
+    );
+    await _pump();
+    expect(
+      chat.requests.last.where((m) => m.role == MessageRole.user).last.content,
+      'Again',
+    );
+    await answer('Hi again');
+  });
+
+  test('the screen argument is read safely', () {
+    expect(mindScreenFrom(null), isNull);
+    expect(mindScreenFrom('x'), isNull);
+    expect(mindScreenFrom({'note': 'a', 'text': ''}), isNull);
+    final part = mindScreenFrom({'note': 'a [b]\nc', 'text': 'T'})!;
+    expect(part.note, 'a b c');
+    expect(part.text, 'T');
+    expect(mindScreenFrom({'text': 'T'})!.note, '');
+    expect(mindWithScreenNote('Q', ''), 'Q');
+    expect(mindWithScreenNote('Q', 'n'), 'Q\n\n[n]');
   });
 
   test('stop ends the reply', () async {
