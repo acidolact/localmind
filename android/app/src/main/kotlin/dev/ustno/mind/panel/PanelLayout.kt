@@ -40,6 +40,9 @@ object PanelLayout {
     /** Mind (T45c): the read-aloud switch of the header is shown in every phase but a hidden and a locked panel. */
     fun speakToggleShown(phase: Phase): Boolean = phase != Phase.Idle && phase != Phase.Locked
 
+    /** Mind (T45c2): the search switch of the header is shown in the same phases as the read-aloud switch. */
+    fun searchToggleShown(phase: Phase): Boolean = speakToggleShown(phase)
+
     /** The "New dialog" button: after an answer; after an error only when earlier questions are in the feed. */
     fun newDialogVisible(phase: Phase, hasHistory: Boolean): Boolean = when (phase) {
         Phase.Answer -> true

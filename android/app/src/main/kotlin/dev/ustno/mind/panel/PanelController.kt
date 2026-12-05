@@ -406,7 +406,9 @@ class PanelController(
 
     /** A touch on a label: only where the row of labels is shown and only when the label is enabled. */
     private fun toggleChip(id: String): List<PanelEffect> {
-        val shown = state.phase == Phase.Recording || state.phase == Phase.Finishing || state.phase == Phase.Editing
+        val inputPhase = state.phase == Phase.Recording || state.phase == Phase.Finishing || state.phase == Phase.Editing
+        // Mind (T45c2): the search switch is in the header, so it works in every phase with a header.
+        val shown = if (id == Chip.SEARCH) PanelLayout.searchToggleShown(state.phase) else inputPhase
         if (!shown) return emptyList()
         val chip = state.chips.firstOrNull { it.id == id } ?: return emptyList()
         if (!chip.enabled) return emptyList()

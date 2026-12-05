@@ -101,8 +101,12 @@ object PanelBodyLogic {
     /** Percent for the text: steps of 5, so a screen reader does not read every second. */
     fun shownPercent(percent: Int): Int = percent.coerceIn(0, 100) / 5 * 5
 
-    // Mind: an unavailable "Screen" label is hidden; the search label stays, it calls to set search up (T46b).
-    fun visibleChips(chips: List<Chip>): List<Chip> = chips.filter { it.id != Chip.SCREEN || it.enabled }
+    // Mind: an unavailable "Screen" label is hidden; the search switch lives in the header, not in this row (T45c2).
+    fun visibleChips(chips: List<Chip>): List<Chip> =
+        chips.filter { it.id != Chip.SEARCH && (it.id != Chip.SCREEN || it.enabled) }
+
+    /** Mind (T45c2): the search switch for the header, or null while the state has none. */
+    fun searchChip(chips: List<Chip>): Chip? = chips.firstOrNull { it.id == Chip.SEARCH }
 
     fun isError(kind: BodyMessage): Boolean = kind == BodyMessage.ErrorLoad ||
         kind == BodyMessage.ErrorRecognition ||
