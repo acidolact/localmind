@@ -7,15 +7,15 @@ private const val NOTE_NAME_LIMIT = 60
 
 /**
  * What the "Screen" label of the panel offers for [snapshot]. [assistDisabled]: the person switched the screen
- * text off in the system settings. Numbers only, no text.
+ * text off in the system settings. [hasShot]: a screenshot is held. Numbers only, no text.
  */
-fun mindScreenInfo(snapshot: ScreenSnapshot?, assistDisabled: Boolean): ScreenInfo {
+fun mindScreenInfo(snapshot: ScreenSnapshot?, assistDisabled: Boolean, hasShot: Boolean = false): ScreenInfo {
     if (snapshot != null) {
         val empty = snapshot.read.text.isBlank() && snapshot.read.selected.isBlank()
-        if (!empty) return ScreenInfo(ScreenLabel.Ready, mindScreenFileText(snapshot).length)
-        if (snapshot.read.blocked) return ScreenInfo(ScreenLabel.Blocked)
+        if (!empty) return ScreenInfo(ScreenLabel.Ready, mindScreenFileText(snapshot).length, shot = hasShot)
+        if (snapshot.read.blocked) return ScreenInfo(ScreenLabel.Blocked, shot = hasShot)
     }
-    return ScreenInfo(if (assistDisabled) ScreenLabel.Disabled else ScreenLabel.None)
+    return ScreenInfo(if (assistDisabled) ScreenLabel.Disabled else ScreenLabel.None, shot = hasShot)
 }
 
 /**
