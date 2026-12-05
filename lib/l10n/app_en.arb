@@ -4107,5 +4107,7 @@
   "mind_example_phrases_title": "Try saying",
   "mind_example_phrase_1": "Explain in simple words how a rainbow forms.",
   "mind_example_phrase_2": "Translate “good evening” into French.",
-  "mind_example_phrase_3": "Write a short polite message that I will be late."
+  "mind_example_phrase_3": "Write a short polite message that I will be late.",
+  "mind_update_check": "Check for updates",
+  "mind_update_check_hint": "Looks for a new version on GitHub"
 }
