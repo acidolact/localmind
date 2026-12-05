@@ -72,6 +72,8 @@ class PanelController(
         // Mind: the feed of the dialog survives a new question; closing the panel wipes it.
         history = if (closing) emptyList() else historyAfter(),
         newDialog = !closing && state.newDialog,
+        // Mind: the read-aloud switch survives a question, not a closed or locked panel (T39).
+        speakMode = !closing && phase != Phase.Locked && state.speakMode,
     )
 
     /** The feed after the current state is left: an answered question joins it; an answer in the chat ends it. */
@@ -346,8 +348,12 @@ class PanelController(
     }
 
     private fun answerDone(id: Int, text: String): List<PanelEffect> {
-        if (current(id)) state = state.copy(phase = Phase.Answer, answer = text, approval = null, newDialog = false)
-        return emptyList()
+        if (!current(id)) return emptyList()
+        state = state.copy(phase = Phase.Answer, answer = text, approval = null, newDialog = false)
+        // Mind: the read-aloud switch is on: the new answer is read at once (T39).
+        if (!state.speakMode || text.isBlank()) return emptyList()
+        state = state.copy(speaking = true)
+        return listOf(PanelEffect.SpeakAnswer)
     }
 
     private fun copyAnswer(): List<PanelEffect> {
@@ -374,14 +380,15 @@ class PanelController(
         return emptyList()
     }
 
-    /** Starts or stops the reading of the finished answer. */
+    /** Mind (T39): switches the reading mode. On: read this answer and every next one. Off: stop the voice. */
     private fun speak(): List<PanelEffect> {
         if (state.phase != Phase.Answer || state.answer.isBlank()) return emptyList()
-        if (state.speaking) {
-            state = state.copy(speaking = false)
-            return listOf(PanelEffect.StopSpeaking)
+        if (state.speakMode) {
+            val wasSpeaking = state.speaking
+            state = state.copy(speakMode = false, speaking = false)
+            return if (wasSpeaking) listOf(PanelEffect.StopSpeaking) else emptyList()
         }
-        state = state.copy(speaking = true)
+        state = state.copy(speakMode = true, speaking = true)
         return listOf(PanelEffect.SpeakAnswer)
     }
 

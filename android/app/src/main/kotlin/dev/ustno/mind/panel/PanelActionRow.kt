@@ -60,12 +60,12 @@ class PanelActionRow(context: Context, private val send: (PanelEvent) -> Unit) :
 
         copyButton.setText(if (state.copied) R.string.mind_panel_copied else R.string.mind_panel_copy)
         paint(copyButton, p.card, p.text)
-        // The state of read aloud is seen in the row: filled with the accent while it speaks.
-        speakButton.setText(if (state.speaking) R.string.mind_panel_speak_stop_short else R.string.mind_panel_speak)
+        // Mind (T39): read aloud is a switch; the row shows it: filled with the accent while the mode is on.
+        speakButton.setText(if (state.speakMode) R.string.mind_panel_speak_on else R.string.mind_panel_speak)
         speakButton.contentDescription = context.getString(
-            if (state.speaking) R.string.mind_panel_speak_stop else R.string.mind_panel_speak,
+            if (state.speakMode) R.string.mind_panel_speak_off else R.string.mind_panel_speak,
         )
-        paint(speakButton, if (state.speaking) p.accent else p.card, if (state.speaking) p.accentInk else p.text)
+        paint(speakButton, if (state.speakMode) p.accent else p.card, if (state.speakMode) p.accentInk else p.text)
         paint(newDialogButton, p.card, p.text)
     }
 
