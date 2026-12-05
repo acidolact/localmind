@@ -74,10 +74,18 @@ object MindToolPlans {
     const val EXTRA_LENGTH = "android.intent.extra.alarm.LENGTH"
 
     const val YANDEX_MAPS = "yandexmaps://maps.yandex.ru/?text="
+    const val YANDEX_ROUTE = "yandexmaps://maps.yandex.ru/?rtext="
+    const val DGIS_SEARCH = "dgis://2gis.ru/search/"
     const val GEO = "geo:0,0?q="
+
+    /** Values of the map app setting, as the Dart side sends them in `app`. */
+    const val APP_YANDEX = "yandex"
+    const val APP_2GIS = "2gis"
+    const val APP_OTHER = "other"
 
     private const val MAX_LABEL = 80
     private const val MAX_QUERY = 200
+    private const val MAX_APP = 20
     private const val MAX_TIMER_SECONDS = 86_400
     private const val NO_CLOCK = "No app that sets alarms was found on this phone. Tell the user."
     private val WHITESPACE = Regex("\\s+")
@@ -181,15 +189,42 @@ object MindToolPlans {
     private fun openMap(args: Map<*, *>?): ToolPlan {
         val query = textArg(args, "query", MAX_QUERY)
             ?: return ToolPlan.Invalid("query is required: the address or place to show. Ask the user where.")
-        val encoded = URLEncoder.encode(query, "UTF-8").replace("+", "%20")
+        val encoded = encode(query)
+        val route = args?.get("route") == true
+        val from = if (route) textArg(args, "from", MAX_QUERY) else null
+        val yandex = if (route) {
+            IntentSpec(ACTION_VIEW, YANDEX_ROUTE + encode(from.orEmpty()) + "~" + encoded + "&rtt=auto")
+        } else {
+            IntentSpec(ACTION_VIEW, YANDEX_MAPS + encoded)
+        }
+        // 2GIS routes need coordinates, so for an address it opens the search and the person taps the route button.
+        val dgis = IntentSpec(ACTION_VIEW, DGIS_SEARCH + encoded)
+        val geo = IntentSpec(ACTION_VIEW, GEO + encoded)
+        val intents = when (textArg(args, "app", MAX_APP)) {
+            APP_YANDEX -> listOf(yandex, geo)
+            APP_2GIS -> listOf(dgis, geo)
+            APP_OTHER -> listOf(geo)
+            else -> listOf(yandex, dgis, geo)
+        }
+        val okText = if (route) {
+            buildString {
+                append("The map is open with a route")
+                if (from != null) append(" from \"").append(from).append('"')
+                append(" to \"").append(query).append("\". ")
+                append("If the app shows only a search, the user taps the route button.")
+            }
+        } else {
+            "The map is open with the search \"$query\"."
+        }
         return ToolPlan.Launch(
-            // Yandex Maps first; any other map app that understands geo: second.
-            intents = listOf(IntentSpec(ACTION_VIEW, YANDEX_MAPS + encoded), IntentSpec(ACTION_VIEW, GEO + encoded)),
-            okText = "The map is open with the search \"$query\".",
+            intents = intents,
+            okText = okText,
             noAppText = "No map app was found on this phone. Tell the user.",
             leavesPanel = true,
         )
     }
+
+    private fun encode(text: String): String = URLEncoder.encode(text, "UTF-8").replace("+", "%20")
 
     /** A whole number from a number; null when there is none or it has a fraction. */
     private fun intArg(args: Map<*, *>?, key: String): Int? {

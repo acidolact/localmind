@@ -81,14 +81,66 @@ class MindToolPlansTest {
         assertEquals(ToolPlan.NextAlarm, MindToolPlans.plan("next_alarm", null))
     }
 
-    @Test fun mapTriesYandexThenGeo() {
+    @Test fun mapTriesYandexThen2gisThenGeo() {
         val plan = launch("open_map", mapOf("query" to " Tverskaya 1 & more "))
-        assertEquals(2, plan.intents.size)
+        assertEquals(3, plan.intents.size)
         assertEquals("android.intent.action.VIEW", plan.intents[0].action)
         assertEquals("yandexmaps://maps.yandex.ru/?text=Tverskaya%201%20%26%20more", plan.intents[0].data)
-        assertEquals("geo:0,0?q=Tverskaya%201%20%26%20more", plan.intents[1].data)
+        assertEquals("dgis://2gis.ru/search/Tverskaya%201%20%26%20more", plan.intents[1].data)
+        assertEquals("geo:0,0?q=Tverskaya%201%20%26%20more", plan.intents[2].data)
         assertTrue(plan.leavesPanel)
         assertEquals("The map is open with the search \"Tverskaya 1 & more\".", plan.okText)
+    }
+
+    @Test fun mapAppSettingChoosesTheOrder() {
+        fun datas(app: String): List<String?> =
+            launch("open_map", mapOf("query" to "cafe", "app" to app)).intents.map { it.data }
+        val yandex = "yandexmaps://maps.yandex.ru/?text=cafe"
+        val dgis = "dgis://2gis.ru/search/cafe"
+        val geo = "geo:0,0?q=cafe"
+        assertEquals(listOf(yandex, geo), datas("yandex"))
+        assertEquals(listOf(dgis, geo), datas("2gis"))
+        assertEquals(listOf(geo), datas("other"))
+        assertEquals(listOf(yandex, dgis, geo), datas("auto"))
+        assertEquals(listOf(yandex, dgis, geo), datas("bogus"))
+    }
+
+    @Test fun routeToAnAddress() {
+        val plan = launch("open_map", mapOf("query" to "Тверская 1", "route" to true))
+        assertEquals(3, plan.intents.size)
+        assertEquals(
+            "yandexmaps://maps.yandex.ru/?rtext=~%D0%A2%D0%B2%D0%B5%D1%80%D1%81%D0%BA%D0%B0%D1%8F%201&rtt=auto",
+            plan.intents[0].data,
+        )
+        assertEquals(
+            "dgis://2gis.ru/search/%D0%A2%D0%B2%D0%B5%D1%80%D1%81%D0%BA%D0%B0%D1%8F%201",
+            plan.intents[1].data,
+        )
+        assertTrue(plan.leavesPanel)
+        assertEquals(
+            "The map is open with a route to \"Тверская 1\". If the app shows only a search, the user taps the route button.",
+            plan.okText,
+        )
+    }
+
+    @Test fun routeFromAnAddress() {
+        val plan = launch(
+            "open_map",
+            mapOf("query" to "Tverskaya 1", "route" to true, "from" to " Arbat  5 ", "app" to "yandex"),
+        )
+        assertEquals(2, plan.intents.size)
+        assertEquals("yandexmaps://maps.yandex.ru/?rtext=Arbat%205~Tverskaya%201&rtt=auto", plan.intents[0].data)
+        assertEquals(
+            "The map is open with a route from \"Arbat 5\" to \"Tverskaya 1\". " +
+                "If the app shows only a search, the user taps the route button.",
+            plan.okText,
+        )
+    }
+
+    @Test fun fromAndStringRouteAreIgnoredWithoutRouteTrue() {
+        val plan = launch("open_map", mapOf("query" to "cafe", "route" to "true", "from" to "Arbat 5"))
+        assertEquals("yandexmaps://maps.yandex.ru/?text=cafe", plan.intents[0].data)
+        assertEquals("The map is open with the search \"cafe\".", plan.okText)
     }
 
     @Test fun mapEncodesCyrillic() {
