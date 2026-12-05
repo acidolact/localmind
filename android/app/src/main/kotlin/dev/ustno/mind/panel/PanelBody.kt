@@ -147,6 +147,9 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
     private val toolLine = TextView(context).apply {
         textSize = 14f
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        // Mind: step icon left of the text; its colour is set in applyColors (T46b).
+        setCompoundDrawablesRelativeWithIntrinsicBounds(context.getDrawable(R.drawable.mind_ic_tool)?.mutate(), null, null, null)
+        compoundDrawablePadding = (8 * resources.displayMetrics.density).toInt()
     }
     private val sourcesTitle = TextView(context).apply { textSize = 13f }
     private val sourcesBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -382,11 +385,12 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         if (plan.progress) progressBar.progress = state.downloadPercent.coerceIn(0, 100)
         show(cancelDownload, plan.cancel)
 
-        val showChips = plan.chips && state.chips.isNotEmpty()
+        val chipList = PanelBodyLogic.visibleChips(state.chips) // Mind (T46b)
+        val showChips = plan.chips && chipList.isNotEmpty()
         show(chipsScroll, showChips)
         chipsRow.removeAllViews()
         if (showChips) {
-            for (chip in state.chips) chipsRow.addView(chipView(chip, palette))
+            for (chip in chipList) chipsRow.addView(chipView(chip, palette))
         }
 
         if (previous != state.phase) scrollForPhase(state.phase)
@@ -499,6 +503,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         }
         answer.setTextColor(p.text)
         toolLine.setTextColor(p.sub)
+        toolLine.compoundDrawablesRelative[0]?.setTint(p.sub) // Mind (T46b)
         sourcesTitle.setTextColor(p.sub)
         approvalTitle.setTextColor(p.text)
         approvalDetail.setTextColor(p.text)
@@ -545,35 +550,30 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
     }
 
     private fun chipLabel(chip: Chip): String = when {
-        chip.id == Chip.SCREEN -> screenChipLabel(chip.screen)
+        chip.id == Chip.SCREEN -> context.getString(R.string.mind_panel_screen_ready)
         chip.id != Chip.SEARCH -> chip.label
         chip.enabled -> context.getString(R.string.mind_panel_search)
         else -> context.getString(R.string.mind_panel_search_setup)
     }
 
-    private fun screenChipLabel(info: ScreenInfo?): String {
-        val label = info?.label ?: ScreenLabel.None
-        return when (label) {
-            ScreenLabel.Ready -> context.getString(R.string.mind_panel_screen_ready, info?.chars ?: 0)
-            ScreenLabel.Blocked -> context.getString(R.string.mind_panel_screen_blocked)
-            ScreenLabel.Disabled -> context.getString(R.string.mind_panel_screen_disabled)
-            ScreenLabel.None -> context.getString(R.string.mind_panel_screen_none)
-        }
-    }
-
+    // Mind (T46b): 40dp high; an unavailable search label opens the app (like "Open in chat") instead of being dead.
     private fun chipView(chip: Chip, p: BodyColors): TextView = TextView(context).apply {
-        text = (if (chip.selected) "✓ " else "+ ") + chipLabel(chip)
-        setOnClickListener { send(PanelEvent.ToggleChip(chip.id)) }
-        textSize = 13f
-        setPadding(dp(12), dp(6), dp(12), dp(6))
-        isEnabled = chip.enabled
-        alpha = if (chip.enabled) 1f else 0.4f
-        setTextColor(if (chip.selected) p.accentInk else p.sub)
+        val setup = !chip.enabled
+        text = if (setup) chipLabel(chip) else (if (chip.selected) "✓ " else "+ ") + chipLabel(chip)
+        setOnClickListener {
+            send(if (setup) PanelEvent.OpenChat else PanelEvent.ToggleChip(chip.id))
+        }
+        textSize = 14f
+        gravity = Gravity.CENTER_VERTICAL
+        minHeight = dp(40)
+        minimumHeight = dp(40)
+        setPadding(dp(14), 0, dp(14), 0)
+        setTextColor(if (chip.selected) p.accentInk else if (setup) p.text else p.sub)
         background = GradientDrawable().apply {
             setColor(if (chip.selected) p.accent else p.card)
-            cornerRadius = dp(16).toFloat()
+            cornerRadius = dp(20).toFloat()
         }
-        layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(6) }
+        layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) }
     }
 
     private fun styled(md: MdText): SpannableStringBuilder {

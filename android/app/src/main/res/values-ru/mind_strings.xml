@@ -92,7 +92,7 @@
     <string name="mind_unit_second">с</string>
     <string name="mind_panel_search">Поиск</string>
     <string name="mind_panel_search_setup">Настройте поиск в Mind</string>
-    <string name="mind_panel_screen_ready">Экран · %1$d зн.</string>
+    <string name="mind_panel_screen_ready">Экран</string>
     <string name="mind_panel_screen_none">Экран: нет данных</string>
     <string name="mind_panel_screen_blocked">Экран: приложение запретило</string>
     <string name="mind_panel_screen_disabled">Экран: отключен в настройках</string>

@@ -89,6 +89,9 @@ object PanelBodyLogic {
     /** Percent for the text: steps of 5, so a screen reader does not read every second. */
     fun shownPercent(percent: Int): Int = percent.coerceIn(0, 100) / 5 * 5
 
+    // Mind: an unavailable "Screen" label is hidden; the search label stays, it calls to set search up (T46b).
+    fun visibleChips(chips: List<Chip>): List<Chip> = chips.filter { it.id != Chip.SCREEN || it.enabled }
+
     fun isError(kind: BodyMessage): Boolean = kind == BodyMessage.ErrorLoad ||
         kind == BodyMessage.ErrorRecognition ||
         kind == BodyMessage.ErrorGeneric ||
