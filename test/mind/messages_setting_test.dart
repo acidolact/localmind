@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localmind/features/settings/views/mind_messages_setting.dart';
+import 'package:localmind/l10n/app_localizations.dart';
 
 const _channel = MethodChannel(mindMessagesChannel);
 
@@ -36,8 +37,11 @@ void main() {
 
   Future<void> pumpSetting(WidgetTester tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: const Scaffold(
           body: SingleChildScrollView(child: MindMessagesSetting()),
         ),
       ),

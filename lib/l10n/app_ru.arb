@@ -1381,5 +1381,19 @@
   "mind_trial_model_missing": "Модель речи не скачана. Ее можно скачать в панели быстрого вопроса или на экране диагностики.",
   "mind_trial_mic_unavailable": "Микрофон занят или недоступен.",
   "mind_trial_empty": "Ничего не распознано. Попробуйте еще раз.",
-  "mind_trial_failed": "Не удалось распознать речь."
+  "mind_trial_failed": "Не удалось распознать речь.",
+  "mind_messages_title": "Сообщения",
+  "mind_messages_hint": "Помощник читает уведомления о сообщениях и отвечает на них. Служба ничего не хранит.",
+  "mind_messages_open_access": "Открыть настройки доступа",
+  "mind_messages_open_failed": "Страница настроек не открылась",
+  "mind_messages_status_off": "Доступ выключен",
+  "mind_messages_status_on": "Доступ включен",
+  "mind_messages_status_not_connected": "Доступ включен, служба не подключена",
+  "mind_messages_restricted_hint": "На Android 13 и новее переключатель может быть серым: Настройки, Приложения, Mind, меню с тремя точками, «Разрешить ограниченные настройки».",
+  "mind_messages_journal": "Журнал уведомлений",
+  "mind_messages_journal_hint": "Выключен по умолчанию. Хранится только на телефоне.",
+  "mind_messages_keep": "Хранить",
+  "mind_messages_days": "{count, plural, one{{count} день} few{{count} дня} many{{count} дней} other{{count} дня}}",
+  "mind_messages_clear": "Очистить журнал",
+  "mind_messages_cleared": "Журнал очищен"
 }
