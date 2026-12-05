@@ -14,6 +14,9 @@ interface PanelBackend {
     /** The person's yes or no to a pending request (search). */
     fun approve(ok: Boolean)
 
+    // Mind: yes with the reply text the person wrote (T32e2). The text is private, never log it.
+    fun approveEdited(text: String) {}
+
     /** Opens the conversation in the chat screen. */
     fun openInChat()
 

@@ -79,6 +79,9 @@ sealed interface PanelEvent {
     /** The "Yes" or "No" of the request card. */
     data class Approve(val ok: Boolean) : PanelEvent
 
+    // Mind: the "Edit" button of a `reply_message` card: the reply goes into the edit field (T32e2).
+    object EditReply : PanelEvent
+
     /** The "Read aloud" button under the answer. */
     object Speak : PanelEvent
 
@@ -123,6 +126,9 @@ sealed interface PanelEffect {
 
     /** Pass the person's yes or no to [PanelBackend.approve]. */
     data class Approve(val ok: Boolean) : PanelEffect
+
+    // Mind: yes to the reply card with the person's own text (T32e2). [text] is private: never log it.
+    data class ApproveEdited(val text: String) : PanelEffect
 
     /** Read the answer aloud ([PanelBackend.speak]). */
     object SpeakAnswer : PanelEffect

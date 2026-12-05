@@ -105,6 +105,7 @@ class PanelRuntime(
             is PanelEffect.StartDownload -> ui?.startDownload()
             is PanelEffect.CopyAnswer -> ui?.copyText(effect.text)
             is PanelEffect.Approve -> backend.approve(effect.ok)
+            is PanelEffect.ApproveEdited -> backend.approveEdited(effect.text)
             is PanelEffect.SpeakAnswer -> backend.speak()
             is PanelEffect.StopSpeaking -> backend.stopSpeaking()
             is PanelEffect.ChipChanged -> if (effect.id == Chip.SEARCH) backend.setSearch(effect.selected)

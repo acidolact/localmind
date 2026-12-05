@@ -86,4 +86,6 @@ data class PanelState(
     val history: List<Turn> = emptyList(),
     /** "New dialog" was pressed and no answer has come yet. The controller's own bookkeeping. */
     val newDialog: Boolean = false,
+    // Mind: not null while the edit field holds the draft of a reply (T32e2); it keeps the question text. Private.
+    val replyOf: String? = null,
 )
