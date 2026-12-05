@@ -74,9 +74,17 @@ class PanelAnswerExtrasTest {
         assertEquals("часть", c.state.answer)
     }
 
-    @Test fun stopButtonDropsTheRequest() {
+    // T43a: while a request waits, the main button is "Yes"; without a request it stops the answer.
+    @Test fun mainButtonApprovesAWaitingRequest() {
         val c = sending()
         c.handle(PanelEvent.AnswerFrame(1, null, emptyList(), search))
+        c.handle(PanelEvent.MainUp(10))
+        assertEquals(Phase.Sending, c.state.phase)
+        assertNull(c.state.approval)
+    }
+
+    @Test fun stopButtonStopsTheAnswer() {
+        val c = sending()
         c.handle(PanelEvent.MainUp(10))
         assertEquals(Phase.Answer, c.state.phase)
         assertNull(c.state.approval)
