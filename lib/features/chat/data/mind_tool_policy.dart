@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import '../../../core/models/enums.dart';
+// Mind: MCP without asking (T36).
+import '../../../core/utils/mind_mcp_auto.dart';
 import 'chat_service.dart' show ToolCallData;
 import 'mind_android_tools.dart';
 // Mind: the message tools (T32d).
@@ -178,6 +180,7 @@ bool mindRunsWithoutAsking({
   required bool confirmSearch,
   required String userMessage,
   required String searchResults,
+  MindMcpAuto mcpAuto = MindMcpAuto.none,
 }) {
   // Mind: a phone tool (T28) asks the person, except `next_alarm`, which only
   // reads, and a call with wrong arguments: it does nothing and only returns
@@ -187,6 +190,15 @@ bool mindRunsWithoutAsking({
     return toolName == mindNextAlarmTool ||
         toolName == mindReadMessagesTool ||
         mindParseAndroidArgs(toolName, arguments).error != null;
+  }
+  // Mind (T36): an MCP tool runs without asking when the person allowed its
+  // server (or all servers) in the settings. A name of a phone or message
+  // tool never takes this path, even for an MCP tool.
+  if (definition != null &&
+      definition.providerType == ToolProviderType.mcp &&
+      !mindIsAndroidToolName(toolName) &&
+      mcpAuto.allows(definition.providerRef)) {
+    return true;
   }
   if (confirmSearch) return false;
   if (definition == null ||
