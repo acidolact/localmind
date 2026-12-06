@@ -104,6 +104,8 @@ object MindAndroidTools {
         if (MindSettingsPlans.handles(tool)) return MindSettingsTools.run(app, tool, args)
         // Mind: open_url (T51c) opens each address with ACTION_VIEW; own plans and report lines.
         if (MindUrlPlans.handles(tool)) return MindUrlTools.run(app, tool, args)
+        // Mind: share (T54c) opens the system share sheet; own plan and report line.
+        if (MindSharePlans.handles(tool)) return MindShareTools.run(app, tool, args)
         // Mind: nearby_places (T34g2) opens a map search near the user; own plan and report line.
         if (MindPlacePlans.handles(tool)) return MindPlaceTools.run(app, tool, args)
         val reply = when (val plan = MindToolPlans.plan(tool, args)) {
@@ -221,7 +223,16 @@ object MindAndroidTools {
 
     private fun toIntent(spec: IntentSpec): Intent {
         val intent = Intent(spec.action)
-        spec.data?.let { intent.data = Uri.parse(it) }
+        // Mind: setType would drop the data, so both go together (T54c).
+        val mimeType = spec.type
+        val dataText = spec.data
+        if (dataText != null && mimeType != null) {
+            intent.setDataAndType(Uri.parse(dataText), mimeType)
+        } else if (dataText != null) {
+            intent.data = Uri.parse(dataText)
+        } else if (mimeType != null) {
+            intent.type = mimeType
+        }
         for ((key, value) in spec.extras) {
             when (value) {
                 is Int -> intent.putExtra(key, value)
@@ -231,6 +242,8 @@ object MindAndroidTools {
                 is List<*> -> intent.putIntegerArrayListExtra(key, ArrayList(value.filterIsInstance<Int>()))
             }
         }
+        // Mind: the system chooser wraps the intent (T54c).
+        if (spec.chooser) return Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }
