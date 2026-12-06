@@ -77,11 +77,14 @@ object MindScreenFiles {
         null
     }
 
-    /** Deletes the files older than [KEEP_MS]. */
-    fun sweep(dir: File, nowMs: Long) {
+    /** Mind (T13c-sweep): on closing the panel only files older than this go; a question just sent is still read by Dart. */
+    const val HIDE_KEEP_MS = 2 * 60 * 1000L
+
+    /** Deletes the files older than [keepMs] (by default [KEEP_MS]). */
+    fun sweep(dir: File, nowMs: Long, keepMs: Long = KEEP_MS) {
         val files = dir.listFiles() ?: return
         for (file in files) {
-            if (nowMs - file.lastModified() > KEEP_MS) file.delete()
+            if (nowMs - file.lastModified() > keepMs) file.delete()
         }
     }
 }
