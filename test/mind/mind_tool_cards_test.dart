@@ -71,6 +71,8 @@ void main() {
     expect(mindToolKind('set_volume'), MindToolKind.volume);
     expect(mindToolKind('launch_app'), MindToolKind.app);
     expect(mindToolKind('do_not_disturb'), MindToolKind.dnd);
+    expect(mindToolKind('media_control'), MindToolKind.media);
+    expect(mindToolIcon('media_control'), HugeIcons.strokeRoundedMusicNote01);
     expect(mindToolIcon('open_url'), HugeIcons.strokeRoundedLink01);
     expect(mindToolIcon('do_not_disturb'), HugeIcons.strokeRoundedMoon02);
     expect(mindToolKind('some_server.search'), MindToolKind.other);

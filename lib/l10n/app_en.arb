@@ -4224,5 +4224,10 @@
   "mind_ask_f_sound": "Sound",
   "mind_ask_stream_media": "Media",
   "mind_ask_stream_ring": "Ringtone",
-  "mind_ask_stream_alarm": "Alarm"
+  "mind_ask_stream_alarm": "Alarm",
+  "mind_tool_media": "Music",
+  "mind_ask_media_play": "Play the music?",
+  "mind_ask_media_pause": "Pause the music?",
+  "mind_ask_media_next": "Skip to the next track?",
+  "mind_ask_media_previous": "Go back to the previous track?"
 }

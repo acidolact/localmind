@@ -180,6 +180,38 @@ void main() {
     );
   });
 
+  test('media_control asks by action', () {
+    expect(
+      mindApprovalText(en, _call('media_control', {'action': 'play'})).title,
+      'Play the music?',
+    );
+    expect(
+      mindApprovalText(en, _call('media_control', {'action': 'pause'})).title,
+      'Pause the music?',
+    );
+    expect(
+      mindApprovalText(en, _call('media_control', {'action': 'next'})).title,
+      'Skip to the next track?',
+    );
+    final previous = mindApprovalText(
+      ru,
+      _call('media_control', {'action': ' Previous '}),
+    );
+    expect(previous.title, 'Вернуться к предыдущему треку?');
+    expect(previous.fields, isEmpty);
+  });
+
+  test('bad media_control action gives the general question', () {
+    expect(
+      mindApprovalText(en, _call('media_control', {'action': 'stop'})).title,
+      'Allow the tool media_control?',
+    );
+    expect(
+      mindApprovalText(en, _call('media_control', <String, dynamic>{})).title,
+      'Allow the tool media_control?',
+    );
+  });
+
   test('bad phone arguments and unknown tool give the general question', () {
     expect(
       mindApprovalText(en, _call('set_alarm', {'hour': 99})).title,
