@@ -5,7 +5,7 @@ import dev.ustno.mind.asr.DictationError
 /** The one message line of the body. The view maps each value to a string resource. */
 enum class BodyMessage {
     None, Recognizing, Waiting, Locked, NeedsMic, NeedsModel, ErrorLoad, ErrorRecognition, ErrorGeneric,
-    ErrorNoModel, ErrorNotReady, ErrorNotSent, ErrorChat, ErrorInternal,
+    ErrorNoModel, ErrorNotReady, ErrorNotSent, ErrorChat, ErrorInternal, ErrorMicBusy, ErrorMicSilenced,
     NoticeLimit, NoticeNothingHeard,
     DownloadRunning, DownloadWaiting, DownloadInstalling, DownloadFailed, DownloadNoStorage
 }
@@ -116,12 +116,16 @@ object PanelBodyLogic {
         kind == BodyMessage.ErrorNotSent ||
         kind == BodyMessage.ErrorChat ||
         kind == BodyMessage.ErrorInternal ||
+        kind == BodyMessage.ErrorMicBusy ||
+        kind == BodyMessage.ErrorMicSilenced ||
         kind == BodyMessage.DownloadFailed ||
         kind == BodyMessage.DownloadNoStorage
 
     fun errorMessage(code: String): BodyMessage = when (code) {
         DictationError.MODEL_LOAD_FAILED -> BodyMessage.ErrorLoad
         DictationError.RECOGNITION_FAILED -> BodyMessage.ErrorRecognition
+        DictationError.MIC_BUSY -> BodyMessage.ErrorMicBusy
+        DictationError.MIC_SILENCED -> BodyMessage.ErrorMicSilenced
         AskError.NO_MODEL -> BodyMessage.ErrorNoModel
         AskError.NOT_READY -> BodyMessage.ErrorNotReady
         AskError.NOT_SENT -> BodyMessage.ErrorNotSent

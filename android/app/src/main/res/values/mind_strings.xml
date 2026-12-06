@@ -33,6 +33,8 @@
     <string name="mind_panel_error_not_sent">The question was not sent. Check the connection and try again.</string>
     <string name="mind_panel_error_chat">The model could not answer. Check the server and try again.</string>
     <string name="mind_panel_error_internal">Mind did not take the question. Try again.</string>
+    <string name="mind_panel_error_mic_busy">The microphone is in use by another app. Close it and try again.</string>
+    <string name="mind_panel_error_mic_silenced">The system muted the microphone (check the privacy switch). Try again.</string>
     <string name="mind_panel_open_mind">Open Mind</string>
     <string name="mind_panel_download_running">Downloading the speech model: %1$d%%</string>
     <string name="mind_panel_download_waiting">Waiting for Wi-Fi. Downloaded: %1$d%%</string>

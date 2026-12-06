@@ -75,6 +75,22 @@ class PanelBodyLogicTest {
         assertTrue(PanelBodyLogic.isError(BodyMessage.ErrorInternal))
     }
 
+    @Test fun micReasonCodesHaveOwnMessages() {
+        assertEquals(BodyMessage.ErrorMicBusy, PanelBodyLogic.errorMessage(DictationError.MIC_BUSY))
+        assertEquals(BodyMessage.ErrorMicSilenced, PanelBodyLogic.errorMessage(DictationError.MIC_SILENCED))
+        assertEquals(BodyMessage.ErrorGeneric, PanelBodyLogic.errorMessage(DictationError.MIC_UNAVAILABLE))
+        assertEquals(
+            BodyMessage.ErrorMicBusy,
+            PanelBodyLogic.planFor(Phase.Error, DictationError.MIC_BUSY, false).message,
+        )
+        assertEquals(
+            BodyMessage.ErrorMicSilenced,
+            PanelBodyLogic.planFor(Phase.Error, DictationError.MIC_SILENCED, false).message,
+        )
+        assertTrue(PanelBodyLogic.isError(BodyMessage.ErrorMicBusy))
+        assertTrue(PanelBodyLogic.isError(BodyMessage.ErrorMicSilenced))
+    }
+
     @Test fun everyPhaseHasAPlan() {
         Phase.values().forEach { PanelBodyLogic.planFor(it, "", false) }
     }

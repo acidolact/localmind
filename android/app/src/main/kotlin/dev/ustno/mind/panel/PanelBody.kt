@@ -888,6 +888,8 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         BodyMessage.ErrorNotSent -> R.string.mind_panel_error_not_sent
         BodyMessage.ErrorChat -> R.string.mind_panel_error_chat
         BodyMessage.ErrorInternal -> R.string.mind_panel_error_internal
+        BodyMessage.ErrorMicBusy -> R.string.mind_panel_error_mic_busy
+        BodyMessage.ErrorMicSilenced -> R.string.mind_panel_error_mic_silenced
         BodyMessage.DownloadRunning -> R.string.mind_panel_download_running
         BodyMessage.DownloadWaiting -> R.string.mind_panel_download_waiting
         BodyMessage.DownloadInstalling -> R.string.mind_panel_download_installing
