@@ -4253,5 +4253,11 @@
   "mind_ask_theme_light": "Switch Mind to the light theme?",
   "mind_ask_theme_dark": "Switch Mind to the dark theme?",
   "mind_ask_clipboard_read": "Read the text on the clipboard?",
-  "mind_ask_clipboard_write": "Copy this text to the clipboard?"
+  "mind_ask_clipboard_write": "Copy this text to the clipboard?",
+  "mind_tool_usage": "Screen time",
+  "mind_tool_file": "File search",
+  "mind_ask_usage_today": "Check which apps were open the longest today?",
+  "mind_ask_usage_week": "Check which apps were open the longest this week?",
+  "mind_ask_find_file": "Search for a file by name?",
+  "mind_ask_f_file_name": "File name"
 }

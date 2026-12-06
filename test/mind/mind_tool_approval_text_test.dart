@@ -325,6 +325,46 @@ void main() {
     );
   });
 
+  test('app_usage asks by period and has no fields', () {
+    final today = mindApprovalText(en, _call('app_usage', <String, dynamic>{}));
+    expect(today.title, 'Check which apps were open the longest today?');
+    expect(today.fields, isEmpty);
+    expect(
+      mindApprovalText(en, _call('app_usage', {'period': 'week'})).title,
+      'Check which apps were open the longest this week?',
+    );
+    expect(
+      mindApprovalText(ru, _call('app_usage', {'period': 'week'})).title,
+      'Посмотреть, какие приложения были открыты дольше всего за неделю?',
+    );
+    expect(
+      mindApprovalText(en, _call('app_usage', {'period': 'month'})).title,
+      'Allow the tool app_usage?',
+    );
+    expect(
+      mindApprovalText(en, _call('app_usage', {'limit': 50})).title,
+      'Allow the tool app_usage?',
+    );
+  });
+
+  test('find_file shows only the searched name', () {
+    final ask = mindApprovalText(en, _call('find_file', {'name': '  invoice '}));
+    expect(ask.title, 'Search for a file by name?');
+    expect(ask.fields.single.label, 'File name');
+    expect(ask.fields.single.value, 'invoice');
+    final askRu = mindApprovalText(ru, _call('find_file', {'name': 'счет'}));
+    expect(askRu.title, 'Найти файл по имени?');
+    expect(askRu.fields.single.label, 'Имя файла');
+    expect(
+      mindApprovalText(en, _call('find_file', {'name': '  '})).title,
+      'Allow the tool find_file?',
+    );
+    expect(
+      mindApprovalText(en, _call('find_file', <String, dynamic>{})).fields,
+      isEmpty,
+    );
+  });
+
   test('flashlight, volume, app and do not disturb', () {
     expect(
       mindApprovalText(en, _call('flashlight', {'on': true})).title,

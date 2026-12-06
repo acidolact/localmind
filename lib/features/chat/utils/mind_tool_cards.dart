@@ -36,6 +36,9 @@ enum MindToolKind {
   brightness,
   theme,
   clipboard,
+  // Mind: usage and file search cards (T56f1).
+  usage,
+  file,
   other,
 }
 
@@ -115,6 +118,11 @@ MindToolKind mindToolKind(String toolName) {
     case 'clipboard_read':
     case 'clipboard_write':
       return MindToolKind.clipboard;
+    // Mind: usage and file search (T56f1).
+    case 'app_usage':
+      return MindToolKind.usage;
+    case 'find_file':
+      return MindToolKind.file;
     default:
       return MindToolKind.other;
   }
@@ -148,6 +156,8 @@ String mindToolTitle(AppLocalizations l10n, String toolName) {
     MindToolKind.brightness => l10n.mind_tool_brightness,
     MindToolKind.theme => l10n.mind_tool_theme,
     MindToolKind.clipboard => l10n.mind_tool_clipboard,
+    MindToolKind.usage => l10n.mind_tool_usage,
+    MindToolKind.file => l10n.mind_tool_file,
     MindToolKind.other => toolName,
   };
 }
@@ -180,6 +190,8 @@ List<List<dynamic>> mindToolIcon(String toolName) {
     MindToolKind.brightness => HugeIcons.strokeRoundedSun01,
     MindToolKind.theme => HugeIcons.strokeRoundedPaintBrush02,
     MindToolKind.clipboard => HugeIcons.strokeRoundedClipboard,
+    MindToolKind.usage => HugeIcons.strokeRoundedClock01,
+    MindToolKind.file => HugeIcons.strokeRoundedFile01,
     MindToolKind.other => HugeIcons.strokeRoundedTools,
   };
 }
