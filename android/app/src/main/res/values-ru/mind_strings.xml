@@ -119,6 +119,8 @@
     <string name="mind_panel_approve_where">Определить, где вы, и отправить адрес модели? Координаты не уходят. Облачная модель увидит адрес.</string>
     <string name="mind_panel_tool_places">Ищу на карте: %1$s</string>
     <string name="mind_panel_approve_places">Показать на карте: %1$s?</string>
+    <string name="mind_panel_tool_share">Открываю меню «Поделиться»</string>
+    <string name="mind_panel_approve_share">Поделиться этим текстом через другое приложение?</string>
     <string name="mind_panel_tool_dnd_off">Выключаю режим «Не беспокоить»</string>
     <string name="mind_panel_tool_dnd_priority">Включаю «Не беспокоить» (только важные)</string>
     <string name="mind_panel_tool_dnd_alarms">Включаю «Не беспокоить» (только будильники)</string>

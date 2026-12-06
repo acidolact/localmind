@@ -659,6 +659,8 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         DeviceTool.Places -> PanelDeviceText.placeQuery(call)?.let {
             context.getString(R.string.mind_panel_tool_places, it)
         }
+        // Mind: share (T54d).
+        DeviceTool.Share -> PanelDeviceText.shareText(call)?.let { context.getString(R.string.mind_panel_tool_share) }
         null -> null
     }
 
@@ -687,6 +689,8 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         DeviceTool.Places -> PanelDeviceText.placeQuery(call)?.let {
             context.getString(R.string.mind_panel_approve_places, it)
         }
+        // Mind: share (T54d).
+        DeviceTool.Share -> PanelDeviceText.shareText(call)?.let { context.getString(R.string.mind_panel_approve_share) }
         null -> null
     }
 
