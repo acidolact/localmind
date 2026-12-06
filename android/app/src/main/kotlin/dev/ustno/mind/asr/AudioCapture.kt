@@ -1,6 +1,7 @@
 package dev.ustno.mind.asr
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
@@ -17,6 +18,7 @@ class AudioCapture(
     private val onFrame: (FloatArray) -> Unit,
     private val onLevel: (Float) -> Unit,
     private val onError: (String) -> Unit,
+    private val context: Context? = null,
 ) {
     private val running = AtomicBoolean(false)
     private val generation = AtomicInteger(0)
@@ -59,15 +61,18 @@ class AudioCapture(
             )
         } catch (e: SecurityException) {
             if (generation.get() == gen) running.set(false)
+            MindMicJournal.record(context, "fail", ERROR_MIC_DENIED, "SecurityException", "-", null)
             onError(ERROR_MIC_DENIED)
             return
         } catch (e: RuntimeException) {
             if (generation.get() == gen) running.set(false)
+            MindMicJournal.record(context, "fail", ERROR_MIC_INIT, e.javaClass.simpleName, "-", null)
             onError(ERROR_MIC_INIT)
             return
         }
         if (recorder.state != AudioRecord.STATE_INITIALIZED) {
             if (generation.get() == gen) running.set(false)
+            MindMicJournal.record(context, "fail", ERROR_MIC_INIT, "not_initialized", "-", recorder)
             recorder.release()
             onError(ERROR_MIC_INIT)
             return
@@ -78,18 +83,24 @@ class AudioCapture(
         }
         val buf = ShortArray(AsrChecks.FRAME)
         var failed = false
+        var started = false
         try {
             recorder.startRecording()
+            started = true
+            MindMicJournal.record(context, "start", "none", "ok", "-", recorder)
             while (running.get() && generation.get() == gen) {
                 val n = recorder.read(buf, 0, buf.size)
                 if (n < 0) {
                     failed = true
+                    MindMicJournal.record(context, "fail", ERROR_MIC_READ, "ok", "read=$n", recorder)
                     break
                 }
                 if (n > 0) slicer.push(buf, n)
             }
         } catch (e: IllegalStateException) {
             failed = true
+            val place = if (started) "read" else "start"
+            MindMicJournal.record(context, "fail", ERROR_MIC_READ, "ok", "IllegalStateException@$place", recorder)
         } finally {
             runCatching { recorder.stop() }
             recorder.release()

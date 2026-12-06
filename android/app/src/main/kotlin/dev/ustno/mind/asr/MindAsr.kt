@@ -49,7 +49,7 @@ object MindAsr : ComponentCallbacks2 {
             modelReady = { files.isReady() },
             openScorer = { VadScorer(files) },
             openCapture = { onFrame, onLevel, onError ->
-                CaptureSource(AudioCapture(onFrame, onLevel, onError))
+                CaptureSource(AudioCapture(onFrame, onLevel, onError, app))
             },
             transcriber = transcriber,
             warmUp = { transcriber.load() },
