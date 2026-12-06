@@ -4158,6 +4158,8 @@
   "mind_trial_mic_denied": "The microphone is not allowed. Allow it in the list above.",
   "mind_trial_model_missing": "The speech model is not downloaded. You can download it in the quick question panel or on the diagnostics screen.",
   "mind_trial_mic_unavailable": "The microphone is busy or unavailable.",
+  "mind_trial_mic_busy": "The microphone is in use by another app.",
+  "mind_trial_mic_silenced": "The system has muted the microphone (check the privacy switch).",
   "mind_trial_empty": "Nothing was recognized. Try again.",
   "mind_trial_failed": "Speech recognition failed.",
   "mind_messages_title": "Messages",

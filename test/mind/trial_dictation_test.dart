@@ -88,6 +88,24 @@ void main() {
     expect(find.textContaining('not allowed'), findsOneWidget);
   });
 
+  testWidgets('a busy microphone is explained', (tester) async {
+    await pumpTrial(tester);
+    await tester.tap(find.text('Start dictation'));
+    await tester.pumpAndSettle();
+    await _native(tester, 'error', 'mic_busy');
+    expect(find.textContaining('another app'), findsOneWidget);
+    expect(find.text('Start dictation'), findsOneWidget);
+  });
+
+  testWidgets('a silenced microphone is explained', (tester) async {
+    await pumpTrial(tester);
+    await tester.tap(find.text('Start dictation'));
+    await tester.pumpAndSettle();
+    await _native(tester, 'error', 'mic_silenced');
+    expect(find.textContaining('privacy switch'), findsOneWidget);
+    expect(find.text('Start dictation'), findsOneWidget);
+  });
+
   testWidgets('an error event ends the session', (tester) async {
     await pumpTrial(tester);
     await tester.tap(find.text('Start dictation'));

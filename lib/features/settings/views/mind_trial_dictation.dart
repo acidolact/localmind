@@ -140,6 +140,11 @@ class _MindTrialDictationState extends State<MindTrialDictation>
         return l10n.mind_trial_model_missing;
       case 'mic_unavailable':
         return l10n.mind_trial_mic_unavailable;
+      // Mind (T58e): why the microphone gave nothing.
+      case 'mic_busy':
+        return l10n.mind_trial_mic_busy;
+      case 'mic_silenced':
+        return l10n.mind_trial_mic_silenced;
       case 'empty':
         return l10n.mind_trial_empty;
       default:
