@@ -119,6 +119,11 @@ class PanelBodyLogicTest {
         assertEquals(listOf(screenOn), PanelBodyLogic.visibleChips(listOf(search, screenOn)))
     }
 
+    @Test fun shotChipStaysVisible() {
+        val shot = Chip(Chip.SHOT, "", selected = false, enabled = true)
+        assertEquals(listOf(shot), PanelBodyLogic.visibleChips(listOf(shot)))
+    }
+
     @Test fun searchChipIsFoundForTheHeader() {
         val search = Chip(Chip.SEARCH, "", selected = true, enabled = true)
         val other = Chip("a", "A", selected = false, enabled = true)
