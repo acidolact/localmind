@@ -117,7 +117,7 @@ class PanelScreenLabelTest {
 
     @Test fun touchSelectsTheShotLabelAndTheQuestionNamesIt() {
         val c = editing()
-        c.handle(ScreenInfoChanged(withShot))
+        c.handle(ScreenInfoChanged(withShot.copy(shotConsent = true)))
         assertEquals(
             listOf<PanelEffect>(PanelEffect.ChipChanged(Chip.SHOT, true)),
             c.handle(PanelEvent.ToggleChip(Chip.SHOT)),
@@ -130,7 +130,7 @@ class PanelScreenLabelTest {
 
     @Test fun newInfoKeepsATouchedShotLabelOn() {
         val c = editing()
-        c.handle(ScreenInfoChanged(withShot))
+        c.handle(ScreenInfoChanged(withShot.copy(shotConsent = true)))
         c.handle(PanelEvent.ToggleChip(Chip.SHOT))
         c.handle(ScreenInfoChanged(ScreenInfo(ScreenLabel.Ready, 50, shot = true)))
         assertTrue(shotChips(c).single().selected)

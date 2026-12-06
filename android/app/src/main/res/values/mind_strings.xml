@@ -139,6 +139,7 @@
     <string name="mind_panel_screen_note">screen of the app %1$s</string>
     <string name="mind_panel_shot_ready">Screenshot</string>
     <string name="mind_panel_shot_hint">The model does not see pictures; the app reads the text from the screenshot</string>
+    <string name="mind_panel_shot_ask">The screenshot goes to the model whole, as on the screen. Allow?</string>
     <string name="mind_panel_diagnostics">Diagnostics</string>
     <string name="mind_diag_title">Mind diagnostics</string>
     <string name="mind_diag_share">Share report</string>
