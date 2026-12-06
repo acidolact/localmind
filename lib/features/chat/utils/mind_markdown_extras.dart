@@ -76,7 +76,8 @@ String _convertInline(String text) {
       !text.contains(r'\')) {
     return text;
   }
-  return text.replaceAllMapped(_inline, (m) {
+  return text.replaceAllMapped(_inline, (match) {
+    final m = match as RegExpMatch;
     final angle = m.namedGroup('angle');
     if (angle != null) {
       final url = angle.substring(1, angle.length - 1);
