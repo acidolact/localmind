@@ -24,14 +24,19 @@ class AudioCapture(
     private val generation = AtomicInteger(0)
     private var thread: Thread? = null
 
+    /** Thread that did not finish within [JOIN_MS] after stop(); the next start() waits for it. */
+    @Volatile
+    private var lingering: Thread? = null
+
     val isRunning: Boolean get() = running.get()
 
     fun start() {
         if (!running.compareAndSet(false, true)) return
+        awaitLingering()
         val gen = generation.incrementAndGet()
         thread = Thread({
             runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO) }
-            recordLoop(gen)
+            recordLoop(gen, 0)
         }, "mind-mic").also { it.start() }
     }
 
@@ -40,11 +45,17 @@ class AudioCapture(
         generation.incrementAndGet()
         val t = thread
         thread = null
-        if (t != null && t !== Thread.currentThread()) t.join(JOIN_MS)
+        if (t != null && t !== Thread.currentThread()) {
+            t.join(JOIN_MS)
+            if (t.isAlive) {
+                lingering = t
+                MindMicJournal.record(context, "fail", JOURNAL_STOP_TIMEOUT, "-", "join=${JOIN_MS}ms", null)
+            }
+        }
     }
 
     @SuppressLint("MissingPermission")
-    private fun recordLoop(gen: Int) {
+    private fun recordLoop(gen: Int, attempt: Int) {
         val recorder: AudioRecord = try {
             val minBuf = AudioRecord.getMinBufferSize(
                 ModelCatalog.SAMPLE_RATE,
@@ -65,15 +76,26 @@ class AudioCapture(
             onError(ERROR_MIC_DENIED)
             return
         } catch (e: RuntimeException) {
+            if (canRetry(gen, attempt, ERROR_MIC_INIT)) {
+                retryAfterDelay(gen, attempt, ERROR_MIC_INIT, e.javaClass.simpleName)
+                return
+            }
             if (generation.get() == gen) running.set(false)
             MindMicJournal.record(context, "fail", ERROR_MIC_INIT, e.javaClass.simpleName, "-", null)
             onError(ERROR_MIC_INIT)
             return
         }
         if (recorder.state != AudioRecord.STATE_INITIALIZED) {
-            if (generation.get() == gen) running.set(false)
-            MindMicJournal.record(context, "fail", ERROR_MIC_INIT, "not_initialized", "-", recorder)
+            val retry = canRetry(gen, attempt, ERROR_MIC_INIT)
+            if (!retry) {
+                if (generation.get() == gen) running.set(false)
+                MindMicJournal.record(context, "fail", ERROR_MIC_INIT, "not_initialized", "-", recorder)
+            }
             recorder.release()
+            if (retry) {
+                retryAfterDelay(gen, attempt, ERROR_MIC_INIT, "not_initialized")
+                return
+            }
             onError(ERROR_MIC_INIT)
             return
         }
@@ -119,6 +141,10 @@ class AudioCapture(
             runCatching { recorder.stop() }
             recorder.release()
         }
+        if (busy && canRetry(gen, attempt, ERROR_MIC_BUSY)) {
+            retryAfterDelay(gen, attempt, ERROR_MIC_BUSY, "ok")
+            return
+        }
         if ((failed || busy || silenced) && generation.get() == gen && running.compareAndSet(true, false)) {
             onError(
                 when {
@@ -130,12 +156,45 @@ class AudioCapture(
         }
     }
 
+    /** True when the failure [code] gets one more attempt and this capture was not stopped meanwhile. */
+    private fun canRetry(gen: Int, attempt: Int, code: String): Boolean =
+        micShouldRetry(code, attempt) && running.get() && generation.get() == gen
+
+    /** Writes the retry to the journal, pauses, and runs the next attempt unless stop() came meanwhile. */
+    private fun retryAfterDelay(gen: Int, attempt: Int, code: String, create: String) {
+        MindMicJournal.record(context, "retry", code, create, "attempt=${attempt + 1}", null)
+        try {
+            Thread.sleep(MIC_RETRY_DELAY_MS)
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            return
+        }
+        if (running.get() && generation.get() == gen) recordLoop(gen, attempt + 1)
+    }
+
+    /** Waits for a thread left over from a timed out stop(), so its AudioRecord is released first. */
+    private fun awaitLingering() {
+        val t = lingering ?: return
+        lingering = null
+        if (t === Thread.currentThread()) return
+        try {
+            t.join(JOIN_MS)
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            return
+        }
+        if (t.isAlive) {
+            MindMicJournal.record(context, "fail", JOURNAL_STOP_TIMEOUT, "-", "start_wait=${JOIN_MS}ms", null)
+        }
+    }
+
     companion object {
         const val ERROR_MIC_DENIED = "mic_denied"
         const val ERROR_MIC_INIT = "mic_init"
         const val ERROR_MIC_READ = "mic_read"
         const val ERROR_MIC_BUSY = "mic_busy"
         const val ERROR_MIC_SILENCED = "mic_silenced"
-        private const val JOIN_MS = 1_000L
+        private const val JOIN_MS = 2_000L
+        private const val JOURNAL_STOP_TIMEOUT = "stop_timeout"
     }
 }
