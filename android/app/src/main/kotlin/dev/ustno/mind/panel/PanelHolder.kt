@@ -9,6 +9,7 @@ import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import dev.ustno.mind.assist.MindScreenStore
+import dev.ustno.mind.assist.MindShotStore
 import dev.ustno.mind.assist.mindScreenFileText
 import dev.ustno.mind.assist.mindScreenInfo
 import dev.ustno.mind.assist.mindScreenNoteName
@@ -162,7 +163,8 @@ object PanelHolder {
         val app = context.applicationContext
         onMain {
             if (textOff != null) screenTextOff = textOff
-            val info = mindScreenInfo(MindScreenStore.shared.forAsk(), screenTextOff)
+            // Mind (T13c-b2b): the "Screenshot" label exists while a screenshot is held.
+            val info = mindScreenInfo(MindScreenStore.shared.forAsk(), screenTextOff, MindShotStore.shared.forAsk() != null)
             runtime(app).dispatch(ScreenInfoChanged(info))
         }
     }
