@@ -1,6 +1,10 @@
 package dev.ustno.mind.panel
 
 import dev.ustno.mind.tools.AppPlan
+import dev.ustno.mind.tools.ClipboardPlan
+import dev.ustno.mind.tools.DisplayPlan
+import dev.ustno.mind.tools.MindClipboardPlans
+import dev.ustno.mind.tools.MindDisplayPlans
 import dev.ustno.mind.tools.DevicePlan
 import dev.ustno.mind.tools.MediaPlan
 import dev.ustno.mind.tools.MindAppPlans
@@ -28,6 +32,7 @@ import java.time.ZoneId
 enum class DeviceTool {
     OpenUrl, Flashlight, Volume, LaunchApp, DoNotDisturb, Media, OpenSettings, WhereAmI, Places, Share,
     SetReminder, ListReminders, CancelReminder, RememberNote, ListNotes, DeleteNote,
+    SetBrightness, SetTheme, ClipboardRead, ClipboardWrite,
 }
 
 /**
@@ -53,6 +58,10 @@ object PanelDeviceText {
         MindNotePlans.REMEMBER_NOTE -> DeviceTool.RememberNote
         MindNotePlans.LIST_NOTES -> DeviceTool.ListNotes
         MindNotePlans.DELETE_NOTE -> DeviceTool.DeleteNote
+        MindDisplayPlans.SET_BRIGHTNESS -> DeviceTool.SetBrightness
+        MindDisplayPlans.SET_THEME -> DeviceTool.SetTheme
+        MindClipboardPlans.CLIPBOARD_READ -> DeviceTool.ClipboardRead
+        MindClipboardPlans.CLIPBOARD_WRITE -> DeviceTool.ClipboardWrite
         else -> null
     }
 
@@ -146,6 +155,22 @@ object PanelDeviceText {
     /** The id of a valid `delete_note` call; null otherwise. */
     fun noteDeleteId(call: QuickAskCall): Long? = (notePlan(call) as? NotePlan.Delete)?.id
 
+    /** The brightness of a valid `set_brightness` call (`level` null means automatic); null otherwise (T56e2). */
+    fun brightness(call: QuickAskCall): DisplayPlan.Brightness? =
+        MindDisplayPlans.plan(call.name, call.args) as? DisplayPlan.Brightness
+
+    /** True for the dark theme, false for the light one, of a valid `set_theme` call; null otherwise (T56e2). */
+    fun themeDark(call: QuickAskCall): Boolean? =
+        (MindDisplayPlans.plan(call.name, call.args) as? DisplayPlan.Theme)?.dark
+
+    /** True when the call is a `clipboard_read`; it has no arguments to check (T56e2). */
+    fun clipboardRead(call: QuickAskCall): Boolean =
+        MindClipboardPlans.plan(call.name, call.args) == ClipboardPlan.Read
+
+    /** The cleaned text of a valid `clipboard_write` call; null otherwise. Shown to the person, never logged (T56e2). */
+    fun clipboardWriteText(call: QuickAskCall): String? =
+        (MindClipboardPlans.plan(call.name, call.args) as? ClipboardPlan.Write)?.text
+
     /**
      * The second line of a request: for `open_url` every address on its own line, for `share`, `set_reminder` and
      * `remember_note` the text that goes out or is saved (T54d, T53f); null for any other call or arguments that are
@@ -156,6 +181,7 @@ object PanelDeviceText {
         DeviceTool.Share -> shareText(call)?.let { shown(it) }
         DeviceTool.SetReminder -> reminderText(call)
         DeviceTool.RememberNote -> noteText(call)
+        DeviceTool.ClipboardWrite -> clipboardWriteText(call)?.let { shown(it) }
         else -> null
     }
 }

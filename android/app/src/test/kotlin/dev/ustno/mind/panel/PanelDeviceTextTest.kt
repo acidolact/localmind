@@ -222,4 +222,55 @@ class PanelDeviceTextTest {
         assertEquals("tea", ok)
         assertNull(PanelDeviceText.detail(call("set_reminder", mapOf("text" to "tea"))))
     }
+
+    @Test fun kindsOfDisplayAndClipboardTools() {
+        assertEquals(DeviceTool.SetBrightness, PanelDeviceText.kind("set_brightness"))
+        assertEquals(DeviceTool.SetTheme, PanelDeviceText.kind("set_theme"))
+        assertEquals(DeviceTool.ClipboardRead, PanelDeviceText.kind("clipboard_read"))
+        assertEquals(DeviceTool.ClipboardWrite, PanelDeviceText.kind("clipboard_write"))
+    }
+
+    @Test fun brightnessLevelAndAuto() {
+        assertEquals(
+            dev.ustno.mind.tools.DisplayPlan.Brightness(40),
+            PanelDeviceText.brightness(call("set_brightness", mapOf("level" to 40))),
+        )
+        assertEquals(
+            dev.ustno.mind.tools.DisplayPlan.Brightness(null),
+            PanelDeviceText.brightness(call("set_brightness", mapOf("auto" to true))),
+        )
+        assertNull(PanelDeviceText.brightness(call("set_brightness")))
+        assertNull(PanelDeviceText.brightness(call("set_brightness", mapOf("level" to 101))))
+        assertNull(PanelDeviceText.brightness(call("set_theme", mapOf("level" to 40))))
+    }
+
+    @Test fun themeModeNeedsLightOrDark() {
+        assertEquals(true, PanelDeviceText.themeDark(call("set_theme", mapOf("mode" to "dark"))))
+        assertEquals(false, PanelDeviceText.themeDark(call("set_theme", mapOf("mode" to " Light "))))
+        assertNull(PanelDeviceText.themeDark(call("set_theme", mapOf("mode" to "blue"))))
+        assertNull(PanelDeviceText.themeDark(call("set_theme")))
+        assertNull(PanelDeviceText.themeDark(call("set_brightness", mapOf("mode" to "dark"))))
+    }
+
+    @Test fun clipboardReadHasNoTextAndNoDetail() {
+        assertEquals(true, PanelDeviceText.clipboardRead(call("clipboard_read")))
+        assertEquals(false, PanelDeviceText.clipboardRead(call("clipboard_write", mapOf("text" to "x"))))
+        assertNull(PanelDeviceText.detail(call("clipboard_read")))
+        assertNull(PanelDeviceText.clipboardWriteText(call("clipboard_read", mapOf("text" to "secret"))))
+    }
+
+    @Test fun clipboardWriteTextIsShownCut() {
+        assertEquals("hello", PanelDeviceText.clipboardWriteText(call("clipboard_write", mapOf("text" to "  hello "))))
+        assertNull(PanelDeviceText.clipboardWriteText(call("clipboard_write")))
+        assertNull(PanelDeviceText.clipboardWriteText(call("clipboard_write", mapOf("text" to "   "))))
+        assertEquals("hello", PanelDeviceText.detail(call("clipboard_write", mapOf("text" to "hello"))))
+        assertNull(PanelDeviceText.detail(call("clipboard_write")))
+        val cut = PanelDeviceText.detail(call("clipboard_write", mapOf("text" to "x".repeat(501))))
+        assertEquals("x".repeat(500) + "…", cut)
+    }
+
+    @Test fun displayToolsHaveNoDetail() {
+        assertNull(PanelDeviceText.detail(call("set_brightness", mapOf("level" to 40))))
+        assertNull(PanelDeviceText.detail(call("set_theme", mapOf("mode" to "dark"))))
+    }
 }

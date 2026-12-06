@@ -667,6 +667,22 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             context.getString(R.string.mind_panel_tool_note_save)
         }
         DeviceTool.ListNotes -> context.getString(R.string.mind_panel_tool_note_list)
+        // Mind: brightness, theme, clipboard (T56e2).
+        DeviceTool.SetBrightness -> PanelDeviceText.brightness(call)?.let { plan ->
+            val level = plan.level
+            if (level == null) {
+                context.getString(R.string.mind_panel_tool_brightness_auto)
+            } else {
+                context.getString(R.string.mind_panel_tool_brightness, level)
+            }
+        }
+        DeviceTool.SetTheme -> PanelDeviceText.themeDark(call)?.let {
+            context.getString(if (it) R.string.mind_panel_tool_theme_dark else R.string.mind_panel_tool_theme_light)
+        }
+        DeviceTool.ClipboardRead -> context.getString(R.string.mind_panel_tool_clipboard_read)
+        DeviceTool.ClipboardWrite -> PanelDeviceText.clipboardWriteText(call)?.let {
+            context.getString(R.string.mind_panel_tool_clipboard_write)
+        }
         DeviceTool.DeleteNote -> PanelDeviceText.noteDeleteId(call)?.let {
             context.getString(R.string.mind_panel_tool_note_delete, it)
         }
@@ -714,6 +730,22 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             context.getString(R.string.mind_panel_approve_note_delete, it)
         }
         DeviceTool.ListReminders, DeviceTool.ListNotes -> null
+        // Mind: brightness, theme, clipboard (T56e2).
+        DeviceTool.SetBrightness -> PanelDeviceText.brightness(call)?.let { plan ->
+            val level = plan.level
+            if (level == null) {
+                context.getString(R.string.mind_panel_approve_brightness_auto)
+            } else {
+                context.getString(R.string.mind_panel_approve_brightness, level)
+            }
+        }
+        DeviceTool.SetTheme -> PanelDeviceText.themeDark(call)?.let {
+            context.getString(if (it) R.string.mind_panel_approve_theme_dark else R.string.mind_panel_approve_theme_light)
+        }
+        DeviceTool.ClipboardRead -> context.getString(R.string.mind_panel_approve_clipboard_read)
+        DeviceTool.ClipboardWrite -> PanelDeviceText.clipboardWriteText(call)?.let {
+            context.getString(R.string.mind_panel_approve_clipboard_write)
+        }
         null -> null
     }
 
