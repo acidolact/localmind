@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
+import dev.ustno.mind.assist.MindScreenFiles
 import dev.ustno.mind.assist.MindScreenStore
 import dev.ustno.mind.assist.MindShotStore
 import dev.ustno.mind.assist.mindScreenFileText
@@ -97,6 +98,25 @@ object PanelHolder {
         }
     }
 
+    /**
+     * Mind (T13c-b3): writes the held screenshot to a file in the cache, erases the picture from memory, tells the
+     * label and returns the path. Null when there is no picture or the file cannot be written. Never logs.
+     */
+    private class StoreShotSource(private val context: Context) : ShotSource {
+        override fun take(): String? {
+            val store = MindShotStore.shared
+            val shot = store.forAsk() ?: return null
+            val file = try {
+                MindScreenFiles.writeShot(MindScreenFiles.dir(context), shot.bytes, System.currentTimeMillis())
+            } finally {
+                shot.bytes.fill(0)
+                store.clear()
+                PanelHolder.screenChanged(context)
+            }
+            return file?.absolutePath
+        }
+    }
+
     /** Lock, microphone and model state right now. */
     fun readEnv(context: Context): Env {
         val app = context.applicationContext
@@ -119,6 +139,7 @@ object PanelHolder {
                 MainTimer(),
                 store = PrefsSearchStore(app),
                 screens = StoreScreenSource(app),
+                shots = StoreShotSource(app), // Mind (T13c-b3)
             ).also { backend = it },
             haptics = VibratorHaptics(app),
             initialEnv = readEnv(app),
