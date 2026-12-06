@@ -32,6 +32,10 @@ enum MindToolKind {
   // Mind: reminder and note cards (T53e).
   reminder,
   note,
+  // Mind: brightness, theme and clipboard cards (T56e1).
+  brightness,
+  theme,
+  clipboard,
   other,
 }
 
@@ -103,6 +107,14 @@ MindToolKind mindToolKind(String toolName) {
     case 'list_notes':
     case 'delete_note':
       return MindToolKind.note;
+    // Mind: brightness, theme and clipboard (T56e1).
+    case 'set_brightness':
+      return MindToolKind.brightness;
+    case 'set_theme':
+      return MindToolKind.theme;
+    case 'clipboard_read':
+    case 'clipboard_write':
+      return MindToolKind.clipboard;
     default:
       return MindToolKind.other;
   }
@@ -133,6 +145,9 @@ String mindToolTitle(AppLocalizations l10n, String toolName) {
     MindToolKind.share => l10n.mind_tool_share,
     MindToolKind.reminder => l10n.mind_tool_reminder,
     MindToolKind.note => l10n.mind_tool_note,
+    MindToolKind.brightness => l10n.mind_tool_brightness,
+    MindToolKind.theme => l10n.mind_tool_theme,
+    MindToolKind.clipboard => l10n.mind_tool_clipboard,
     MindToolKind.other => toolName,
   };
 }
@@ -162,6 +177,9 @@ List<List<dynamic>> mindToolIcon(String toolName) {
     MindToolKind.share => HugeIcons.strokeRoundedShare01,
     MindToolKind.reminder => HugeIcons.strokeRoundedNotification03,
     MindToolKind.note => HugeIcons.strokeRoundedNoteEdit,
+    MindToolKind.brightness => HugeIcons.strokeRoundedSun01,
+    MindToolKind.theme => HugeIcons.strokeRoundedPaintBrush02,
+    MindToolKind.clipboard => HugeIcons.strokeRoundedClipboard,
     MindToolKind.other => HugeIcons.strokeRoundedTools,
   };
 }

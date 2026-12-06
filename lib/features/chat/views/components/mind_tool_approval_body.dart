@@ -14,6 +14,9 @@ import 'package:localmind/features/chat/data/mind_share_tools.dart';
 // Mind: names of the reminder and note tools (T53e).
 import 'package:localmind/features/chat/data/mind_note_tools.dart';
 import 'package:localmind/features/chat/data/mind_reminder_tools.dart';
+// Mind: names of the brightness, theme and clipboard tools (T56e1).
+import 'package:localmind/features/chat/data/mind_clipboard_tools.dart';
+import 'package:localmind/features/chat/data/mind_display_tools.dart';
 import 'package:localmind/features/chat/data/mind_url_tools.dart';
 import 'package:localmind/features/chat/data/tools/adapters/tool_transport_adapter.dart';
 import 'package:localmind/l10n/app_localizations.dart';
@@ -282,6 +285,47 @@ MindApprovalText mindApprovalText(AppLocalizations l10n, ParsedToolCall call) {
       return MindApprovalText(
         title: l10n.mind_ask_delete_note(noteId),
         fields: const [],
+      );
+    // Mind: brightness, theme and clipboard (T56e1). clipboard_read has no
+    // fields: what is on the clipboard is never shown.
+    case mindSetBrightnessTool:
+      final brightnessLevel = args['level'];
+      final brightnessAuto = args['auto'];
+      final String brightnessTitle;
+      if (brightnessAuto == true) {
+        brightnessTitle = l10n.mind_ask_brightness_auto;
+      } else if (brightnessLevel is int) {
+        brightnessTitle = l10n.mind_ask_brightness_level(brightnessLevel);
+      } else {
+        return other;
+      }
+      return MindApprovalText(title: brightnessTitle, fields: const []);
+    case mindSetThemeTool:
+      final themeTitle = switch (args['mode']) {
+        'light' => l10n.mind_ask_theme_light,
+        'dark' => l10n.mind_ask_theme_dark,
+        _ => null,
+      };
+      if (themeTitle == null) return other;
+      return MindApprovalText(title: themeTitle, fields: const []);
+    case mindClipboardReadTool:
+      return MindApprovalText(
+        title: l10n.mind_ask_clipboard_read,
+        fields: const [],
+      );
+    case mindClipboardWriteTool:
+      final clipboardText = args['text'];
+      if (clipboardText is! String || clipboardText.trim().isEmpty) {
+        return other;
+      }
+      return MindApprovalText(
+        title: l10n.mind_ask_clipboard_write,
+        fields: [
+          MindApprovalField(
+            l10n.mind_ask_f_text,
+            _sharePreview(clipboardText.trim()),
+          ),
+        ],
       );
     default:
       return other;

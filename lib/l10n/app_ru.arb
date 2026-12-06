@@ -1450,5 +1450,14 @@
   "mind_ask_set_reminder_in": "Напомнить через {minutes} мин?",
   "mind_ask_cancel_reminder": "Отменить напоминание {id}?",
   "mind_ask_remember_note": "Сохранить эту заметку?",
-  "mind_ask_delete_note": "Удалить заметку {id}?"
+  "mind_ask_delete_note": "Удалить заметку {id}?",
+  "mind_tool_brightness": "Яркость",
+  "mind_tool_theme": "Тема",
+  "mind_tool_clipboard": "Буфер обмена",
+  "mind_ask_brightness_level": "Установить яркость {level}%?",
+  "mind_ask_brightness_auto": "Включить автояркость?",
+  "mind_ask_theme_light": "Включить светлую тему Mind?",
+  "mind_ask_theme_dark": "Включить тёмную тему Mind?",
+  "mind_ask_clipboard_read": "Прочитать текст из буфера обмена?",
+  "mind_ask_clipboard_write": "Скопировать этот текст в буфер обмена?"
 }
