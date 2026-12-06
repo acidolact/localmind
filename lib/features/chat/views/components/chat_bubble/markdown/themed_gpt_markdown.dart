@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:localmind/features/chat/utils/markdown_latex.dart';
 import 'package:localmind/features/chat/utils/markdown_tables.dart';
+import 'package:localmind/features/chat/utils/mind_markdown_extras.dart';
 import 'package:localmind/features/chat/views/components/audio_player_widget.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'markdown_code_block.dart';
@@ -14,11 +15,14 @@ class ThemedGptMarkdown extends StatelessWidget {
     required this.content,
     required this.isDark,
     required this.style,
+    // Mind: true while the answer is still streaming (T52a).
+    this.streaming = false,
   });
 
   final String content;
   final bool isDark;
   final TextStyle style;
+  final bool streaming;
 
   static const _lightLinkColor = Color(0xFF1D4ED8);
   static const _darkLinkColor = Color(0xFF7AB4FF);
@@ -66,7 +70,11 @@ class ThemedGptMarkdown extends StatelessWidget {
     return GptMarkdownTheme(
       gptThemeData: gptTheme,
       child: GptMarkdown(
-        normalizeDollarLatex(normalizeMarkdownTables(content)),
+        // Mind: extra Markdown forms and streaming cleanup (T52a).
+        normalizeMarkdownExtras(
+          normalizeDollarLatex(normalizeMarkdownTables(content)),
+          streaming: streaming,
+        ),
         style: style,
         followLinkColor: true,
         imageBuilder: _buildImageOrAudio,
@@ -178,6 +186,8 @@ class MarkdownBodyContent extends StatelessWidget {
     final markdown = ThemedGptMarkdown(
       content: content,
       isDark: isDark,
+      // Mind: selectable == false means the answer is streaming (T52a).
+      streaming: !selectable,
       style: TextStyle(
         color: isDark ? Colors.white : Colors.black,
         fontSize: 15,
