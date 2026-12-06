@@ -77,7 +77,12 @@ object MindAndroidTools {
             } else {
                 val tool = call.argument<String>("tool") ?: ""
                 val args = call.argument<Map<*, *>>("args")
-                result.success(execute(app, tool, args))
+                // Mind: where_am_i (T34g1) answers later, after the address lookup.
+                if (MindLocationPlans.handles(tool)) {
+                    MindLocationTools.runAsync(app, tool) { reply -> result.success(reply) }
+                } else {
+                    result.success(execute(app, tool, args))
+                }
             }
         }
     }

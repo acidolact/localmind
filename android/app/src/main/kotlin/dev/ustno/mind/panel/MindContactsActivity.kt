@@ -14,13 +14,13 @@ import dev.ustno.mind.assist.MindAssistantService
 class MindContactsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (checkSelfPermission(requestedPermission()) == PackageManager.PERMISSION_GRANTED) {
+        if (requestedPermissions().any { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) {
             finishAndShowPanel()
             return
         }
         // After a rotation the system still holds the open question and delivers its answer here.
         if (savedInstanceState == null) {
-            requestPermissions(arrayOf(requestedPermission()), REQUEST_CONTACTS)
+            requestPermissions(requestedPermissions(), REQUEST_CONTACTS)
         }
     }
 
@@ -40,6 +40,14 @@ class MindContactsActivity : Activity() {
             Manifest.permission.READ_SMS
         } else {
             Manifest.permission.READ_CONTACTS
+        }
+
+    /** Mind (T34g1): the location asks for the fine and the coarse permission together; the others ask for one. */
+    private fun requestedPermissions(): Array<String> =
+        if (intent.getStringExtra(EXTRA_PERMISSION) == Manifest.permission.ACCESS_FINE_LOCATION) {
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        } else {
+            arrayOf(requestedPermission())
         }
 
     private fun finishAndShowPanel() {

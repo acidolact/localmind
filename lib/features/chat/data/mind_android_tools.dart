@@ -4,6 +4,8 @@ import 'mind_app_tools.dart';
 import 'mind_contact_tools.dart';
 // Mind: flashlight and set_volume (T34a).
 import 'mind_device_tools.dart';
+// Mind: where_am_i (T34g1).
+import 'mind_location_tools.dart';
 // Mind: the message tools (T32d).
 import 'mind_message_tools.dart';
 // Mind: media_control (T34c).
@@ -43,6 +45,8 @@ const mindAndroidToolNames = {
   ...mindDeviceToolNames,
   // Mind: launch_app and do_not_disturb (T34b).
   ...mindAppToolNames,
+  // Mind: where_am_i (T34g1).
+  ...mindLocationToolNames,
   // Mind: media_control (T34c).
   ...mindMediaToolNames,
   // Mind: open_settings (T34f).
@@ -118,6 +122,13 @@ MindAndroidArgs mindParseAndroidArgs(String tool, Map<String, dynamic>? raw) {
       return appError == null
           ? MindAndroidArgs.ok(appArgs.args)
           : MindAndroidArgs.bad(appError);
+    // Mind: the location tool (T34g1) checks its own arguments.
+    case mindWhereAmITool:
+      final locationArgs = mindParseLocationArgs(tool, args);
+      final locationError = locationArgs.error;
+      return locationError == null
+          ? MindAndroidArgs.ok(locationArgs.args)
+          : MindAndroidArgs.bad(locationError);
     // Mind: the media tool (T34c) checks its own arguments.
     case mindMediaControlTool:
       final mediaArgs = mindParseMediaArgs(tool, args);
@@ -522,6 +533,8 @@ const mindAndroidToolDefinitions = [
   ...mindDeviceToolDefinitions,
   // Mind: launch_app and do_not_disturb (T34b).
   ...mindAppToolDefinitions,
+  // Mind: where_am_i (T34g1).
+  ...mindLocationToolDefinitions,
   // Mind: media_control (T34c).
   ...mindMediaToolDefinitions,
   // Mind: open_settings (T34f).
