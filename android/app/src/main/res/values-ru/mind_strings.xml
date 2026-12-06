@@ -48,6 +48,7 @@
     <string name="mind_panel_speak_off">Выключить озвучку</string>
     <string name="mind_panel_new_dialog">Новый диалог</string>
     <string name="mind_panel_copied">Скопировано</string>
+    <string name="mind_panel_link_copied">Ссылка скопирована</string>
     <string name="mind_panel_yes">Да</string>
     <string name="mind_panel_no">Нет</string>
     <string name="mind_panel_sources">Источники</string>

@@ -48,6 +48,7 @@
     <string name="mind_panel_speak_off">Turn off reading aloud</string>
     <string name="mind_panel_new_dialog">New dialog</string>
     <string name="mind_panel_copied">Copied</string>
+    <string name="mind_panel_link_copied">Link copied</string>
     <string name="mind_panel_yes">Yes</string>
     <string name="mind_panel_no">No</string>
     <string name="mind_panel_sources">Sources</string>

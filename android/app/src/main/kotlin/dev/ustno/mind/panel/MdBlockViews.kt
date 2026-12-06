@@ -47,6 +47,7 @@ object MdBlockViews {
         p: BodyColors,
         color: Int,
         spanned: (MdInline) -> CharSequence,
+        arm: (TextView) -> Unit = {},
     ): View {
         val grid = TableLayout(context)
         val border = MdRenderLogic.withAlpha(p.sub, 0x66)
@@ -64,6 +65,7 @@ object MdBlockViews {
                 cell.background = shape(context, if (r == 0) p.card else 0, border)
                 cell.setTextIsSelectable(true)
                 cell.movementMethod = LinkMovementMethod.getInstance() // after setTextIsSelectable, which sets its own method
+                arm(cell)
                 cell.text = spanned(cells.getOrNull(k) ?: MdInline("", emptyList()))
                 row.addView(cell, TableRow.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
             }
