@@ -136,6 +136,38 @@ void main() {
     expect(one.title, 'Открыть эту ссылку в браузере?');
   });
 
+  test('share shows the text and the title in the question', () {
+    final text = mindApprovalText(
+      en,
+      _call('share', {'text': '  Hello\nworld  ', 'title': ' Note '}),
+    );
+    expect(text.title, 'Share this text?');
+    expect(text.fields.map((f) => f.label).toList(), ['Text', 'Title']);
+    expect(text.fields.map((f) => f.value).toList(), ['Hello\nworld', 'Note']);
+    final noTitle = mindApprovalText(ru, _call('share', {'text': 'Привет'}));
+    expect(noTitle.title, 'Поделиться этим текстом?');
+    expect(noTitle.fields.single.label, 'Текст');
+    expect(noTitle.fields.single.value, 'Привет');
+  });
+
+  test('share cuts a long text to 500 characters for the question', () {
+    final exact = mindApprovalText(en, _call('share', {'text': 'a' * 500}));
+    expect(exact.fields.single.value, 'a' * 500);
+    final long = mindApprovalText(en, _call('share', {'text': 'a' * 4000}));
+    expect(long.fields.single.value, '${'a' * 500}…');
+  });
+
+  test('share with a bad text gives the general question', () {
+    expect(
+      mindApprovalText(en, _call('share', {'text': ''})).title,
+      'Allow the tool share?',
+    );
+    expect(
+      mindApprovalText(en, _call('share', {'text': 'a' * 4001})).title,
+      'Allow the tool share?',
+    );
+  });
+
   test('flashlight, volume, app and do not disturb', () {
     expect(
       mindApprovalText(en, _call('flashlight', {'on': true})).title,

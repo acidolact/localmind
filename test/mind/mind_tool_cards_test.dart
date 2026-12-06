@@ -86,6 +86,19 @@ void main() {
     expect(mindToolIcon('some_server.search'), HugeIcons.strokeRoundedTools);
   });
 
+  test('share has its own kind, icon and short name', () {
+    expect(mindToolKind('share'), MindToolKind.share);
+    expect(mindToolIcon('share'), HugeIcons.strokeRoundedShare01);
+    expect(
+      mindToolTitle(lookupAppLocalizations(const Locale('en')), 'share'),
+      'Share',
+    );
+    expect(
+      mindToolTitle(lookupAppLocalizations(const Locale('ru')), 'share'),
+      'Поделиться',
+    );
+  });
+
   test('a tool result is hidden only when its assistant message has events', () {
     final withEvents = _message(
       'a1',

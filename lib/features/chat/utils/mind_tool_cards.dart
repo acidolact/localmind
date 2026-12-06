@@ -27,6 +27,8 @@ enum MindToolKind {
   media,
   // Mind: settings card (T34j).
   settings,
+  // Mind: share card (T54b).
+  share,
   other,
 }
 
@@ -86,6 +88,9 @@ MindToolKind mindToolKind(String toolName) {
       return MindToolKind.location;
     case 'nearby_places':
       return MindToolKind.map;
+    // Mind: share (T54b).
+    case 'share':
+      return MindToolKind.share;
     default:
       return MindToolKind.other;
   }
@@ -113,6 +118,7 @@ String mindToolTitle(AppLocalizations l10n, String toolName) {
     MindToolKind.dnd => l10n.mind_tool_dnd,
     MindToolKind.media => l10n.mind_tool_media,
     MindToolKind.settings => l10n.mind_tool_settings,
+    MindToolKind.share => l10n.mind_tool_share,
     MindToolKind.other => toolName,
   };
 }
@@ -139,6 +145,7 @@ List<List<dynamic>> mindToolIcon(String toolName) {
     MindToolKind.dnd => HugeIcons.strokeRoundedMoon02,
     MindToolKind.media => HugeIcons.strokeRoundedMusicNote01,
     MindToolKind.settings => HugeIcons.strokeRoundedSettings01,
+    MindToolKind.share => HugeIcons.strokeRoundedShare01,
     MindToolKind.other => HugeIcons.strokeRoundedTools,
   };
 }
