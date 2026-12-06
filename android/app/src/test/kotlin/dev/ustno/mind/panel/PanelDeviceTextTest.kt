@@ -17,6 +17,7 @@ class PanelDeviceTextTest {
         assertEquals(DeviceTool.OpenSettings, PanelDeviceText.kind("open_settings"))
         assertEquals(DeviceTool.WhereAmI, PanelDeviceText.kind("where_am_i"))
         assertEquals(DeviceTool.Places, PanelDeviceText.kind("nearby_places"))
+        assertEquals(DeviceTool.Share, PanelDeviceText.kind("share"))
         assertNull(PanelDeviceText.kind("set_alarm"))
         assertNull(PanelDeviceText.kind("web.fetch"))
     }
@@ -128,5 +129,36 @@ class PanelDeviceTextTest {
         assertNull(PanelDeviceText.placeQuery(call("nearby_places")))
         assertNull(PanelDeviceText.placeQuery(call("nearby_places", mapOf("query" to "   "))))
         assertNull(PanelDeviceText.placeQuery(call("open_map", mapOf("query" to "cafe"))))
+    }
+
+    @Test fun shareTextIsTrimmedAndKeepsLines() {
+        assertEquals("a\nb", PanelDeviceText.shareText(call("share", mapOf("text" to "  a\nb  "))))
+    }
+
+    @Test fun badShareCallGivesNull() {
+        assertNull(PanelDeviceText.shareText(call("share")))
+        assertNull(PanelDeviceText.shareText(call("share", mapOf("text" to "   "))))
+        assertNull(PanelDeviceText.shareText(call("share", mapOf("text" to 5))))
+        assertNull(PanelDeviceText.shareText(call("share", mapOf("text" to "x".repeat(4001)))))
+        assertNull(PanelDeviceText.shareText(call("open_url", mapOf("text" to "hi"))))
+        assertNull(PanelDeviceText.detail(call("share")))
+    }
+
+    @Test fun shareDetailIsTheText() {
+        assertEquals("hello", PanelDeviceText.detail(call("share", mapOf("text" to "hello", "title" to "Hi"))))
+    }
+
+    @Test fun longShareTextIsCut() {
+        val exact = "x".repeat(500)
+        assertEquals(exact, PanelDeviceText.detail(call("share", mapOf("text" to exact))))
+        val cut = PanelDeviceText.detail(call("share", mapOf("text" to "x".repeat(501))))
+        assertEquals("x".repeat(500) + "…", cut)
+        assertEquals(500 + 1, cut!!.length)
+    }
+
+    @Test fun shownCutsByCodePoints() {
+        val text = "😀".repeat(501)
+        val shown = PanelDeviceText.shown(text)
+        assertEquals("😀".repeat(500) + "…", shown)
     }
 }
