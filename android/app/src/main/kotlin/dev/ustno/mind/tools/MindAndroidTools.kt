@@ -104,6 +104,8 @@ object MindAndroidTools {
         if (MindSettingsPlans.handles(tool)) return MindSettingsTools.run(app, tool, args)
         // Mind: open_url (T51c) opens each address with ACTION_VIEW; own plans and report lines.
         if (MindUrlPlans.handles(tool)) return MindUrlTools.run(app, tool, args)
+        // Mind: nearby_places (T34g2) opens a map search near the user; own plan and report line.
+        if (MindPlacePlans.handles(tool)) return MindPlaceTools.run(app, tool, args)
         val reply = when (val plan = MindToolPlans.plan(tool, args)) {
             is ToolPlan.Invalid -> answer(false, plan.text, "bad_args")
             ToolPlan.NextAlarm -> nextAlarm(app)

@@ -11,6 +11,8 @@ import 'mind_message_tools.dart';
 // Mind: media_control (T34c).
 import 'mind_media_tools.dart';
 // Mind: open_settings (T34f).
+// Mind: nearby_places (T34g2).
+import 'mind_place_tools.dart';
 import 'mind_settings_tools.dart';
 // Mind: the link tool open_url (T51).
 import 'mind_url_tools.dart';
@@ -47,6 +49,8 @@ const mindAndroidToolNames = {
   ...mindAppToolNames,
   // Mind: where_am_i (T34g1).
   ...mindLocationToolNames,
+  // Mind: nearby_places (T34g2).
+  ...mindPlaceToolNames,
   // Mind: media_control (T34c).
   ...mindMediaToolNames,
   // Mind: open_settings (T34f).
@@ -129,6 +133,13 @@ MindAndroidArgs mindParseAndroidArgs(String tool, Map<String, dynamic>? raw) {
       return locationError == null
           ? MindAndroidArgs.ok(locationArgs.args)
           : MindAndroidArgs.bad(locationError);
+    // Mind: the nearby places tool (T34g2) checks its own arguments.
+    case mindNearbyPlacesTool:
+      final placeArgs = mindParsePlaceArgs(tool, args);
+      final placeError = placeArgs.error;
+      return placeError == null
+          ? MindAndroidArgs.ok(placeArgs.args)
+          : MindAndroidArgs.bad(placeError);
     // Mind: the media tool (T34c) checks its own arguments.
     case mindMediaControlTool:
       final mediaArgs = mindParseMediaArgs(tool, args);
@@ -535,6 +546,8 @@ const mindAndroidToolDefinitions = [
   ...mindAppToolDefinitions,
   // Mind: where_am_i (T34g1).
   ...mindLocationToolDefinitions,
+  // Mind: nearby_places (T34g2).
+  ...mindPlaceToolDefinitions,
   // Mind: media_control (T34c).
   ...mindMediaToolDefinitions,
   // Mind: open_settings (T34f).
