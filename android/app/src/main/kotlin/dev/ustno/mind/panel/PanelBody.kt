@@ -667,6 +667,13 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             context.getString(R.string.mind_panel_tool_note_save)
         }
         DeviceTool.ListNotes -> context.getString(R.string.mind_panel_tool_note_list)
+        // Mind: app usage and file search (T56f2).
+        DeviceTool.AppUsage -> PanelDeviceText.usage(call)?.let {
+            context.getString(if (it.week) R.string.mind_panel_tool_usage_week else R.string.mind_panel_tool_usage_today)
+        }
+        DeviceTool.FindFile -> PanelDeviceText.fileQuery(call)?.let {
+            context.getString(R.string.mind_panel_tool_file_find)
+        }
         // Mind: brightness, theme, clipboard (T56e2).
         DeviceTool.SetBrightness -> PanelDeviceText.brightness(call)?.let { plan ->
             val level = plan.level
@@ -730,6 +737,11 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             context.getString(R.string.mind_panel_approve_note_delete, it)
         }
         DeviceTool.ListReminders, DeviceTool.ListNotes -> null
+        // Mind: app usage and file search (T56f2); app_usage only reads and asks nothing, so it gives null.
+        DeviceTool.AppUsage -> null
+        DeviceTool.FindFile -> PanelDeviceText.fileQuery(call)?.let {
+            context.getString(R.string.mind_panel_approve_file_find)
+        }
         // Mind: brightness, theme, clipboard (T56e2).
         DeviceTool.SetBrightness -> PanelDeviceText.brightness(call)?.let { plan ->
             val level = plan.level

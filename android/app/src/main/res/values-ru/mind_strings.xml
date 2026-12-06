@@ -143,6 +143,10 @@
     <string name="mind_panel_approve_theme_light">Включить светлую тему Mind? Тема телефона не изменится.</string>
     <string name="mind_panel_approve_clipboard_read">Прочитать текст из буфера обмена и отправить модели? Облачная модель его увидит.</string>
     <string name="mind_panel_approve_clipboard_write">Скопировать этот текст в буфер обмена?</string>
+    <string name="mind_panel_tool_usage_today">Смотрю, какими приложениями пользовались сегодня</string>
+    <string name="mind_panel_tool_usage_week">Смотрю, какими приложениями пользовались за неделю</string>
+    <string name="mind_panel_tool_file_find">Ищу файл</string>
+    <string name="mind_panel_approve_file_find">Поискать файлы с таким названием в выбранной папке? Читаются только названия файлов.</string>
     <string name="mind_panel_tool_dnd_off">Выключаю режим «Не беспокоить»</string>
     <string name="mind_panel_tool_dnd_priority">Включаю «Не беспокоить» (только важные)</string>
     <string name="mind_panel_tool_dnd_alarms">Включаю «Не беспокоить» (только будильники)</string>
