@@ -169,6 +169,13 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
     private val chipsRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
     private val chipsScroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
 
+    /** Mind (T13c-b2b): under the labels while "Screenshot" is on. */
+    private val shotHint = TextView(context).apply {
+        textSize = 13f
+        text = context.getString(R.string.mind_panel_shot_hint)
+        visibility = View.GONE
+    }
+
     private val tick = object : Runnable {
         override fun run() {
             timer.text = PanelBodyLogic.clock(PanelBodyLogic.elapsedSeconds(startedAt, SystemClock.elapsedRealtime()))
@@ -220,6 +227,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(8) },
         )
         content.addView(chipsScroll, wide(0).apply { topMargin = dp(8) })
+        content.addView(shotHint, wide(0).apply { topMargin = dp(6) }) // Mind (T13c-b2b)
         addView(content)
     }
 
@@ -341,6 +349,9 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         val chipList = PanelBodyLogic.visibleChips(state.chips) // Mind (T46b)
         val showChips = plan.chips && chipList.isNotEmpty()
         show(chipsScroll, showChips)
+        // Mind (T13c-b2b): the hint is visible only while the "Screenshot" label is on.
+        show(shotHint, showChips && chipList.any { it.id == Chip.SHOT && it.selected })
+        shotHint.setTextColor(palette.sub)
         chipsRow.removeAllViews()
         if (showChips) {
             for (chip in chipList) chipsRow.addView(chipView(chip, palette))
@@ -492,6 +503,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
 
     private fun chipLabel(chip: Chip): String = when {
         chip.id == Chip.SCREEN -> context.getString(R.string.mind_panel_screen_ready)
+        chip.id == Chip.SHOT -> context.getString(R.string.mind_panel_shot_ready) // Mind (T13c-b2b)
         chip.id != Chip.SEARCH -> chip.label
         chip.enabled -> context.getString(R.string.mind_panel_search)
         else -> context.getString(R.string.mind_panel_search_setup)

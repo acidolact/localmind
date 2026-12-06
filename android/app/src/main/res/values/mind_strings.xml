@@ -119,6 +119,8 @@
     <string name="mind_panel_screen_blocked">Screen: the app forbids it</string>
     <string name="mind_panel_screen_disabled">Screen: off in system settings</string>
     <string name="mind_panel_screen_note">screen of the app %1$s</string>
+    <string name="mind_panel_shot_ready">Screenshot</string>
+    <string name="mind_panel_shot_hint">The model does not see pictures; the app reads the text from the screenshot</string>
     <string name="mind_panel_diagnostics">Diagnostics</string>
     <string name="mind_diag_title">Mind diagnostics</string>
     <string name="mind_diag_share">Share report</string>

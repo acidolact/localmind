@@ -119,6 +119,8 @@
     <string name="mind_panel_screen_blocked">Экран: приложение запретило</string>
     <string name="mind_panel_screen_disabled">Экран: отключен в настройках</string>
     <string name="mind_panel_screen_note">экран приложения %1$s</string>
+    <string name="mind_panel_shot_ready">Снимок экрана</string>
+    <string name="mind_panel_shot_hint">Модель не видит картинки, текст распознает приложение</string>
     <string name="mind_panel_diagnostics">Диагностика</string>
     <string name="mind_diag_title">Диагностика Mind</string>
     <string name="mind_diag_share">Поделиться отчетом</string>

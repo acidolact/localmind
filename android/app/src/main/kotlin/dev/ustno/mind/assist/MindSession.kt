@@ -370,6 +370,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
                     MindReport.add("screenshot not kept: could not be encoded or too big")
                 } else {
                     MindShotStore.shared.put(shot)
+                    PanelHolder.screenChanged(context) // Mind (T13c-b2b): the shot comes after the structure; tell the label
                     MindReport.add(shot.facts())
                 }
             }
