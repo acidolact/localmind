@@ -66,6 +66,17 @@ object MindScreenFiles {
         null
     }
 
+    /** Mind (T13c-b3): writes [bytes] to `shot-<date>-<time>-<ms>.jpg` in [dir]. Null when the file cannot be written. */
+    fun writeShot(dir: File, bytes: ByteArray, nowMs: Long): File? = try {
+        dir.mkdirs()
+        val name = SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.ROOT).format(Date(nowMs))
+        val file = File(dir, "shot-$name.jpg")
+        file.writeBytes(bytes)
+        file
+    } catch (e: IOException) {
+        null
+    }
+
     /** Deletes the files older than [KEEP_MS]. */
     fun sweep(dir: File, nowMs: Long) {
         val files = dir.listFiles() ?: return

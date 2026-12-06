@@ -1,5 +1,7 @@
 package dev.ustno.mind.panel
 
+import java.io.File
+
 /** The Flutter engine as seen by [QuickAskBackend]. The real one is [EngineLink]; tests use a fake. Main thread only. */
 interface QuickAskLink {
     interface Listener {
@@ -35,6 +37,11 @@ fun interface ScreenSource {
     fun take(): ScreenAttachment?
 }
 
+/** Mind (T13c-b3): hands the screenshot out once as the path of a JPEG file and erases the picture from memory. Main thread only. */
+fun interface ShotSource {
+    fun take(): String?
+}
+
 /** Runs [block] once after [delayMs] on the main thread. Returns a function that cancels it. */
 fun interface QuickAskTimer {
     fun after(delayMs: Long, block: () -> Unit): () -> Unit
@@ -52,6 +59,7 @@ class QuickAskBackend(
     private val pingEveryMs: Long = 500L,
     private val store: SearchStore? = null,
     private val screens: ScreenSource? = null,
+    private val shots: ShotSource? = null,
 ) : PanelBackend {
     private var started = false
     private var ready = false
@@ -64,6 +72,9 @@ class QuickAskBackend(
 
     /** The screen text of the question that waits for the engine or is being sent. Erased when it is used or dropped. */
     private var screen: ScreenAttachment? = null
+
+    /** Mind (T13c-b3): the screenshot file of the question that waits for the engine or is being sent. */
+    private var shotPath: String? = null
 
     /** Who waits for [SearchInfo] until the engine is ready (the last one only). */
     private var infoWaiter: ((SearchInfo) -> Unit)? = null
@@ -106,6 +117,9 @@ class QuickAskBackend(
     override fun ask(question: Question, sink: AnswerSink) {
         // Mind: the screen text is taken only when the person touched the label (T13b).
         screen = if (question.chipIds.contains(Chip.SCREEN)) screens?.take() else null
+        // Mind (T13c-b3): the screenshot is written only when the person touched the label.
+        dropShot()
+        shotPath = if (question.chipIds.contains(Chip.SHOT)) shots?.take() else null
         activeId = question.id
         this.sink = sink
         lastFrame = null
@@ -123,6 +137,7 @@ class QuickAskBackend(
         if (pending != null) {
             pending = null
             screen = null
+            dropShot()
             activeId = null
             sink = null
         }
@@ -182,6 +197,7 @@ class QuickAskBackend(
         endedSink = null
         pending = null
         screen = null
+        dropShot()
         activeId = null
         sink = null
         if (ready) link.invoke("panelClosed", null, null)
@@ -227,16 +243,28 @@ class QuickAskBackend(
         val target = sink
         pending = null
         screen = null
+        dropShot()
         activeId = null
         sink = null
         target?.onFailed("engine")
     }
 
+    /** Mind (T13c-b3): forgets the screenshot file of a question that was not sent and deletes it. */
+    private fun dropShot() {
+        val path = shotPath ?: return
+        shotPath = null
+        File(path).delete()
+    }
+
     private fun send(question: Question) {
+        // Mind (T13c-b3): the file is handed to Dart with this question only; the sweep deletes it by age.
+        val shotFile = shotPath
+        shotPath = null
+        val shotFiles: List<Map<String, String>> = if (shotFile != null) listOf(mapOf("path" to shotFile)) else emptyList()
         val args = mutableMapOf<String, Any?>(
             "requestId" to question.id.toString(),
             "text" to question.text,
-            "files" to emptyList<String>(),
+            "files" to shotFiles,
             "search" to wantsSearch(question),
             "confirmSearch" to true,
             "newConversation" to (newConversation || question.newConversation),

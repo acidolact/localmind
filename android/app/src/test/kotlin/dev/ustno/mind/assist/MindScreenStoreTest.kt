@@ -80,4 +80,16 @@ class MindScreenStoreTest {
         assertTrue(!file.exists())
         assertTrue(fresh.exists())
     }
+
+    @Test fun writesTheShotBytesAndTheSweepRemovesIt() {
+        val dir = File(folder.root, MindScreenFiles.DIR)
+        val bytes = byteArrayOf(1, 2, 3, 4)
+        val file = MindScreenFiles.writeShot(dir, bytes, 1_000_000_000_000L)
+        assertNotNull(file)
+        assertTrue(file!!.name.startsWith("shot-") && file.name.endsWith(".jpg"))
+        assertEquals(bytes.toList(), file.readBytes().toList())
+        file.setLastModified(1_000L)
+        MindScreenFiles.sweep(dir, 1_000L + MindScreenFiles.KEEP_MS + 1)
+        assertTrue(!file.exists())
+    }
 }
