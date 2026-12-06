@@ -40,4 +40,11 @@ object MdRenderLogic {
 
     /** [color] with its alpha replaced by [alpha] (0 to 255). */
     fun withAlpha(color: Int, alpha: Int): Int = (color and 0x00FFFFFF) or (alpha.coerceIn(0, 255) shl 24)
+
+    /** A link in a text: characters [start] to [end] (end excluded by the span, included by [linkAt]) and its address. */
+    data class LinkRange(val start: Int, val end: Int, val url: String)
+
+    /** Address of the first http or https link that covers [offset] (ends included, as `LinkMovementMethod` does); null when none. */
+    fun linkAt(links: List<LinkRange>, offset: Int): String? =
+        links.firstOrNull { offset in it.start..it.end && PanelAnswerLogic.isOpenable(it.url) }?.url?.trim()
 }

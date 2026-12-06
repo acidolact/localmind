@@ -13,11 +13,14 @@ import android.text.style.RelativeSizeSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
+import pro.momin.localmind.R
 
 /**
  * Markdown blocks as views (T52c1): paragraph, heading, list, quote, rule; code and table scroll sideways
@@ -28,6 +31,9 @@ class MdView(context: Context) : LinearLayout(context) {
     private var shown: List<MdBlock> = emptyList()
     private var shownPalette: BodyColors? = null
     private var shownColor = 0
+    private var longPressed = false
+    private var touchX = 0f
+    private var touchY = 0f
 
     init {
         orientation = LinearLayout.VERTICAL
@@ -79,7 +85,7 @@ class MdView(context: Context) : LinearLayout(context) {
             row.addView(inner, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { marginStart = dp(8) })
         }
         is MdBlock.CodeBlock -> MdBlockViews.code(context, block, p, color)
-        is MdBlock.Table -> MdBlockViews.table(context, block, p, color) { spanned(it, p, onLink) }
+        is MdBlock.Table -> MdBlockViews.table(context, block, p, color, { spanned(it, p, onLink) }, ::armLinks)
         MdBlock.Rule -> LinearLayout(context).also { box ->
             box.setPadding(0, dp(4), 0, dp(4))
             val line = View(context)
@@ -93,6 +99,7 @@ class MdView(context: Context) : LinearLayout(context) {
         setTextColor(color)
         setTextIsSelectable(true)
         movementMethod = LinkMovementMethod.getInstance() // after setTextIsSelectable, which sets its own method
+        armLinks(this)
     }
 
     private fun listText(list: MdBlock.ListBlock, view: TextView, p: BodyColors, onLink: (String) -> Unit): SpannableStringBuilder {
@@ -127,19 +134,7 @@ class MdView(context: Context) : LinearLayout(context) {
                 }
                 MdInlineKind.Link -> {
                     val url = s.url ?: continue
-                    sb.setSpan(
-                        object : ClickableSpan() {
-                            override fun onClick(widget: View) = onLink(url)
-
-                            override fun updateDrawState(ds: TextPaint) {
-                                ds.color = p.accent
-                                ds.isUnderlineText = true
-                            }
-                        },
-                        from,
-                        to,
-                        flag,
-                    )
+                    sb.setSpan(MdLinkSpan(url, p.accent, onLink), from, to, flag)
                 }
             }
         }
@@ -150,6 +145,49 @@ class MdView(context: Context) : LinearLayout(context) {
         val sb = SpannableStringBuilder(md.text)
         inline(sb, md, 0, p, onLink)
         return sb
+    }
+
+    /** Remembers where the finger went down and copies the address of a link on a long press; elsewhere selection works as before. */
+    private fun armLinks(tv: TextView) {
+        tv.setOnTouchListener { _, e ->
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+                longPressed = false
+                touchX = e.x
+                touchY = e.y
+            }
+            false
+        }
+        tv.setOnLongClickListener { copyLinkAt(tv) }
+    }
+
+    /** True when a link was under the finger and its address went to the clipboard. The address is never logged or shown. */
+    private fun copyLinkAt(tv: TextView): Boolean {
+        val text = tv.text as? Spanned ?: return false
+        val layout = tv.layout ?: return false
+        val x = touchX - tv.totalPaddingLeft + tv.scrollX
+        val y = touchY - tv.totalPaddingTop + tv.scrollY
+        val line = layout.getLineForVertical(y.toInt())
+        if (x < layout.getLineLeft(line) || x > layout.getLineRight(line)) return false
+        val offset = layout.getOffsetForHorizontal(line, x)
+        val links = text.getSpans(0, text.length, MdLinkSpan::class.java)
+            .map { MdRenderLogic.LinkRange(text.getSpanStart(it), text.getSpanEnd(it), it.url) }
+        val url = MdRenderLogic.linkAt(links, offset) ?: return false
+        longPressed = true
+        PanelClipboard.copy(context, url)
+        Toast.makeText(context, R.string.mind_panel_link_copied, Toast.LENGTH_SHORT).show()
+        return true
+    }
+
+    /** A link: opens through [onLink] on a tap, but not on the release that ends a long press. */
+    private inner class MdLinkSpan(val url: String, private val color: Int, private val onLink: (String) -> Unit) : ClickableSpan() {
+        override fun onClick(widget: View) {
+            if (!longPressed) onLink(url)
+        }
+
+        override fun updateDrawState(ds: TextPaint) {
+            ds.color = color
+            ds.isUnderlineText = true
+        }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
