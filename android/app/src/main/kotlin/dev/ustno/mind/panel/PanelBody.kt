@@ -35,6 +35,7 @@ import dev.ustno.mind.tools.DevicePlan
 import dev.ustno.mind.tools.MindAppPlans
 import dev.ustno.mind.tools.MindDevicePlans
 import dev.ustno.mind.tools.MindMediaPlans
+import dev.ustno.mind.tools.MindSettingsPlans
 import dev.ustno.mind.tools.MindToolPlans
 import java.util.Locale
 import pro.momin.localmind.R
@@ -649,6 +650,12 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         }
         DeviceTool.DoNotDisturb -> PanelDeviceText.dndMode(call)?.let { context.getString(dndRes(it, false)) }
         DeviceTool.Media -> PanelDeviceText.mediaAction(call)?.let { context.getString(mediaRes(it, false)) }
+        DeviceTool.OpenSettings -> PanelDeviceText.settingsScreen(call)?.let {
+            context.getString(
+                if (it == MindSettingsPlans.WIFI) R.string.mind_panel_tool_settings_wifi else R.string.mind_panel_tool_settings_bluetooth,
+            )
+        }
+        DeviceTool.WhereAmI -> context.getString(R.string.mind_panel_tool_where)
         null -> null
     }
 
@@ -668,6 +675,12 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         }
         DeviceTool.DoNotDisturb -> PanelDeviceText.dndMode(call)?.let { context.getString(dndRes(it, true)) }
         DeviceTool.Media -> PanelDeviceText.mediaAction(call)?.let { context.getString(mediaRes(it, true)) }
+        DeviceTool.OpenSettings -> PanelDeviceText.settingsScreen(call)?.let {
+            context.getString(
+                if (it == MindSettingsPlans.WIFI) R.string.mind_panel_approve_settings_wifi else R.string.mind_panel_approve_settings_bluetooth,
+            )
+        }
+        DeviceTool.WhereAmI -> context.getString(R.string.mind_panel_approve_where)
         null -> null
     }
 

@@ -111,6 +111,12 @@
     <string name="mind_panel_approve_volume_down">Lower the %1$s volume?</string>
     <string name="mind_panel_tool_launch">Opening the app %1$s</string>
     <string name="mind_panel_approve_launch">Open the app %1$s?</string>
+    <string name="mind_panel_tool_settings_wifi">Opening Wi-Fi settings</string>
+    <string name="mind_panel_tool_settings_bluetooth">Opening Bluetooth settings</string>
+    <string name="mind_panel_approve_settings_wifi">Open Wi-Fi settings?</string>
+    <string name="mind_panel_approve_settings_bluetooth">Open Bluetooth settings?</string>
+    <string name="mind_panel_tool_where">Finding out where you are</string>
+    <string name="mind_panel_approve_where">Find out where you are and send the address to the model? The coordinates are not sent. A cloud model will see the address.</string>
     <string name="mind_panel_tool_dnd_off">Turning Do Not Disturb off</string>
     <string name="mind_panel_tool_dnd_priority">Turning Do Not Disturb on (priority only)</string>
     <string name="mind_panel_tool_dnd_alarms">Turning Do Not Disturb on (alarms only)</string>

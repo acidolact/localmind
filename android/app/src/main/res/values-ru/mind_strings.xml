@@ -111,6 +111,12 @@
     <string name="mind_panel_approve_volume_down">Убавить громкость %1$s?</string>
     <string name="mind_panel_tool_launch">Открываю приложение %1$s</string>
     <string name="mind_panel_approve_launch">Открыть приложение %1$s?</string>
+    <string name="mind_panel_tool_settings_wifi">Открываю настройки Wi-Fi</string>
+    <string name="mind_panel_tool_settings_bluetooth">Открываю настройки Bluetooth</string>
+    <string name="mind_panel_approve_settings_wifi">Открыть настройки Wi-Fi?</string>
+    <string name="mind_panel_approve_settings_bluetooth">Открыть настройки Bluetooth?</string>
+    <string name="mind_panel_tool_where">Определяю, где вы</string>
+    <string name="mind_panel_approve_where">Определить, где вы, и отправить адрес модели? Координаты не уходят. Облачная модель увидит адрес.</string>
     <string name="mind_panel_tool_dnd_off">Выключаю режим «Не беспокоить»</string>
     <string name="mind_panel_tool_dnd_priority">Включаю «Не беспокоить» (только важные)</string>
     <string name="mind_panel_tool_dnd_alarms">Включаю «Не беспокоить» (только будильники)</string>

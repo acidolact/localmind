@@ -14,6 +14,8 @@ class PanelDeviceTextTest {
         assertEquals(DeviceTool.LaunchApp, PanelDeviceText.kind("launch_app"))
         assertEquals(DeviceTool.DoNotDisturb, PanelDeviceText.kind("do_not_disturb"))
         assertEquals(DeviceTool.Media, PanelDeviceText.kind("media_control"))
+        assertEquals(DeviceTool.OpenSettings, PanelDeviceText.kind("open_settings"))
+        assertEquals(DeviceTool.WhereAmI, PanelDeviceText.kind("where_am_i"))
         assertNull(PanelDeviceText.kind("set_alarm"))
         assertNull(PanelDeviceText.kind("web.fetch"))
     }
@@ -98,5 +100,20 @@ class PanelDeviceTextTest {
         assertNull(PanelDeviceText.mediaAction(call("media_control")))
         assertNull(PanelDeviceText.mediaAction(call("media_control", mapOf("action" to "stop"))))
         assertNull(PanelDeviceText.mediaAction(call("set_volume", mapOf("action" to "play"))))
+    }
+
+    @Test fun settingsScreenIsNormalized() {
+        assertEquals("wifi", PanelDeviceText.settingsScreen(call("open_settings", mapOf("screen" to " WiFi "))))
+        assertEquals("bluetooth", PanelDeviceText.settingsScreen(call("open_settings", mapOf("screen" to "bluetooth"))))
+    }
+
+    @Test fun badSettingsScreenGivesNull() {
+        assertNull(PanelDeviceText.settingsScreen(call("open_settings")))
+        assertNull(PanelDeviceText.settingsScreen(call("open_settings", mapOf("screen" to "nfc"))))
+        assertNull(PanelDeviceText.settingsScreen(call("launch_app", mapOf("screen" to "wifi"))))
+    }
+
+    @Test fun whereAmINameIsFixed() {
+        assertEquals("where_am_i", PanelDeviceText.WHERE_AM_I)
     }
 }
