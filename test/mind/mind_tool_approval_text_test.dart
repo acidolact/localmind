@@ -234,6 +234,97 @@ void main() {
     );
   });
 
+  test('set_brightness asks by level or auto', () {
+    final level = mindApprovalText(en, _call('set_brightness', {'level': 40}));
+    expect(level.title, 'Set the brightness to 40%?');
+    expect(level.fields, isEmpty);
+    expect(
+      mindApprovalText(ru, _call('set_brightness', {'level': 0})).title,
+      'Установить яркость 0%?',
+    );
+    expect(
+      mindApprovalText(en, _call('set_brightness', {'auto': true})).title,
+      'Turn on automatic brightness?',
+    );
+    expect(
+      mindApprovalText(ru, _call('set_brightness', {'auto': true})).title,
+      'Включить автояркость?',
+    );
+  });
+
+  test('set_brightness with bad arguments gives the general question', () {
+    expect(
+      mindApprovalText(en, _call('set_brightness', {'level': 150})).title,
+      'Allow the tool set_brightness?',
+    );
+    expect(
+      mindApprovalText(en, _call('set_brightness', <String, dynamic>{})).title,
+      'Allow the tool set_brightness?',
+    );
+    expect(
+      mindApprovalText(
+        en,
+        _call('set_brightness', {'level': 50, 'auto': true}),
+      ).title,
+      'Allow the tool set_brightness?',
+    );
+  });
+
+  test('set_theme asks by mode', () {
+    expect(
+      mindApprovalText(en, _call('set_theme', {'mode': 'dark'})).title,
+      'Switch Mind to the dark theme?',
+    );
+    expect(
+      mindApprovalText(en, _call('set_theme', {'mode': ' Light '})).title,
+      'Switch Mind to the light theme?',
+    );
+    expect(
+      mindApprovalText(ru, _call('set_theme', {'mode': 'dark'})).title,
+      'Включить тёмную тему Mind?',
+    );
+    expect(
+      mindApprovalText(ru, _call('set_theme', {'mode': 'light'})).title,
+      'Включить светлую тему Mind?',
+    );
+    expect(
+      mindApprovalText(en, _call('set_theme', {'mode': 'blue'})).title,
+      'Allow the tool set_theme?',
+    );
+  });
+
+  test('clipboard_read has no fields, clipboard_write shows its text', () {
+    final read = mindApprovalText(
+      en,
+      _call('clipboard_read', <String, dynamic>{}),
+    );
+    expect(read.title, 'Read the text on the clipboard?');
+    expect(read.fields, isEmpty);
+    expect(
+      mindApprovalText(ru, _call('clipboard_read', {'x': 'secret'})).title,
+      'Прочитать текст из буфера обмена?',
+    );
+    expect(
+      mindApprovalText(ru, _call('clipboard_read', {'x': 'secret'})).fields,
+      isEmpty,
+    );
+    final write = mindApprovalText(
+      en,
+      _call('clipboard_write', {'text': '  Hello  '}),
+    );
+    expect(write.title, 'Copy this text to the clipboard?');
+    expect(write.fields.single.label, 'Text');
+    expect(write.fields.single.value, 'Hello');
+    expect(
+      mindApprovalText(ru, _call('clipboard_write', {'text': 'Привет'})).title,
+      'Скопировать этот текст в буфер обмена?',
+    );
+    expect(
+      mindApprovalText(en, _call('clipboard_write', {'text': '  '})).title,
+      'Allow the tool clipboard_write?',
+    );
+  });
+
   test('flashlight, volume, app and do not disturb', () {
     expect(
       mindApprovalText(en, _call('flashlight', {'on': true})).title,

@@ -4243,5 +4243,15 @@
   "@mind_ask_cancel_reminder": {"placeholders": {"id": {"type": "int"}}},
   "mind_ask_remember_note": "Save this note?",
   "mind_ask_delete_note": "Delete the note {id}?",
-  "@mind_ask_delete_note": {"placeholders": {"id": {"type": "int"}}}
+  "@mind_ask_delete_note": {"placeholders": {"id": {"type": "int"}}},
+  "mind_tool_brightness": "Brightness",
+  "mind_tool_theme": "Theme",
+  "mind_tool_clipboard": "Clipboard",
+  "mind_ask_brightness_level": "Set the brightness to {level}%?",
+  "@mind_ask_brightness_level": {"placeholders": {"level": {"type": "int"}}},
+  "mind_ask_brightness_auto": "Turn on automatic brightness?",
+  "mind_ask_theme_light": "Switch Mind to the light theme?",
+  "mind_ask_theme_dark": "Switch Mind to the dark theme?",
+  "mind_ask_clipboard_read": "Read the text on the clipboard?",
+  "mind_ask_clipboard_write": "Copy this text to the clipboard?"
 }

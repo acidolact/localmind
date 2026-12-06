@@ -118,6 +118,25 @@ void main() {
     }
   });
 
+  test('brightness, theme and clipboard tools have kinds, icons, names', () {
+    final en = lookupAppLocalizations(const Locale('en'));
+    final ru = lookupAppLocalizations(const Locale('ru'));
+    expect(mindToolKind('set_brightness'), MindToolKind.brightness);
+    expect(mindToolIcon('set_brightness'), HugeIcons.strokeRoundedSun01);
+    expect(mindToolTitle(en, 'set_brightness'), 'Brightness');
+    expect(mindToolTitle(ru, 'set_brightness'), 'Яркость');
+    expect(mindToolKind('set_theme'), MindToolKind.theme);
+    expect(mindToolIcon('set_theme'), HugeIcons.strokeRoundedPaintBrush02);
+    expect(mindToolTitle(en, 'set_theme'), 'Theme');
+    expect(mindToolTitle(ru, 'set_theme'), 'Тема');
+    for (final name in ['clipboard_read', 'clipboard_write']) {
+      expect(mindToolKind(name), MindToolKind.clipboard);
+      expect(mindToolIcon(name), HugeIcons.strokeRoundedClipboard);
+      expect(mindToolTitle(en, name), 'Clipboard');
+      expect(mindToolTitle(ru, name), 'Буфер обмена');
+    }
+  });
+
   test('a tool result is hidden only when its assistant message has events', () {
     final withEvents = _message(
       'a1',
