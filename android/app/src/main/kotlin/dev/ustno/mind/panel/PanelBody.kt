@@ -95,10 +95,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         textSize = 16f
         setPadding(dp(12), dp(10), dp(12), dp(10))
     }
-    private val answer = TextView(context).apply {
-        textSize = 16f
-        setTextIsSelectable(true)
-    }
+    private val answer = MdView(context) // Mind: Markdown blocks (T52c1)
     private val message = TextView(context).apply {
         textSize = 15f
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -287,8 +284,8 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         val showAnswer = plan.answer && state.answer.isNotBlank()
         show(answer, showAnswer)
         if (showAnswer) {
-            val md = PanelAnswerLogic.markdown(state.answer)
-            if (answer.text.toString() != md.text) answer.text = styled(md, answer.paint)
+            // Mind: Markdown blocks, unchanged blocks keep their views (T52c1)
+            answer.show(MdBlockParser.parse(state.answer), palette, palette.text, ::openSource)
         }
 
         val toolCall = state.tool
@@ -407,11 +404,9 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             },
         )
         if (turn.answer.isNotBlank()) {
-            val reply = TextView(context).apply {
-                textSize = 16f
-                setTextIsSelectable(true)
-                setTextColor(p.sub)
-                text = styled(PanelAnswerLogic.markdown(turn.answer), paint)
+            // Mind: Markdown blocks in the history (T52c1)
+            val reply = MdView(context).apply {
+                show(MdBlockParser.parse(turn.answer), p, p.sub, ::openSource)
             }
             addView(reply, wide(dp(10)))
         }
@@ -474,7 +469,6 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             setColor(p.card)
             cornerRadius = dp(16).toFloat()
         }
-        answer.setTextColor(p.text)
         toolLine.setTextColor(p.sub)
         toolLine.compoundDrawablesRelative[0]?.setTint(p.sub) // Mind (T46b)
         sourcesTitle.setTextColor(p.sub)
