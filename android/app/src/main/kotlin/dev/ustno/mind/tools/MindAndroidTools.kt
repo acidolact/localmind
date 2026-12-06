@@ -112,6 +112,8 @@ object MindAndroidTools {
         if (MindPlacePlans.handles(tool)) return MindPlaceTools.run(app, tool, args)
         // Mind: set_reminder, list_reminders and cancel_reminder (T53b) use exact alarms; own plans and report lines.
         if (MindReminderPlans.handles(tool)) return MindReminderTools.run(app, tool, args)
+        // Mind: remember_note, list_notes and delete_note (T53c) keep notes in private preferences; own plans and report lines.
+        if (MindNotePlans.handles(tool)) return MindNoteTools.run(app, tool, args)
         val reply = when (val plan = MindToolPlans.plan(tool, args)) {
             is ToolPlan.Invalid -> answer(false, plan.text, "bad_args")
             ToolPlan.NextAlarm -> nextAlarm(app)
