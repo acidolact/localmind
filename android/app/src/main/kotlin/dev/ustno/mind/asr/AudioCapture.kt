@@ -85,6 +85,8 @@ class AudioCapture(
         var failed = false
         var started = false
         var busy = false
+        var silenced = false
+        val silence = MindSilenceDetector()
         try {
             recorder.startRecording()
             started = true
@@ -103,6 +105,11 @@ class AudioCapture(
                     break
                 }
                 if (n > 0) slicer.push(buf, n)
+                if (n > 0 && silence.feed(buf, n) { MindMicJournal.silenced(recorder) }) {
+                    silenced = true
+                    MindMicJournal.record(context, "fail", ERROR_MIC_SILENCED, "ok", "silence", recorder)
+                    break
+                }
             }
         } catch (e: IllegalStateException) {
             failed = true
@@ -112,8 +119,14 @@ class AudioCapture(
             runCatching { recorder.stop() }
             recorder.release()
         }
-        if ((failed || busy) && generation.get() == gen && running.compareAndSet(true, false)) {
-            onError(if (busy) ERROR_MIC_BUSY else ERROR_MIC_READ)
+        if ((failed || busy || silenced) && generation.get() == gen && running.compareAndSet(true, false)) {
+            onError(
+                when {
+                    busy -> ERROR_MIC_BUSY
+                    silenced -> ERROR_MIC_SILENCED
+                    else -> ERROR_MIC_READ
+                },
+            )
         }
     }
 
@@ -122,6 +135,7 @@ class AudioCapture(
         const val ERROR_MIC_INIT = "mic_init"
         const val ERROR_MIC_READ = "mic_read"
         const val ERROR_MIC_BUSY = "mic_busy"
+        const val ERROR_MIC_SILENCED = "mic_silenced"
         private const val JOIN_MS = 1_000L
     }
 }
