@@ -137,6 +137,19 @@ void main() {
     }
   });
 
+  test('app_usage and find_file have their own kinds, icons, names', () {
+    final en = lookupAppLocalizations(const Locale('en'));
+    final ru = lookupAppLocalizations(const Locale('ru'));
+    expect(mindToolKind('app_usage'), MindToolKind.usage);
+    expect(mindToolIcon('app_usage'), HugeIcons.strokeRoundedClock01);
+    expect(mindToolTitle(en, 'app_usage'), 'Screen time');
+    expect(mindToolTitle(ru, 'app_usage'), 'Время в приложениях');
+    expect(mindToolKind('find_file'), MindToolKind.file);
+    expect(mindToolIcon('find_file'), HugeIcons.strokeRoundedFile01);
+    expect(mindToolTitle(en, 'find_file'), 'File search');
+    expect(mindToolTitle(ru, 'find_file'), 'Поиск файла');
+  });
+
   test('a tool result is hidden only when its assistant message has events', () {
     final withEvents = _message(
       'a1',

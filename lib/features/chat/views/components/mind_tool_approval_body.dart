@@ -17,6 +17,9 @@ import 'package:localmind/features/chat/data/mind_reminder_tools.dart';
 // Mind: names of the brightness, theme and clipboard tools (T56e1).
 import 'package:localmind/features/chat/data/mind_clipboard_tools.dart';
 import 'package:localmind/features/chat/data/mind_display_tools.dart';
+// Mind: names of the usage and file search tools (T56f1).
+import 'package:localmind/features/chat/data/mind_file_tools.dart';
+import 'package:localmind/features/chat/data/mind_usage_tools.dart';
 import 'package:localmind/features/chat/data/mind_url_tools.dart';
 import 'package:localmind/features/chat/data/tools/adapters/tool_transport_adapter.dart';
 import 'package:localmind/l10n/app_localizations.dart';
@@ -326,6 +329,19 @@ MindApprovalText mindApprovalText(AppLocalizations l10n, ParsedToolCall call) {
             _sharePreview(clipboardText.trim()),
           ),
         ],
+      );
+    // Mind: usage and file search (T56f1). Only the searched name is shown.
+    case mindAppUsageTool:
+      final usageTitle = args['period'] == 'week'
+          ? l10n.mind_ask_usage_week
+          : l10n.mind_ask_usage_today;
+      return MindApprovalText(title: usageTitle, fields: const []);
+    case mindFindFileTool:
+      final fileName = args['name'];
+      if (fileName is! String || fileName.trim().isEmpty) return other;
+      return MindApprovalText(
+        title: l10n.mind_ask_find_file,
+        fields: [MindApprovalField(l10n.mind_ask_f_file_name, fileName.trim())],
       );
     default:
       return other;
