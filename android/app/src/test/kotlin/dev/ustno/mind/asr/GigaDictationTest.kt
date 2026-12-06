@@ -194,6 +194,20 @@ class GigaDictationTest {
         assertEquals("", rig.stopAndGet())
     }
 
+    @Test fun busyAndSilencedCodesReachTheListener() {
+        val busy = Rig()
+        busy.dictation.start(busy.listener)
+        busy.source!!.onError("mic_busy")
+        assertEquals(listOf(DictationError.MIC_BUSY), busy.listener.errors)
+        assertEquals("", busy.stopAndGet())
+
+        val silenced = Rig()
+        silenced.dictation.start(silenced.listener)
+        silenced.source!!.onError("mic_silenced")
+        assertEquals(listOf(DictationError.MIC_SILENCED), silenced.listener.errors)
+        assertEquals("", silenced.stopAndGet())
+    }
+
     @Test fun cancelDropsEverything() {
         val rig = Rig(probOf = roundProb, reply = { "one" })
         rig.dictation.start(rig.listener)

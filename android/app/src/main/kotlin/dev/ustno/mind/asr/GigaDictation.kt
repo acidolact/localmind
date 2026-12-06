@@ -90,7 +90,8 @@ class GigaDictation(
                 openCapture(
                     { frame -> onFrame(gen, frame) },
                     { level -> onLevel(gen, level) },
-                    { _ -> onCaptureError(gen) },
+                    // Mind: the capture code goes on (mic_busy, mic_silenced) (T58e).
+                    { code -> onCaptureError(gen, code) },
                 )
             } catch (e: Throwable) {
                 resetSession()
@@ -178,13 +179,14 @@ class GigaDictation(
         }
     }
 
-    private fun onCaptureError(gen: Int) {
+    private fun onCaptureError(gen: Int, captureCode: String) {
         synchronized(lock) {
             if (gen != session || state != State.RECORDING) return
             val active = listener ?: return
             val orphan = stopCallback
             resetSession()
-            deliver { active.onError(DictationError.MIC_UNAVAILABLE) }
+            val code = DictationError.fromCapture(captureCode)
+            deliver { active.onError(code) }
             if (orphan != null) deliver { orphan("") }
         }
     }
