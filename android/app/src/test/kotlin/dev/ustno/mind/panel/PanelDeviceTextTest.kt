@@ -11,6 +11,9 @@ class PanelDeviceTextTest {
         assertEquals(DeviceTool.OpenUrl, PanelDeviceText.kind("open_url"))
         assertEquals(DeviceTool.Flashlight, PanelDeviceText.kind("flashlight"))
         assertEquals(DeviceTool.Volume, PanelDeviceText.kind("set_volume"))
+        assertEquals(DeviceTool.LaunchApp, PanelDeviceText.kind("launch_app"))
+        assertEquals(DeviceTool.DoNotDisturb, PanelDeviceText.kind("do_not_disturb"))
+        assertEquals(DeviceTool.Media, PanelDeviceText.kind("media_control"))
         assertNull(PanelDeviceText.kind("set_alarm"))
         assertNull(PanelDeviceText.kind("web.fetch"))
     }
@@ -58,5 +61,42 @@ class PanelDeviceTextTest {
         assertNull(PanelDeviceText.volume(call("set_volume")))
         assertNull(PanelDeviceText.volume(call("set_volume", mapOf("level" to 150))))
         assertNull(PanelDeviceText.volume(call("set_volume", mapOf("level" to 10, "stream" to "radio"))))
+    }
+
+    @Test fun appNameIsTrimmed() {
+        assertEquals("Camera", PanelDeviceText.appName(call("launch_app", mapOf("name" to "  Camera "))))
+    }
+
+    @Test fun badAppNameGivesNull() {
+        assertNull(PanelDeviceText.appName(call("launch_app")))
+        assertNull(PanelDeviceText.appName(call("launch_app", mapOf("name" to "  "))))
+        assertNull(PanelDeviceText.appName(call("launch_app", mapOf("name" to "a".repeat(81)))))
+        assertNull(PanelDeviceText.appName(call("flashlight", mapOf("name" to "Camera"))))
+    }
+
+    @Test fun dndModeIsNormalized() {
+        assertEquals("priority", PanelDeviceText.dndMode(call("do_not_disturb", mapOf("mode" to " Priority "))))
+        assertEquals("off", PanelDeviceText.dndMode(call("do_not_disturb", mapOf("mode" to "off"))))
+        assertEquals("alarms", PanelDeviceText.dndMode(call("do_not_disturb", mapOf("mode" to "alarms"))))
+        assertEquals("total_silence", PanelDeviceText.dndMode(call("do_not_disturb", mapOf("mode" to "total_silence"))))
+    }
+
+    @Test fun badDndModeGivesNull() {
+        assertNull(PanelDeviceText.dndMode(call("do_not_disturb")))
+        assertNull(PanelDeviceText.dndMode(call("do_not_disturb", mapOf("mode" to "party"))))
+        assertNull(PanelDeviceText.dndMode(call("launch_app", mapOf("mode" to "off"))))
+    }
+
+    @Test fun mediaActionIsNormalized() {
+        assertEquals("play", PanelDeviceText.mediaAction(call("media_control", mapOf("action" to "Play"))))
+        assertEquals("pause", PanelDeviceText.mediaAction(call("media_control", mapOf("action" to "pause"))))
+        assertEquals("next", PanelDeviceText.mediaAction(call("media_control", mapOf("action" to " next "))))
+        assertEquals("previous", PanelDeviceText.mediaAction(call("media_control", mapOf("action" to "previous"))))
+    }
+
+    @Test fun badMediaActionGivesNull() {
+        assertNull(PanelDeviceText.mediaAction(call("media_control")))
+        assertNull(PanelDeviceText.mediaAction(call("media_control", mapOf("action" to "stop"))))
+        assertNull(PanelDeviceText.mediaAction(call("set_volume", mapOf("action" to "play"))))
     }
 }

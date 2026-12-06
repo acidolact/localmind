@@ -1,12 +1,16 @@
 package dev.ustno.mind.panel
 
+import dev.ustno.mind.tools.AppPlan
 import dev.ustno.mind.tools.DevicePlan
+import dev.ustno.mind.tools.MediaPlan
+import dev.ustno.mind.tools.MindAppPlans
 import dev.ustno.mind.tools.MindDevicePlans
+import dev.ustno.mind.tools.MindMediaPlans
 import dev.ustno.mind.tools.MindUrlPlans
 import dev.ustno.mind.tools.UrlPlan
 
-/** The device tools the panel words itself for (T51d, T34a2): open links, flashlight, volume. */
-enum class DeviceTool { OpenUrl, Flashlight, Volume }
+/** The device tools the panel words itself for (T51d, T34a2, T34d): links, flashlight, volume, apps, DND, music. */
+enum class DeviceTool { OpenUrl, Flashlight, Volume, LaunchApp, DoNotDisturb, Media }
 
 /**
  * Pure helpers for the wording of the steps and requests of `open_url`, `flashlight` and `set_volume`, no Android
@@ -18,6 +22,9 @@ object PanelDeviceText {
         MindUrlPlans.OPEN_URL -> DeviceTool.OpenUrl
         MindDevicePlans.FLASHLIGHT -> DeviceTool.Flashlight
         MindDevicePlans.SET_VOLUME -> DeviceTool.Volume
+        MindAppPlans.LAUNCH_APP -> DeviceTool.LaunchApp
+        MindAppPlans.DO_NOT_DISTURB -> DeviceTool.DoNotDisturb
+        MindMediaPlans.MEDIA_CONTROL -> DeviceTool.Media
         else -> null
     }
 
@@ -30,6 +37,16 @@ object PanelDeviceText {
     /** The volume change of a `set_volume` call; null when the arguments are not valid. */
     fun volume(call: QuickAskCall): DevicePlan.Volume? =
         MindDevicePlans.plan(call.name, call.args) as? DevicePlan.Volume
+
+    /** The app name of a `launch_app` call; null when the arguments are not valid. */
+    fun appName(call: QuickAskCall): String? = (MindAppPlans.plan(call.name, call.args) as? AppPlan.Launch)?.name
+
+    /** The mode of a `do_not_disturb` call (`MindAppPlans.MODE_*`); null when the arguments are not valid. */
+    fun dndMode(call: QuickAskCall): String? = (MindAppPlans.plan(call.name, call.args) as? AppPlan.Dnd)?.mode
+
+    /** The action of a `media_control` call (`MindMediaPlans.PLAY|PAUSE|NEXT|PREVIOUS`); null when not valid. */
+    fun mediaAction(call: QuickAskCall): String? =
+        (MindMediaPlans.plan(call.name, call.args) as? MediaPlan.Key)?.action
 
     /** The second line of an `open_url` request: every address on its own line; null for any other call. */
     fun detail(call: QuickAskCall): String? =

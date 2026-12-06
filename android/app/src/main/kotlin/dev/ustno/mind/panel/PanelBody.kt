@@ -32,7 +32,9 @@ import android.text.style.TypefaceSpan
 import dev.ustno.mind.messages.MessageApp
 import dev.ustno.mind.messages.MindNotes
 import dev.ustno.mind.tools.DevicePlan
+import dev.ustno.mind.tools.MindAppPlans
 import dev.ustno.mind.tools.MindDevicePlans
+import dev.ustno.mind.tools.MindMediaPlans
 import dev.ustno.mind.tools.MindToolPlans
 import java.util.Locale
 import pro.momin.localmind.R
@@ -631,6 +633,11 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             context.getString(if (it) R.string.mind_panel_tool_flashlight_on else R.string.mind_panel_tool_flashlight_off)
         }
         DeviceTool.Volume -> PanelDeviceText.volume(call)?.let { volumeText(it, false) }
+        DeviceTool.LaunchApp -> PanelDeviceText.appName(call)?.let {
+            context.getString(R.string.mind_panel_tool_launch, it)
+        }
+        DeviceTool.DoNotDisturb -> PanelDeviceText.dndMode(call)?.let { context.getString(dndRes(it, false)) }
+        DeviceTool.Media -> PanelDeviceText.mediaAction(call)?.let { context.getString(mediaRes(it, false)) }
         null -> null
     }
 
@@ -645,7 +652,31 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             )
         }
         DeviceTool.Volume -> PanelDeviceText.volume(call)?.let { volumeText(it, true) }
+        DeviceTool.LaunchApp -> PanelDeviceText.appName(call)?.let {
+            context.getString(R.string.mind_panel_approve_launch, it)
+        }
+        DeviceTool.DoNotDisturb -> PanelDeviceText.dndMode(call)?.let { context.getString(dndRes(it, true)) }
+        DeviceTool.Media -> PanelDeviceText.mediaAction(call)?.let { context.getString(mediaRes(it, true)) }
         null -> null
+    }
+
+    /** The string of a Do Not Disturb [mode]: the step line ([ask] false) or the question ([ask] true). */
+    private fun dndRes(mode: String, ask: Boolean): Int = when (mode) {
+        MindAppPlans.MODE_OFF -> if (ask) R.string.mind_panel_approve_dnd_off else R.string.mind_panel_tool_dnd_off
+        MindAppPlans.MODE_PRIORITY ->
+            if (ask) R.string.mind_panel_approve_dnd_priority else R.string.mind_panel_tool_dnd_priority
+        MindAppPlans.MODE_ALARMS ->
+            if (ask) R.string.mind_panel_approve_dnd_alarms else R.string.mind_panel_tool_dnd_alarms
+        else -> if (ask) R.string.mind_panel_approve_dnd_silence else R.string.mind_panel_tool_dnd_silence
+    }
+
+    /** The string of a music [action]: the step line ([ask] false) or the question ([ask] true). */
+    private fun mediaRes(action: String, ask: Boolean): Int = when (action) {
+        MindMediaPlans.PLAY -> if (ask) R.string.mind_panel_approve_media_play else R.string.mind_panel_tool_media_play
+        MindMediaPlans.PAUSE ->
+            if (ask) R.string.mind_panel_approve_media_pause else R.string.mind_panel_tool_media_pause
+        MindMediaPlans.NEXT -> if (ask) R.string.mind_panel_approve_media_next else R.string.mind_panel_tool_media_next
+        else -> if (ask) R.string.mind_panel_approve_media_previous else R.string.mind_panel_tool_media_previous
     }
 
     /** The step line ([ask] false) or the question ([ask] true) of a volume change. */
