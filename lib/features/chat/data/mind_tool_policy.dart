@@ -12,6 +12,8 @@ import 'mind_note_tools.dart';
 import 'mind_reminder_tools.dart';
 // Mind: device_state (T56a).
 import 'mind_state_tools.dart';
+// Mind: app_usage (T56a2).
+import 'mind_usage_tools.dart';
 // Mind: clipboard_read and clipboard_write (T56c).
 import 'mind_clipboard_tools.dart';
 import 'models/mcp_integration.dart';
@@ -53,7 +55,10 @@ List<ToolDefinition> mindSelectTools(
         // Mind: the note tools (T53d) are private too.
         : mindWithoutNoteTools(
             mindWithoutClipboardRead(
-              mindWithoutStateTools(mindWithoutMessageTools(all)),
+              // Mind: the usage tool (T56a2) is private too.
+              mindWithoutUsageTools(
+                mindWithoutStateTools(mindWithoutMessageTools(all)),
+              ),
             ),
           );
   }
@@ -116,6 +121,10 @@ bool mindKeepsToolCall(
   }
   // Mind: the same for the state tool (T56a).
   if (mindIsStateTool(call.tool) && !mindMayOfferMessageTools(serverType)) {
+    return false;
+  }
+  // Mind: and for the usage tool (T56a2).
+  if (mindIsUsageTool(call.tool) && !mindMayOfferMessageTools(serverType)) {
     return false;
   }
   // Mind: and for reading the clipboard (T56c).
@@ -217,6 +226,8 @@ bool mindRunsWithoutAsking({
         mindReadsMessageTexts(toolName) ||
         // Mind: device_state (T56a) only reads and needs no permission.
         mindIsStateTool(toolName) ||
+        // Mind: app_usage (T56a2) only reads; the access screen opens by itself.
+        mindIsUsageTool(toolName) ||
         // Mind: list_reminders and list_notes (T53d) only read.
         toolName == mindListRemindersTool ||
         toolName == mindListNotesTool ||
