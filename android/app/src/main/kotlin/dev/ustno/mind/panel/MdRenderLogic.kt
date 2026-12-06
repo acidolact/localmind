@@ -30,4 +30,14 @@ object MdRenderLogic {
     /** Plain text of a table, shown until the real table view exists: one line per row, cells split by ` | `. */
     fun tableText(header: List<MdInline>, rows: List<List<MdInline>>): String =
         (listOf(header) + rows).joinToString("\n") { row -> row.joinToString(" | ") { it.text } }
+
+    /** Gravity of a table column. */
+    fun gravity(align: MdAlign): Int = when (align) {
+        MdAlign.Left -> android.view.Gravity.START
+        MdAlign.Center -> android.view.Gravity.CENTER_HORIZONTAL
+        MdAlign.Right -> android.view.Gravity.END
+    }
+
+    /** [color] with its alpha replaced by [alpha] (0 to 255). */
+    fun withAlpha(color: Int, alpha: Int): Int = (color and 0x00FFFFFF) or (alpha.coerceIn(0, 255) shl 24)
 }
