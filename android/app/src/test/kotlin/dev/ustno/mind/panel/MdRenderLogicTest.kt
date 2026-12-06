@@ -54,4 +54,15 @@ class MdRenderLogicTest {
         val text = MdRenderLogic.tableText(listOf(inline("A"), inline("B")), listOf(listOf(inline("1"), inline("2"))))
         assertEquals("A | B\n1 | 2", text)
     }
+
+    @Test fun gravityByAlign() {
+        assertEquals(android.view.Gravity.START, MdRenderLogic.gravity(MdAlign.Left))
+        assertEquals(android.view.Gravity.CENTER_HORIZONTAL, MdRenderLogic.gravity(MdAlign.Center))
+        assertEquals(android.view.Gravity.END, MdRenderLogic.gravity(MdAlign.Right))
+    }
+
+    @Test fun withAlphaKeepsRgb() {
+        assertEquals(0x55112233, MdRenderLogic.withAlpha(0xFF112233.toInt(), 0x55))
+        assertEquals(0xFF112233.toInt(), MdRenderLogic.withAlpha(0x00112233, 300))
+    }
 }

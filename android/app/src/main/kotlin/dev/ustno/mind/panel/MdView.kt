@@ -20,8 +20,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Markdown blocks as views (T52c1): paragraph, heading, list, quote, rule; code and table are plain monospace text
- * until T52c2. One child view per block. [show] keeps the views of blocks that did not change, so a streaming
+ * Markdown blocks as views (T52c1): paragraph, heading, list, quote, rule; code and table scroll sideways
+ * (MdBlockViews, T52c2). One child view per block. [show] keeps the views of blocks that did not change, so a streaming
  * answer does not blink and a selection in earlier blocks stays. Links open only through [show]'s `onLink`.
  */
 class MdView(context: Context) : LinearLayout(context) {
@@ -78,14 +78,8 @@ class MdView(context: Context) : LinearLayout(context) {
             inner.show(block.blocks, p, color, onLink)
             row.addView(inner, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { marginStart = dp(8) })
         }
-        is MdBlock.CodeBlock -> textView(color, 1f).also {
-            it.typeface = Typeface.MONOSPACE
-            it.text = block.text
-        }
-        is MdBlock.Table -> textView(color, 1f).also {
-            it.typeface = Typeface.MONOSPACE
-            it.text = MdRenderLogic.tableText(block.header, block.rows)
-        }
+        is MdBlock.CodeBlock -> MdBlockViews.code(context, block, p, color)
+        is MdBlock.Table -> MdBlockViews.table(context, block, p, color) { spanned(it, p, onLink) }
         MdBlock.Rule -> LinearLayout(context).also { box ->
             box.setPadding(0, dp(4), 0, dp(4))
             val line = View(context)
@@ -149,6 +143,13 @@ class MdView(context: Context) : LinearLayout(context) {
                 }
             }
         }
+    }
+
+    /** Text of [md] with its spans, for table cells. */
+    private fun spanned(md: MdInline, p: BodyColors, onLink: (String) -> Unit): SpannableStringBuilder {
+        val sb = SpannableStringBuilder(md.text)
+        inline(sb, md, 0, p, onLink)
+        return sb
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
