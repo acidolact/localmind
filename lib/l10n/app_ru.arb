@@ -1440,5 +1440,6 @@
   "mind_ask_media_play": "Включить музыку?",
   "mind_ask_media_pause": "Поставить музыку на паузу?",
   "mind_ask_media_next": "Включить следующий трек?",
-  "mind_ask_media_previous": "Вернуться к предыдущему треку?"
+  "mind_ask_media_previous": "Вернуться к предыдущему треку?",
+  "mind_tool_settings": "Настройки"
 }

@@ -72,6 +72,12 @@ void main() {
     expect(mindToolKind('launch_app'), MindToolKind.app);
     expect(mindToolKind('do_not_disturb'), MindToolKind.dnd);
     expect(mindToolKind('media_control'), MindToolKind.media);
+    expect(mindToolKind('open_settings'), MindToolKind.settings);
+    expect(mindToolKind('where_am_i'), MindToolKind.location);
+    expect(mindToolKind('nearby_places'), MindToolKind.map);
+    expect(mindToolIcon('open_settings'), HugeIcons.strokeRoundedSettings01);
+    expect(mindToolIcon('where_am_i'), HugeIcons.strokeRoundedLocation01);
+    expect(mindToolIcon('nearby_places'), HugeIcons.strokeRoundedMapPinpoint01);
     expect(mindToolIcon('media_control'), HugeIcons.strokeRoundedMusicNote01);
     expect(mindToolIcon('open_url'), HugeIcons.strokeRoundedLink01);
     expect(mindToolIcon('do_not_disturb'), HugeIcons.strokeRoundedMoon02);

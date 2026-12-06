@@ -25,6 +25,8 @@ enum MindToolKind {
   dnd,
   // Mind: music card (T34e).
   media,
+  // Mind: settings card (T34j).
+  settings,
   other,
 }
 
@@ -77,6 +79,13 @@ MindToolKind mindToolKind(String toolName) {
     // Mind: music (T34e).
     case 'media_control':
       return MindToolKind.media;
+    // Mind: settings, place and location tools (T34j).
+    case 'open_settings':
+      return MindToolKind.settings;
+    case 'where_am_i':
+      return MindToolKind.location;
+    case 'nearby_places':
+      return MindToolKind.map;
     default:
       return MindToolKind.other;
   }
@@ -103,6 +112,7 @@ String mindToolTitle(AppLocalizations l10n, String toolName) {
     MindToolKind.app => l10n.mind_tool_app,
     MindToolKind.dnd => l10n.mind_tool_dnd,
     MindToolKind.media => l10n.mind_tool_media,
+    MindToolKind.settings => l10n.mind_tool_settings,
     MindToolKind.other => toolName,
   };
 }
@@ -128,6 +138,7 @@ List<List<dynamic>> mindToolIcon(String toolName) {
     MindToolKind.app => HugeIcons.strokeRoundedSmartPhone01,
     MindToolKind.dnd => HugeIcons.strokeRoundedMoon02,
     MindToolKind.media => HugeIcons.strokeRoundedMusicNote01,
+    MindToolKind.settings => HugeIcons.strokeRoundedSettings01,
     MindToolKind.other => HugeIcons.strokeRoundedTools,
   };
 }

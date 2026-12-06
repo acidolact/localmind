@@ -4229,5 +4229,6 @@
   "mind_ask_media_play": "Play the music?",
   "mind_ask_media_pause": "Pause the music?",
   "mind_ask_media_next": "Skip to the next track?",
-  "mind_ask_media_previous": "Go back to the previous track?"
+  "mind_ask_media_previous": "Go back to the previous track?",
+  "mind_tool_settings": "Settings"
 }
