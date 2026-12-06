@@ -20,6 +20,9 @@ import 'mind_settings_tools.dart';
 import 'mind_state_tools.dart';
 // Mind: the share tool (T54a).
 import 'mind_share_tools.dart';
+// Mind: the reminder and note tools (T53d).
+import 'mind_note_tools.dart';
+import 'mind_reminder_tools.dart';
 // Mind: the link tool open_url (T51).
 import 'mind_url_tools.dart';
 import 'tools/tool_definition.dart';
@@ -69,6 +72,9 @@ const mindAndroidToolNames = {
   ...mindShareToolNames,
   // Mind: set_brightness and set_theme (T56b).
   ...mindDisplayToolNames,
+  // Mind: reminders and notes (T53d).
+  ...mindReminderToolNames,
+  ...mindNoteToolNames,
 };
 
 bool mindIsAndroidToolName(String name) => mindAndroidToolNames.contains(name);
@@ -195,6 +201,23 @@ MindAndroidArgs mindParseAndroidArgs(String tool, Map<String, dynamic>? raw) {
       return shareError == null
           ? MindAndroidArgs.ok(shareArgs.args)
           : MindAndroidArgs.bad(shareError);
+    // Mind: the reminder tools (T53d) check their own arguments.
+    case mindSetReminderTool:
+    case mindListRemindersTool:
+    case mindCancelReminderTool:
+      final reminderArgs = mindParseReminderArgs(tool, args);
+      final reminderError = reminderArgs.error;
+      return reminderError == null
+          ? MindAndroidArgs.ok(reminderArgs.args)
+          : MindAndroidArgs.bad(reminderError);
+    case mindRememberNoteTool:
+    case mindListNotesTool:
+    case mindDeleteNoteTool:
+      final noteArgs = mindParseNoteArgs(tool, args);
+      final noteError = noteArgs.error;
+      return noteError == null
+          ? MindAndroidArgs.ok(noteArgs.args)
+          : MindAndroidArgs.bad(noteError);
     case mindShowAlarmsTool:
     case mindNextAlarmTool:
       return const MindAndroidArgs.ok({});
@@ -594,4 +617,7 @@ const mindAndroidToolDefinitions = [
   ...mindShareToolDefinitions,
   // Mind: set_brightness and set_theme (T56b).
   ...mindDisplayToolDefinitions,
+  // Mind: reminders and notes (T53d).
+  ...mindReminderToolDefinitions,
+  ...mindNoteToolDefinitions,
 ];
