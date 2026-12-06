@@ -1435,5 +1435,10 @@
   "mind_ask_f_sound": "Звук",
   "mind_ask_stream_media": "Медиа",
   "mind_ask_stream_ring": "Звонок",
-  "mind_ask_stream_alarm": "Будильник"
+  "mind_ask_stream_alarm": "Будильник",
+  "mind_tool_media": "Музыка",
+  "mind_ask_media_play": "Включить музыку?",
+  "mind_ask_media_pause": "Поставить музыку на паузу?",
+  "mind_ask_media_next": "Включить следующий трек?",
+  "mind_ask_media_previous": "Вернуться к предыдущему треку?"
 }

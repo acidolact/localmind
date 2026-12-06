@@ -6,6 +6,8 @@ import 'package:localmind/features/chat/data/mind_android_tools.dart';
 import 'package:localmind/features/chat/data/mind_app_tools.dart';
 import 'package:localmind/features/chat/data/mind_contact_tools.dart';
 import 'package:localmind/features/chat/data/mind_device_tools.dart';
+// Mind: name of the music tool (T34e).
+import 'package:localmind/features/chat/data/mind_media_tools.dart';
 import 'package:localmind/features/chat/data/mind_message_tools.dart';
 import 'package:localmind/features/chat/data/mind_url_tools.dart';
 import 'package:localmind/features/chat/data/tools/adapters/tool_transport_adapter.dart';
@@ -199,6 +201,17 @@ MindApprovalText mindApprovalText(AppLocalizations l10n, ParsedToolCall call) {
       };
       if (dndTitle == null) return other;
       return MindApprovalText(title: dndTitle, fields: const []);
+    // Mind: music (T34e).
+    case mindMediaControlTool:
+      final mediaTitle = switch (args['action']) {
+        'play' => l10n.mind_ask_media_play,
+        'pause' => l10n.mind_ask_media_pause,
+        'next' => l10n.mind_ask_media_next,
+        'previous' => l10n.mind_ask_media_previous,
+        _ => null,
+      };
+      if (mediaTitle == null) return other;
+      return MindApprovalText(title: mediaTitle, fields: const []);
     default:
       return other;
   }
