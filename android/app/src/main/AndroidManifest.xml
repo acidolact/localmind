@@ -21,6 +21,9 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- Mind: the assistant reads the newest incoming SMS when the person asks (T32h; asked when first needed). -->
     <uses-permission android:name="android.permission.READ_SMS" />
+    <!-- Mind: the assistant reads the network and Wi-Fi state for device_state (T56a; normal permissions, granted at install). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Mind: hands the downloaded update APK to the system installer (T16b). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Mind: reminders fire at an exact time (T53b); the person allows it in the system settings when first needed. -->

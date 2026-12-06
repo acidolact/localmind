@@ -14,6 +14,8 @@ import 'mind_media_tools.dart';
 // Mind: nearby_places (T34g2).
 import 'mind_place_tools.dart';
 import 'mind_settings_tools.dart';
+// Mind: device_state (T56a).
+import 'mind_state_tools.dart';
 // Mind: the share tool (T54a).
 import 'mind_share_tools.dart';
 // Mind: the link tool open_url (T51).
@@ -57,6 +59,8 @@ const mindAndroidToolNames = {
   ...mindMediaToolNames,
   // Mind: open_settings (T34f).
   ...mindSettingsToolNames,
+  // Mind: device_state (T56a).
+  ...mindStateToolNames,
   // Mind: open_url (T51).
   ...mindUrlToolNames,
   // Mind: share (T54a).
@@ -158,6 +162,13 @@ MindAndroidArgs mindParseAndroidArgs(String tool, Map<String, dynamic>? raw) {
       return settingsError == null
           ? MindAndroidArgs.ok(settingsArgs.args)
           : MindAndroidArgs.bad(settingsError);
+    // Mind: the state tool (T56a) checks its own arguments.
+    case mindDeviceStateTool:
+      final stateArgs = mindParseStateArgs(tool, args);
+      final stateError = stateArgs.error;
+      return stateError == null
+          ? MindAndroidArgs.ok(stateArgs.args)
+          : MindAndroidArgs.bad(stateError);
     // Mind: the link tool (T51) checks its own arguments.
     case mindOpenUrlTool:
       final urlArgs = mindParseUrlArgs(tool, args);
@@ -563,6 +574,8 @@ const mindAndroidToolDefinitions = [
   ...mindMediaToolDefinitions,
   // Mind: open_settings (T34f).
   ...mindSettingsToolDefinitions,
+  // Mind: device_state (T56a).
+  ...mindStateToolDefinitions,
   // Mind: open_url (T51).
   ...mindUrlToolDefinitions,
   // Mind: share (T54a).
