@@ -18,6 +18,8 @@ import 'mind_place_tools.dart';
 import 'mind_settings_tools.dart';
 // Mind: device_state (T56a).
 import 'mind_state_tools.dart';
+// Mind: app_usage (T56a2).
+import 'mind_usage_tools.dart';
 // Mind: clipboard_read and clipboard_write (T56c).
 import 'mind_clipboard_tools.dart';
 // Mind: the share tool (T54a).
@@ -68,6 +70,8 @@ const mindAndroidToolNames = {
   ...mindSettingsToolNames,
   // Mind: device_state (T56a).
   ...mindStateToolNames,
+  // Mind: app_usage (T56a2).
+  ...mindUsageToolNames,
   // Mind: clipboard_read and clipboard_write (T56c).
   ...mindClipboardToolNames,
   // Mind: open_url (T51).
@@ -183,6 +187,13 @@ MindAndroidArgs mindParseAndroidArgs(String tool, Map<String, dynamic>? raw) {
       return stateError == null
           ? MindAndroidArgs.ok(stateArgs.args)
           : MindAndroidArgs.bad(stateError);
+    // Mind: the usage tool (T56a2) checks its own arguments.
+    case mindAppUsageTool:
+      final usageArgs = mindParseUsageArgs(tool, args);
+      final usageError = usageArgs.error;
+      return usageError == null
+          ? MindAndroidArgs.ok(usageArgs.args)
+          : MindAndroidArgs.bad(usageError);
     // Mind: the clipboard tools (T56c) check their own arguments.
     case mindClipboardReadTool:
     case mindClipboardWriteTool:
@@ -623,6 +634,8 @@ const mindAndroidToolDefinitions = [
   ...mindSettingsToolDefinitions,
   // Mind: device_state (T56a).
   ...mindStateToolDefinitions,
+  // Mind: app_usage (T56a2).
+  ...mindUsageToolDefinitions,
   // Mind: clipboard_read and clipboard_write (T56c).
   ...mindClipboardToolDefinitions,
   // Mind: open_url (T51).

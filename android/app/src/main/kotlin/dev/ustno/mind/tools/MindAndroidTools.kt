@@ -104,6 +104,8 @@ object MindAndroidTools {
         if (MindSettingsPlans.handles(tool)) return MindSettingsTools.run(app, tool, args)
         // Mind: device_state (T56a) reads the battery, memory, network, Wi-Fi and Bluetooth; own plan and report line.
         if (MindStatePlans.handles(tool)) return MindStateTools.run(app, tool, args)
+        // Mind: app_usage (T56a2) lists the apps by foreground time (Usage access); own plan and report line.
+        if (MindUsagePlans.handles(tool)) return MindUsageTools.run(app, tool, args)
         // Mind: set_brightness and set_theme (T56b) change the brightness (WRITE_SETTINGS) and the theme of Mind; own plans and report lines.
         if (MindDisplayPlans.handles(tool)) return MindDisplayTools.run(app, tool, args)
         // Mind: open_url (T51c) opens each address with ACTION_VIEW; own plans and report lines.
