@@ -46,6 +46,13 @@ fun micAudioModeName(mode: Int?): String = when (mode) {
     else -> "$mode(OTHER)"
 }
 
+/**
+ * Error code after startRecording(): null when recordingState is RECORDING (3), otherwise "mic_busy"
+ * (another app holds the microphone, or the state could not be read).
+ */
+fun micStartErrorCode(recordingState: Int?): String? =
+    if (recordingState == 3) null else AudioCapture.ERROR_MIC_BUSY
+
 private fun micValue(value: Any?): String = value?.toString() ?: "n/a"
 
 /**

@@ -84,11 +84,18 @@ class AudioCapture(
         val buf = ShortArray(AsrChecks.FRAME)
         var failed = false
         var started = false
+        var busy = false
         try {
             recorder.startRecording()
             started = true
-            MindMicJournal.record(context, "start", "none", "ok", "-", recorder)
-            while (running.get() && generation.get() == gen) {
+            val startCode = micStartErrorCode(recorder.recordingState)
+            if (startCode == null) {
+                MindMicJournal.record(context, "start", "none", "ok", "-", recorder)
+            } else {
+                busy = true
+                MindMicJournal.record(context, "fail", startCode, "ok", "recordingState", recorder)
+            }
+            while (!busy && running.get() && generation.get() == gen) {
                 val n = recorder.read(buf, 0, buf.size)
                 if (n < 0) {
                     failed = true
@@ -105,13 +112,16 @@ class AudioCapture(
             runCatching { recorder.stop() }
             recorder.release()
         }
-        if (failed && generation.get() == gen && running.compareAndSet(true, false)) onError(ERROR_MIC_READ)
+        if ((failed || busy) && generation.get() == gen && running.compareAndSet(true, false)) {
+            onError(if (busy) ERROR_MIC_BUSY else ERROR_MIC_READ)
+        }
     }
 
     companion object {
         const val ERROR_MIC_DENIED = "mic_denied"
         const val ERROR_MIC_INIT = "mic_init"
         const val ERROR_MIC_READ = "mic_read"
+        const val ERROR_MIC_BUSY = "mic_busy"
         private const val JOIN_MS = 1_000L
     }
 }
