@@ -4,6 +4,8 @@ import 'mind_app_tools.dart';
 import 'mind_contact_tools.dart';
 // Mind: flashlight and set_volume (T34a).
 import 'mind_device_tools.dart';
+// Mind: set_brightness and set_theme (T56b).
+import 'mind_display_tools.dart';
 // Mind: where_am_i (T34g1).
 import 'mind_location_tools.dart';
 // Mind: the message tools (T32d).
@@ -65,6 +67,8 @@ const mindAndroidToolNames = {
   ...mindUrlToolNames,
   // Mind: share (T54a).
   ...mindShareToolNames,
+  // Mind: set_brightness and set_theme (T56b).
+  ...mindDisplayToolNames,
 };
 
 bool mindIsAndroidToolName(String name) => mindAndroidToolNames.contains(name);
@@ -176,6 +180,14 @@ MindAndroidArgs mindParseAndroidArgs(String tool, Map<String, dynamic>? raw) {
       return urlError == null
           ? MindAndroidArgs.ok(urlArgs.args)
           : MindAndroidArgs.bad(urlError);
+    // Mind: the display tools (T56b) check their own arguments.
+    case mindSetBrightnessTool:
+    case mindSetThemeTool:
+      final displayArgs = mindParseDisplayArgs(tool, args);
+      final displayError = displayArgs.error;
+      return displayError == null
+          ? MindAndroidArgs.ok(displayArgs.args)
+          : MindAndroidArgs.bad(displayError);
     // Mind: the share tool (T54a) checks its own arguments.
     case mindShareTool:
       final shareArgs = mindParseShareArgs(tool, args);
@@ -580,4 +592,6 @@ const mindAndroidToolDefinitions = [
   ...mindUrlToolDefinitions,
   // Mind: share (T54a).
   ...mindShareToolDefinitions,
+  // Mind: set_brightness and set_theme (T56b).
+  ...mindDisplayToolDefinitions,
 ];
