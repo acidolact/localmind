@@ -9,6 +9,8 @@ import 'package:localmind/features/chat/data/mind_device_tools.dart';
 // Mind: name of the music tool (T34e).
 import 'package:localmind/features/chat/data/mind_media_tools.dart';
 import 'package:localmind/features/chat/data/mind_message_tools.dart';
+// Mind: name of the share tool (T54b).
+import 'package:localmind/features/chat/data/mind_share_tools.dart';
 import 'package:localmind/features/chat/data/mind_url_tools.dart';
 import 'package:localmind/features/chat/data/tools/adapters/tool_transport_adapter.dart';
 import 'package:localmind/l10n/app_localizations.dart';
@@ -212,6 +214,20 @@ MindApprovalText mindApprovalText(AppLocalizations l10n, ParsedToolCall call) {
       };
       if (mediaTitle == null) return other;
       return MindApprovalText(title: mediaTitle, fields: const []);
+    // Mind: share (T54b).
+    case mindShareTool:
+      final shareText = args['text'];
+      if (shareText is! String || shareText.trim().isEmpty) return other;
+      return MindApprovalText(
+        title: l10n.mind_ask_share,
+        fields: [
+          MindApprovalField(
+            l10n.mind_ask_f_text,
+            _sharePreview(shareText.trim()),
+          ),
+          ..._field(l10n.mind_ask_f_title, args['title']),
+        ],
+      );
     default:
       return other;
   }
@@ -256,6 +272,15 @@ String _streamText(AppLocalizations l10n, Object? stream) {
     'alarm' => l10n.mind_ask_stream_alarm,
     _ => l10n.mind_ask_stream_media,
   };
+}
+
+/// Mind (T54b): the text of a share call for the question, the first 500
+/// characters; a longer text ends with an ellipsis.
+String _sharePreview(String text) {
+  const limit = 500;
+  final runes = text.runes;
+  if (runes.length <= limit) return text;
+  return '${String.fromCharCodes(runes.take(limit))}…';
 }
 
 /// `1 h 30 min 5 s`; zero parts are left out.

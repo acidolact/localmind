@@ -4230,5 +4230,7 @@
   "mind_ask_media_pause": "Pause the music?",
   "mind_ask_media_next": "Skip to the next track?",
   "mind_ask_media_previous": "Go back to the previous track?",
-  "mind_tool_settings": "Settings"
+  "mind_tool_settings": "Settings",
+  "mind_tool_share": "Share",
+  "mind_ask_share": "Share this text?"
 }
