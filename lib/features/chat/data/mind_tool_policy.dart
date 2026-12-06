@@ -12,6 +12,8 @@ import 'mind_note_tools.dart';
 import 'mind_reminder_tools.dart';
 // Mind: device_state (T56a).
 import 'mind_state_tools.dart';
+// Mind: clipboard_read and clipboard_write (T56c).
+import 'mind_clipboard_tools.dart';
 import 'models/mcp_integration.dart';
 import 'tools/tool_definition.dart';
 import 'tools/tool_event.dart';
@@ -50,7 +52,9 @@ List<ToolDefinition> mindSelectTools(
         ? all
         // Mind: the note tools (T53d) are private too.
         : mindWithoutNoteTools(
-            mindWithoutStateTools(mindWithoutMessageTools(all)),
+            mindWithoutClipboardRead(
+              mindWithoutStateTools(mindWithoutMessageTools(all)),
+            ),
           );
   }
   return _withoutDisallowedMcpTools(all, integrations);
@@ -112,6 +116,11 @@ bool mindKeepsToolCall(
   }
   // Mind: the same for the state tool (T56a).
   if (mindIsStateTool(call.tool) && !mindMayOfferMessageTools(serverType)) {
+    return false;
+  }
+  // Mind: and for reading the clipboard (T56c).
+  if (mindIsClipboardReadTool(call.tool) &&
+      !mindMayOfferClipboardRead(serverType)) {
     return false;
   }
   // Mind: and for the note tools (T53d).
