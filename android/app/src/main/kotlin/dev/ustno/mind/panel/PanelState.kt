@@ -95,4 +95,8 @@ data class PanelState(
     val retry: Boolean = false,
     // Mind: not null while the edit field holds the draft of a reply (T32e2); it keeps the question text. Private.
     val replyOf: String? = null,
+    // Mind (T13c-b4): the person allowed the screenshot (kept for good in the preferences). The controller's own bookkeeping.
+    val shotConsent: Boolean = false,
+    // Mind (T13c-b4): the "Screenshot" label shows the question "Allow?" and waits for a second touch. The view draws it.
+    val shotAsk: Boolean = false,
 )

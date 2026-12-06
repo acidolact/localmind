@@ -69,6 +69,7 @@ class PanelController(
             .filter { !closing || (it.id != Chip.SCREEN && it.id != Chip.SHOT) }
             .map { if (it.id == Chip.SEARCH) it else it.copy(selected = false) },
         questionId = state.questionId,
+        shotConsent = state.shotConsent, // Mind (T13c-b4)
         // Mind: the feed of the dialog survives a new question; closing the panel wipes it.
         history = if (closing) emptyList() else historyAfter(),
         newDialog = !closing && state.newDialog,
@@ -161,7 +162,8 @@ class PanelController(
         val question = Question(
             id = id,
             text = state.text.trim(),
-            chipIds = state.chips.filter { it.selected && it.enabled }.map { it.id },
+            // Mind (T13c-b4): the screenshot never goes without the consent.
+            chipIds = state.chips.filter { it.selected && it.enabled && (it.id != Chip.SHOT || state.shotConsent) }.map { it.id },
             attachmentIds = state.attachments.map { it.id },
             newConversation = state.newDialog,
         )
@@ -412,8 +414,20 @@ class PanelController(
         if (!shown) return emptyList()
         val chip = state.chips.firstOrNull { it.id == id } ?: return emptyList()
         if (!chip.enabled) return emptyList()
+        // Mind (T13c-b4): without consent the first touch of "Screenshot" only asks; the second gives the consent.
+        if (id == Chip.SHOT && !chip.selected && !state.shotConsent) {
+            if (!state.shotAsk) {
+                state = state.copy(shotAsk = true)
+                return emptyList()
+            }
+            state = state.copy(shotConsent = true)
+        }
         val selected = !chip.selected
-        state = state.copy(chips = state.chips.map { if (it.id == id) it.copy(selected = selected) else it })
+        // Mind (T13c-b4): any touch that goes on ends the question step.
+        state = state.copy(
+            shotAsk = false,
+            chips = state.chips.map { if (it.id == id) it.copy(selected = selected) else it },
+        )
         return listOf(PanelEffect.ChipChanged(id, selected))
     }
 
@@ -430,7 +444,12 @@ class PanelController(
         val shotWasOn = state.chips.firstOrNull { it.id == Chip.SHOT }?.selected == true
         val rest = state.chips.filter { it.id != Chip.SCREEN && it.id != Chip.SHOT }
         val shotChip = if (info.shot) listOf(Chip(Chip.SHOT, "", selected = shotWasOn, enabled = true)) else emptyList()
-        state = state.copy(chips = rest + chip + shotChip)
+        // Mind (T13c-b4): the consent comes from the preferences; the question step ends when the screenshot is gone.
+        state = state.copy(
+            chips = rest + chip + shotChip,
+            shotConsent = state.shotConsent || info.shotConsent,
+            shotAsk = state.shotAsk && info.shot,
+        )
         return emptyList()
     }
 

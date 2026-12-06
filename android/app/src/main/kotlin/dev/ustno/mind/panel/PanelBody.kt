@@ -356,7 +356,10 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         shotHint.setTextColor(palette.sub)
         chipsRow.removeAllViews()
         if (showChips) {
-            for (chip in chipList) chipsRow.addView(chipView(chip, palette))
+            // Mind (T13c-b4): "Screenshot" shows the question while the consent step is on.
+            for (chip in chipList) {
+                chipsRow.addView(chipView(chip, palette, state.shotAsk && chip.id == Chip.SHOT && !chip.selected))
+            }
         }
 
         if (previous != state.phase) scrollForPhase(state.phase)
@@ -503,7 +506,8 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         }
     }
 
-    private fun chipLabel(chip: Chip): String = when {
+    private fun chipLabel(chip: Chip, asking: Boolean = false): String = when {
+        chip.id == Chip.SHOT && asking -> context.getString(R.string.mind_panel_shot_ask) // Mind (T13c-b4)
         chip.id == Chip.SCREEN -> context.getString(R.string.mind_panel_screen_ready)
         chip.id == Chip.SHOT -> context.getString(R.string.mind_panel_shot_ready) // Mind (T13c-b2b)
         chip.id != Chip.SEARCH -> chip.label
@@ -512,9 +516,16 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
     }
 
     // Mind (T46b): 40dp high; an unavailable search label opens the app (like "Open in chat") instead of being dead.
-    private fun chipView(chip: Chip, p: BodyColors): TextView = TextView(context).apply {
+    private fun chipView(chip: Chip, p: BodyColors, asking: Boolean = false): TextView = TextView(context).apply {
         val setup = !chip.enabled
-        text = if (setup) chipLabel(chip) else (if (chip.selected) "✓ " else "+ ") + chipLabel(chip)
+        text = if (asking) {
+            chipLabel(chip, true)
+        } else if (setup) {
+            chipLabel(chip)
+        } else {
+            (if (chip.selected) "✓ " else "+ ") + chipLabel(chip)
+        }
+        if (asking) maxWidth = dp(280) // Mind (T13c-b4): the question is long, it wraps
         setOnClickListener {
             send(if (setup) PanelEvent.OpenChat else PanelEvent.ToggleChip(chip.id))
         }
@@ -522,7 +533,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         gravity = Gravity.CENTER_VERTICAL
         minHeight = dp(40)
         minimumHeight = dp(40)
-        setPadding(dp(14), 0, dp(14), 0)
+        setPadding(dp(14), if (asking) dp(8) else 0, dp(14), if (asking) dp(8) else 0)
         setTextColor(if (chip.selected) p.accentInk else if (setup) p.text else p.sub)
         background = GradientDrawable().apply {
             setColor(if (chip.selected) p.accent else p.card)

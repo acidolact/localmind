@@ -69,6 +69,17 @@ object PanelHolder {
         }
     }
 
+    /** Mind (T13c-b4): the consent to send a screenshot, kept in the private preferences. Only a yes is stored. */
+    private class PrefsShotConsent(context: Context) {
+        private val prefs = context.getSharedPreferences("mind_panel_prefs", Context.MODE_PRIVATE)
+
+        fun given(): Boolean = prefs.getBoolean("mind_shot_consent", false)
+
+        fun save() {
+            prefs.edit().putBoolean("mind_shot_consent", true).apply()
+        }
+    }
+
     /** True when the person switched the screen text off in the system settings; told at every show. */
     private var screenTextOff = false
 
@@ -144,6 +155,9 @@ object PanelHolder {
             haptics = VibratorHaptics(app),
             initialEnv = readEnv(app),
         )
+        // Mind (T13c-b4): the consent given in the panel is written once.
+        val consent = PrefsShotConsent(app)
+        made.addStateListener { shown -> if (shown.shotConsent && !consent.given()) consent.save() }
         current = made
         return made
     }
@@ -186,6 +200,7 @@ object PanelHolder {
             if (textOff != null) screenTextOff = textOff
             // Mind (T13c-b2b): the "Screenshot" label exists while a screenshot is held.
             val info = mindScreenInfo(MindScreenStore.shared.forAsk(), screenTextOff, MindShotStore.shared.forAsk() != null)
+                .copy(shotConsent = PrefsShotConsent(app).given()) // Mind (T13c-b4)
             runtime(app).dispatch(ScreenInfoChanged(info))
         }
     }
