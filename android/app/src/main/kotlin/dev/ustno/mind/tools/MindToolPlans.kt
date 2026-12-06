@@ -14,6 +14,9 @@ data class IntentSpec(
     val action: String,
     val data: String? = null,
     val extras: Map<String, Any> = emptyMap(),
+    // Mind: the MIME type and the system chooser (T54c).
+    val type: String? = null,
+    val chooser: Boolean = false,
 )
 
 /** What a phone tool call turns into. */
