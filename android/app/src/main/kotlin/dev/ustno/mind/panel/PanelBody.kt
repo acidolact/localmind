@@ -656,6 +656,9 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             )
         }
         DeviceTool.WhereAmI -> context.getString(R.string.mind_panel_tool_where)
+        DeviceTool.Places -> PanelDeviceText.placeQuery(call)?.let {
+            context.getString(R.string.mind_panel_tool_places, it)
+        }
         null -> null
     }
 
@@ -681,6 +684,9 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             )
         }
         DeviceTool.WhereAmI -> context.getString(R.string.mind_panel_approve_where)
+        DeviceTool.Places -> PanelDeviceText.placeQuery(call)?.let {
+            context.getString(R.string.mind_panel_approve_places, it)
+        }
         null -> null
     }
 

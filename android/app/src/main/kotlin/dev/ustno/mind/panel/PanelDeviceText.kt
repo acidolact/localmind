@@ -6,16 +6,20 @@ import dev.ustno.mind.tools.MediaPlan
 import dev.ustno.mind.tools.MindAppPlans
 import dev.ustno.mind.tools.MindDevicePlans
 import dev.ustno.mind.tools.MindMediaPlans
+import dev.ustno.mind.tools.MindPlacePlans
 import dev.ustno.mind.tools.MindSettingsPlans
+import dev.ustno.mind.tools.MindToolPlans
 import dev.ustno.mind.tools.MindUrlPlans
 import dev.ustno.mind.tools.SettingsPlan
+import dev.ustno.mind.tools.ToolPlan
 import dev.ustno.mind.tools.UrlPlan
+import java.net.URLDecoder
 
 /**
  * The device tools the panel words itself for (T51d, T34a2, T34d, T34h): links, flashlight, volume, apps, DND, music,
- * settings screens, where am I.
+ * settings screens, where am I, places on the map (T34i).
  */
-enum class DeviceTool { OpenUrl, Flashlight, Volume, LaunchApp, DoNotDisturb, Media, OpenSettings, WhereAmI }
+enum class DeviceTool { OpenUrl, Flashlight, Volume, LaunchApp, DoNotDisturb, Media, OpenSettings, WhereAmI, Places }
 
 /**
  * Pure helpers for the wording of the steps and requests of `open_url`, `flashlight` and `set_volume`, no Android
@@ -32,6 +36,7 @@ object PanelDeviceText {
         MindMediaPlans.MEDIA_CONTROL -> DeviceTool.Media
         MindSettingsPlans.OPEN_SETTINGS -> DeviceTool.OpenSettings
         WHERE_AM_I -> DeviceTool.WhereAmI
+        MindPlacePlans.NEARBY_PLACES -> DeviceTool.Places
         else -> null
     }
 
@@ -61,6 +66,17 @@ object PanelDeviceText {
     /** The screen of an `open_settings` call: `MindSettingsPlans.WIFI` or `BLUETOOTH`; null when not valid. */
     fun settingsScreen(call: QuickAskCall): String? =
         (MindSettingsPlans.plan(call.name, call.args) as? SettingsPlan.Open)?.screen
+
+    /**
+     * The cleaned `query` of a `nearby_places` call, read back from the map intent of the same plan that runs the
+     * tool; null when the call is not valid. Shown to the person, never logged.
+     */
+    fun placeQuery(call: QuickAskCall): String? {
+        val plan = MindPlacePlans.plan(call.name, call.args) as? ToolPlan.Launch ?: return null
+        val geo = plan.intents.lastOrNull()?.data ?: return null
+        if (!geo.startsWith(MindToolPlans.GEO)) return null
+        return URLDecoder.decode(geo.removePrefix(MindToolPlans.GEO), "UTF-8").ifBlank { null }
+    }
 
     /** The second line of an `open_url` request: every address on its own line; null for any other call. */
     fun detail(call: QuickAskCall): String? =
