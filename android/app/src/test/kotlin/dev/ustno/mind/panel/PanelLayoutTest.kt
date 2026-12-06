@@ -119,6 +119,10 @@ class PanelLayoutTest {
         assertFalse(PanelLayout.handleCloses(100f, 800, 8))
         assertTrue(PanelLayout.handleCloses(200f, 800, 8))
         assertTrue(PanelLayout.handleCloses(500f, 800, 8))
+        assertTrue(PanelLayout.handleCloses(-8f, 800, 8))
+        assertFalse(PanelLayout.handleCloses(-9f, 800, 8))
+        assertFalse(PanelLayout.handleCloses(-100f, 800, 8))
+        assertFalse(PanelLayout.handleCloses(-500f, 800, 8))
     }
 
     @Test fun micAndModelPhasesOfferTheirAction() {

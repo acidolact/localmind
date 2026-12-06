@@ -54,11 +54,12 @@ object PanelLayout {
     fun heldMs(downTime: Long, upTime: Long): Long = maxOf(0L, upTime - downTime)
 
     /**
-     * Mind (T38r): the release of the drag handle closes the panel after a tap ([dragPx] up to [slopPx]) or after a
-     * pull of a quarter of the card; a shorter pull returns the card.
+     * Mind (T38r): the release of the drag handle closes the panel after a tap ([dragPx] within [slopPx] either way)
+     * or after a downward pull of a quarter of the card; a shorter pull and any pull up return the card.
+     * [dragPx] is signed: down is positive, up is negative.
      */
     fun handleCloses(dragPx: Float, cardHeightPx: Int, slopPx: Int): Boolean =
-        dragPx <= slopPx || dragPx >= cardHeightPx / 4f
+        kotlin.math.abs(dragPx) <= slopPx || dragPx >= cardHeightPx / 4f
 
     /** Which request is open: only in [Phase.Sending] with a pending [request]; a reply to a message is [ApprovalKind.Reply]. */
     fun approvalKind(phase: Phase, request: QuickAskCall?): ApprovalKind = when {

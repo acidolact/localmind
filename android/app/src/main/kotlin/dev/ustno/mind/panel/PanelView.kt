@@ -329,7 +329,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
         card.animate()
             .translationY(card.height.toFloat())
             .setDuration(CLOSE_MS)
-            .withEndAction { send(PanelEvent.Cancel) }
+            .withEndAction { if (closing && isAttachedToWindow) send(PanelEvent.Cancel) }
             .start()
     }
 
@@ -343,8 +343,8 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
                 dragged = 0f
             }
             MotionEvent.ACTION_MOVE -> {
-                dragged = maxOf(0f, event.rawY - dragFrom)
-                card.translationY = dragged
+                dragged = event.rawY - dragFrom
+                card.translationY = maxOf(0f, dragged)
             }
             MotionEvent.ACTION_UP -> {
                 if (PanelLayout.handleCloses(dragged, card.height, dp(8))) {
@@ -360,9 +360,9 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
     }
 
     override fun onDetachedFromWindow() {
+        closing = false
         card.animate().cancel()
         card.translationY = 0f
-        closing = false
         super.onDetachedFromWindow()
     }
 
