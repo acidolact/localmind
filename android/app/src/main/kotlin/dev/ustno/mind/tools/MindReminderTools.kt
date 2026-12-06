@@ -1,5 +1,6 @@
 package dev.ustno.mind.tools
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,12 +8,14 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import dev.ustno.mind.assist.MindReport
+import dev.ustno.mind.panel.MindContactsActivity
 import java.time.ZoneId
 import pro.momin.localmind.MainActivity
 import pro.momin.localmind.R
@@ -33,6 +36,9 @@ object MindReminderTools {
     private const val ASKING_ACCESS =
         "Exact alarms are not allowed yet. The phone shows the setting now. " +
             "Tell the user to allow Alarms and reminders for this app and ask again."
+    private const val NEED_NOTIFICATIONS =
+        "Notifications are not allowed yet, so a reminder could not be shown. The phone is asking the user now. " +
+            "Tell the user to allow notifications and ask again. The reminder was not set."
     private const val NO_ACCESS_SCREEN =
         "Exact alarms are not allowed. Tell the user to allow Alarms and reminders for this app in the phone settings."
 
@@ -56,6 +62,13 @@ object MindReminderTools {
         mapOf("ok" to ok, "text" to text, "code" to code)
 
     private fun create(app: Context, plan: ReminderPlan.Create, now: Long, zone: ZoneId): Map<String, Any?> {
+        // Mind (T53g): from Android 13 the notification needs its own permission; without it nothing is set.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            askNotificationPermission(app)
+            return answer(false, NEED_NOTIFICATIONS, "need_permission")
+        }
         val kept = MindReminderStore.pending(MindReminderPrefs.load(app), now)
         val added = MindReminderStore.add(kept, plan.atMillis, plan.text)
             ?: return answer(false, MindReminderPlans.fullText(), "failed")
@@ -77,6 +90,29 @@ object MindReminderTools {
         app.getSystemService(AlarmManager::class.java)?.cancel(alarmIntent(app, id))
         MindReminderPrefs.save(app, rest)
         return answer(true, MindReminderPlans.cancelledText(found), null)
+    }
+
+    /**
+     * Opens the see-through screen that asks for the notifications (as in [MindLocationTools]). From the panel the
+     * panel closes and the screen brings it back; from the app the screen only closes.
+     */
+    private fun askNotificationPermission(app: Context) {
+        val intent = Intent(app, MindContactsActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(MindContactsActivity.EXTRA_PERMISSION, Manifest.permission.POST_NOTIFICATIONS)
+        try {
+            if (MindToolLauncher.startInPanel(intent.putExtra(MindContactsActivity.EXTRA_PANEL, true))) {
+                MindToolLauncher.closePanel()
+                return
+            }
+        } catch (e: RuntimeException) {
+            // The assistant window may be gone already: start from the app as below.
+        }
+        try {
+            app.startActivity(intent.putExtra(MindContactsActivity.EXTRA_PANEL, false))
+        } catch (e: RuntimeException) {
+            // The question cannot be shown; the reply already tells the person to allow the notifications.
+        }
     }
 
     /** The panel closes, the system screen with the switch shows; the person allows it and asks again. */
