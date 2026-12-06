@@ -121,6 +121,16 @@
     <string name="mind_panel_approve_places">Показать на карте: %1$s?</string>
     <string name="mind_panel_tool_share">Открываю меню «Поделиться»</string>
     <string name="mind_panel_approve_share">Поделиться этим текстом через другое приложение?</string>
+    <string name="mind_panel_tool_reminder_set">Ставлю напоминание</string>
+    <string name="mind_panel_tool_reminder_list">Читаю напоминания</string>
+    <string name="mind_panel_tool_reminder_cancel">Отменяю напоминание %1$d</string>
+    <string name="mind_panel_tool_note_save">Сохраняю заметку</string>
+    <string name="mind_panel_tool_note_list">Читаю заметки</string>
+    <string name="mind_panel_tool_note_delete">Удаляю заметку %1$d</string>
+    <string name="mind_panel_approve_reminder_set">Поставить напоминание на %1$s?</string>
+    <string name="mind_panel_approve_reminder_cancel">Отменить напоминание %1$d?</string>
+    <string name="mind_panel_approve_note_save">Сохранить эту заметку?</string>
+    <string name="mind_panel_approve_note_delete">Удалить заметку %1$d?</string>
     <string name="mind_panel_tool_dnd_off">Выключаю режим «Не беспокоить»</string>
     <string name="mind_panel_tool_dnd_priority">Включаю «Не беспокоить» (только важные)</string>
     <string name="mind_panel_tool_dnd_alarms">Включаю «Не беспокоить» (только будильники)</string>

@@ -121,6 +121,16 @@
     <string name="mind_panel_approve_places">Show on the map: %1$s?</string>
     <string name="mind_panel_tool_share">Opening the share sheet</string>
     <string name="mind_panel_approve_share">Share this text with another app?</string>
+    <string name="mind_panel_tool_reminder_set">Setting a reminder</string>
+    <string name="mind_panel_tool_reminder_list">Reading the reminders</string>
+    <string name="mind_panel_tool_reminder_cancel">Cancelling reminder %1$d</string>
+    <string name="mind_panel_tool_note_save">Saving a note</string>
+    <string name="mind_panel_tool_note_list">Reading the notes</string>
+    <string name="mind_panel_tool_note_delete">Deleting note %1$d</string>
+    <string name="mind_panel_approve_reminder_set">Set a reminder for %1$s?</string>
+    <string name="mind_panel_approve_reminder_cancel">Cancel reminder %1$d?</string>
+    <string name="mind_panel_approve_note_save">Save this note?</string>
+    <string name="mind_panel_approve_note_delete">Delete note %1$d?</string>
     <string name="mind_panel_tool_dnd_off">Turning Do Not Disturb off</string>
     <string name="mind_panel_tool_dnd_priority">Turning Do Not Disturb on (priority only)</string>
     <string name="mind_panel_tool_dnd_alarms">Turning Do Not Disturb on (alarms only)</string>

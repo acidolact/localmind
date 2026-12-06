@@ -161,4 +161,65 @@ class PanelDeviceTextTest {
         val shown = PanelDeviceText.shown(text)
         assertEquals("😀".repeat(500) + "…", shown)
     }
+
+    private val zone = java.time.ZoneOffset.UTC
+    private val now = java.time.LocalDateTime.of(2026, 12, 6, 10, 0).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+
+    @Test fun kindsOfReminderAndNoteTools() {
+        assertEquals(DeviceTool.SetReminder, PanelDeviceText.kind("set_reminder"))
+        assertEquals(DeviceTool.ListReminders, PanelDeviceText.kind("list_reminders"))
+        assertEquals(DeviceTool.CancelReminder, PanelDeviceText.kind("cancel_reminder"))
+        assertEquals(DeviceTool.RememberNote, PanelDeviceText.kind("remember_note"))
+        assertEquals(DeviceTool.ListNotes, PanelDeviceText.kind("list_notes"))
+        assertEquals(DeviceTool.DeleteNote, PanelDeviceText.kind("delete_note"))
+    }
+
+    @Test fun reminderByDateGivesTextAndTime() {
+        val c = call("set_reminder", mapOf("text" to "  call  mom ", "at" to "2026-12-07T09:00"))
+        assertEquals("call mom", PanelDeviceText.reminderText(c, now, zone))
+        assertEquals("2026-12-07 09:00", PanelDeviceText.reminderWhen(c, now, zone))
+    }
+
+    @Test fun reminderInMinutesGivesTime() {
+        val c = call("set_reminder", mapOf("text" to "tea", "in_minutes" to 30))
+        assertEquals("2026-12-06 10:30", PanelDeviceText.reminderWhen(c, now, zone))
+    }
+
+    @Test fun badReminderGivesNull() {
+        val past = call("set_reminder", mapOf("text" to "x", "at" to "2026-12-05T09:00"))
+        assertNull(PanelDeviceText.reminderText(past, now, zone))
+        assertNull(PanelDeviceText.reminderWhen(past, now, zone))
+        assertNull(PanelDeviceText.reminderText(call("set_reminder", mapOf("at" to "2026-12-07T09:00")), now, zone))
+        assertNull(PanelDeviceText.reminderText(call("list_reminders"), now, zone))
+    }
+
+    @Test fun cancelReminderNeedsAnId() {
+        assertEquals(7L, PanelDeviceText.reminderCancelId(call("cancel_reminder", mapOf("id" to 7))))
+        assertNull(PanelDeviceText.reminderCancelId(call("cancel_reminder")))
+        assertNull(PanelDeviceText.reminderCancelId(call("cancel_reminder", mapOf("id" to 0))))
+        assertNull(PanelDeviceText.reminderCancelId(call("set_reminder", mapOf("id" to 7))))
+    }
+
+    @Test fun noteTextAndDeleteId() {
+        assertEquals("milk", PanelDeviceText.noteText(call("remember_note", mapOf("text" to "  milk "))))
+        assertNull(PanelDeviceText.noteText(call("remember_note", mapOf("text" to "   "))))
+        assertNull(PanelDeviceText.noteText(call("list_notes")))
+        assertEquals(3L, PanelDeviceText.noteDeleteId(call("delete_note", mapOf("id" to 3))))
+        assertNull(PanelDeviceText.noteDeleteId(call("delete_note")))
+        assertNull(PanelDeviceText.noteDeleteId(call("remember_note", mapOf("id" to 3))))
+    }
+
+    @Test fun noteDetailIsTheText() {
+        assertEquals("milk", PanelDeviceText.detail(call("remember_note", mapOf("text" to "milk"))))
+        assertNull(PanelDeviceText.detail(call("list_notes")))
+        assertNull(PanelDeviceText.detail(call("delete_note", mapOf("id" to 3))))
+        assertNull(PanelDeviceText.detail(call("cancel_reminder", mapOf("id" to 3))))
+        assertNull(PanelDeviceText.detail(call("list_reminders")))
+    }
+
+    @Test fun reminderDetailIsTheText() {
+        val ok = PanelDeviceText.detail(call("set_reminder", mapOf("text" to "tea", "in_minutes" to 5)))
+        assertEquals("tea", ok)
+        assertNull(PanelDeviceText.detail(call("set_reminder", mapOf("text" to "tea"))))
+    }
 }
