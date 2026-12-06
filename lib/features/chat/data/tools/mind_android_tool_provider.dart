@@ -5,6 +5,8 @@ import 'package:flutter/services.dart'
 
 import '../../../../core/utils/mind_map_app.dart';
 import '../mind_android_tools.dart';
+// Mind: nearby_places (T34g2).
+import '../mind_place_tools.dart';
 import 'tool_definition.dart';
 import 'tool_registry.dart';
 
@@ -45,7 +47,9 @@ class MindAndroidToolProvider implements ToolProvider {
       // cannot set it.
       final callArgs = <String, Object?>{
         ...parsed.args,
-        if (name == mindOpenMapTool) 'app': await _mapApp(),
+        // Mind: nearby_places (T34g2) opens the same map app.
+        if (name == mindOpenMapTool || name == mindNearbyPlacesTool)
+          'app': await _mapApp(),
       };
       final reply = await _channel.invokeMethod<Object?>('run', {
         'tool': name,
