@@ -16,6 +16,7 @@ class PanelDeviceTextTest {
         assertEquals(DeviceTool.Media, PanelDeviceText.kind("media_control"))
         assertEquals(DeviceTool.OpenSettings, PanelDeviceText.kind("open_settings"))
         assertEquals(DeviceTool.WhereAmI, PanelDeviceText.kind("where_am_i"))
+        assertEquals(DeviceTool.Places, PanelDeviceText.kind("nearby_places"))
         assertNull(PanelDeviceText.kind("set_alarm"))
         assertNull(PanelDeviceText.kind("web.fetch"))
     }
@@ -115,5 +116,17 @@ class PanelDeviceTextTest {
 
     @Test fun whereAmINameIsFixed() {
         assertEquals("where_am_i", PanelDeviceText.WHERE_AM_I)
+    }
+
+    @Test fun placeQueryIsCleaned() {
+        assertEquals("24 hour pharmacy", PanelDeviceText.placeQuery(call("nearby_places", mapOf("query" to "  24 hour   pharmacy "))))
+        assertEquals("кафе", PanelDeviceText.placeQuery(call("nearby_places", mapOf("query" to "кафе"))))
+        assertEquals("a+b", PanelDeviceText.placeQuery(call("nearby_places", mapOf("query" to "a+b"))))
+    }
+
+    @Test fun badPlaceCallGivesNull() {
+        assertNull(PanelDeviceText.placeQuery(call("nearby_places")))
+        assertNull(PanelDeviceText.placeQuery(call("nearby_places", mapOf("query" to "   "))))
+        assertNull(PanelDeviceText.placeQuery(call("open_map", mapOf("query" to "cafe"))))
     }
 }
