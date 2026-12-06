@@ -95,6 +95,8 @@ object MindAndroidTools {
         if (MindAppPlans.handles(tool)) return MindAppTools.run(app, tool, args)
         // Mind: media_control (T34c) has its own plan and report line.
         if (MindMediaPlans.handles(tool)) return MindMediaTools.run(app, tool, args)
+        // Mind: open_settings (T34f) opens the Wi-Fi or Bluetooth settings screen; own plan and report line.
+        if (MindSettingsPlans.handles(tool)) return MindSettingsTools.run(app, tool, args)
         // Mind: open_url (T51c) opens each address with ACTION_VIEW; own plans and report lines.
         if (MindUrlPlans.handles(tool)) return MindUrlTools.run(app, tool, args)
         val reply = when (val plan = MindToolPlans.plan(tool, args)) {
