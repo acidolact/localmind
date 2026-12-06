@@ -1443,5 +1443,12 @@
   "mind_ask_media_previous": "Вернуться к предыдущему треку?",
   "mind_tool_settings": "Настройки",
   "mind_tool_share": "Поделиться",
-  "mind_ask_share": "Поделиться этим текстом?"
+  "mind_ask_share": "Поделиться этим текстом?",
+  "mind_tool_reminder": "Напоминание",
+  "mind_tool_note": "Заметка",
+  "mind_ask_set_reminder": "Поставить напоминание на {when}?",
+  "mind_ask_set_reminder_in": "Напомнить через {minutes} мин?",
+  "mind_ask_cancel_reminder": "Отменить напоминание {id}?",
+  "mind_ask_remember_note": "Сохранить эту заметку?",
+  "mind_ask_delete_note": "Удалить заметку {id}?"
 }

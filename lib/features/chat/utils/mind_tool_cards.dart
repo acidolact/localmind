@@ -29,6 +29,9 @@ enum MindToolKind {
   settings,
   // Mind: share card (T54b).
   share,
+  // Mind: reminder and note cards (T53e).
+  reminder,
+  note,
   other,
 }
 
@@ -91,6 +94,15 @@ MindToolKind mindToolKind(String toolName) {
     // Mind: share (T54b).
     case 'share':
       return MindToolKind.share;
+    // Mind: reminders and notes (T53e).
+    case 'set_reminder':
+    case 'list_reminders':
+    case 'cancel_reminder':
+      return MindToolKind.reminder;
+    case 'remember_note':
+    case 'list_notes':
+    case 'delete_note':
+      return MindToolKind.note;
     default:
       return MindToolKind.other;
   }
@@ -119,6 +131,8 @@ String mindToolTitle(AppLocalizations l10n, String toolName) {
     MindToolKind.media => l10n.mind_tool_media,
     MindToolKind.settings => l10n.mind_tool_settings,
     MindToolKind.share => l10n.mind_tool_share,
+    MindToolKind.reminder => l10n.mind_tool_reminder,
+    MindToolKind.note => l10n.mind_tool_note,
     MindToolKind.other => toolName,
   };
 }
@@ -146,6 +160,8 @@ List<List<dynamic>> mindToolIcon(String toolName) {
     MindToolKind.media => HugeIcons.strokeRoundedMusicNote01,
     MindToolKind.settings => HugeIcons.strokeRoundedSettings01,
     MindToolKind.share => HugeIcons.strokeRoundedShare01,
+    MindToolKind.reminder => HugeIcons.strokeRoundedNotification03,
+    MindToolKind.note => HugeIcons.strokeRoundedNoteEdit,
     MindToolKind.other => HugeIcons.strokeRoundedTools,
   };
 }

@@ -99,6 +99,25 @@ void main() {
     );
   });
 
+  test('reminder and note tools have their own kinds, icons and names', () {
+    const reminders = ['set_reminder', 'list_reminders', 'cancel_reminder'];
+    const notes = ['remember_note', 'list_notes', 'delete_note'];
+    final en = lookupAppLocalizations(const Locale('en'));
+    final ru = lookupAppLocalizations(const Locale('ru'));
+    for (final name in reminders) {
+      expect(mindToolKind(name), MindToolKind.reminder);
+      expect(mindToolIcon(name), HugeIcons.strokeRoundedNotification03);
+      expect(mindToolTitle(en, name), 'Reminder');
+      expect(mindToolTitle(ru, name), 'Напоминание');
+    }
+    for (final name in notes) {
+      expect(mindToolKind(name), MindToolKind.note);
+      expect(mindToolIcon(name), HugeIcons.strokeRoundedNoteEdit);
+      expect(mindToolTitle(en, name), 'Note');
+      expect(mindToolTitle(ru, name), 'Заметка');
+    }
+  });
+
   test('a tool result is hidden only when its assistant message has events', () {
     final withEvents = _message(
       'a1',
