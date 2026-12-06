@@ -92,4 +92,19 @@ class MindScreenStoreTest {
         MindScreenFiles.sweep(dir, 1_000L + MindScreenFiles.KEEP_MS + 1)
         assertTrue(!file.exists())
     }
+
+    @Test fun theSweepOnHideKeepsAFreshShotAndRemovesAnOldOne() {
+        val dir = File(folder.root, MindScreenFiles.DIR)
+        val fresh = MindScreenFiles.writeShot(dir, byteArrayOf(1), 1_000_000_000_000L)
+        val old = MindScreenFiles.writeShot(dir, byteArrayOf(2), 1_000_000_000_001L)
+        assertNotNull(fresh)
+        assertNotNull(old)
+        fresh!!.setLastModified(1_000_000L)
+        old!!.setLastModified(1_000L)
+        val now = 1_000_000L + MindScreenFiles.HIDE_KEEP_MS - 1
+        MindScreenFiles.sweep(dir, now, MindScreenFiles.HIDE_KEEP_MS)
+        assertTrue(fresh.exists())
+        assertTrue(!old.exists())
+        assertTrue(MindScreenFiles.HIDE_KEEP_MS < MindScreenFiles.KEEP_MS)
+    }
 }

@@ -140,6 +140,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     override fun onHide() {
         MindReport.add("onHide")
         detach()
+        MindScreenFiles.sweep(MindScreenFiles.dir(context), System.currentTimeMillis(), MindScreenFiles.HIDE_KEEP_MS) // Mind: T13c-sweep
         if (shownBy === this) MindShotStore.shared.clear() // Mind: T13c
         if (shownBy === this) MindScreenStore.shared.clear()
         if (shownBy === this) {
@@ -152,6 +153,7 @@ class MindSession(context: Context) : VoiceInteractionSession(context) {
     override fun onDestroy() {
         MindReport.add("onDestroy")
         detach()
+        MindScreenFiles.sweep(MindScreenFiles.dir(context), System.currentTimeMillis(), MindScreenFiles.HIDE_KEEP_MS) // Mind: T13c-sweep
         if (shownBy === this) MindShotStore.shared.clear() // Mind: T13c
         if (shownBy === this) MindScreenStore.shared.clear()
         if (shownBy === this) {
