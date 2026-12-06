@@ -46,6 +46,9 @@ class MindContactsActivity : Activity() {
     private fun requestedPermissions(): Array<String> =
         if (intent.getStringExtra(EXTRA_PERMISSION) == Manifest.permission.ACCESS_FINE_LOCATION) {
             arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        } else if (intent.getStringExtra(EXTRA_PERMISSION) == Manifest.permission.POST_NOTIFICATIONS) {
+            // Mind (T53g): the notification permission for reminders.
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             arrayOf(requestedPermission())
         }
