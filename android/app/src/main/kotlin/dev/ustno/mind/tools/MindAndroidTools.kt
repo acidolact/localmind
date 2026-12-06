@@ -108,6 +108,8 @@ object MindAndroidTools {
         if (MindSharePlans.handles(tool)) return MindShareTools.run(app, tool, args)
         // Mind: nearby_places (T34g2) opens a map search near the user; own plan and report line.
         if (MindPlacePlans.handles(tool)) return MindPlaceTools.run(app, tool, args)
+        // Mind: set_reminder, list_reminders and cancel_reminder (T53b) use exact alarms; own plans and report lines.
+        if (MindReminderPlans.handles(tool)) return MindReminderTools.run(app, tool, args)
         val reply = when (val plan = MindToolPlans.plan(tool, args)) {
             is ToolPlan.Invalid -> answer(false, plan.text, "bad_args")
             ToolPlan.NextAlarm -> nextAlarm(app)
