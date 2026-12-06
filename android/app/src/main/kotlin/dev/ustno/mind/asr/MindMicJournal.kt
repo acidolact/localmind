@@ -102,7 +102,7 @@ object MindMicJournal {
         )
     }
 
-    private fun silenced(recorder: AudioRecord?): Boolean? {
+    fun silenced(recorder: AudioRecord?): Boolean? {
         if (recorder == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         return runCatching { recorder.activeRecordingConfiguration?.isClientSilenced }.getOrNull()
     }
