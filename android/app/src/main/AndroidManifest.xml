@@ -186,6 +186,13 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@style/MindMicTheme" />
+        <!-- Mind: see-through screen that shows the system folder screen for file search (T56d). -->
+        <activity
+            android:name="dev.ustno.mind.tools.MindFileAccessActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/MindMicTheme" />
         <!-- Mind: the diagnostic report screen, opened from the assistant panel. -->
         <activity
             android:name="dev.ustno.mind.assist.MindDiagnosticsActivity"

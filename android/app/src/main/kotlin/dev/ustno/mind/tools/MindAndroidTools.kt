@@ -114,6 +114,8 @@ object MindAndroidTools {
         if (MindSharePlans.handles(tool)) return MindShareTools.run(app, tool, args)
         // Mind: clipboard_read and clipboard_write (T56c) read and set the clipboard text; own plans and report lines.
         if (MindClipboardPlans.handles(tool)) return MindClipboardTools.run(app, tool, args)
+        // Mind: find_file (T56d) looks for a file by name in the folder the person picked; own plan and report line.
+        if (MindFilePlans.handles(tool)) return MindFileTools.run(app, tool, args)
         // Mind: nearby_places (T34g2) opens a map search near the user; own plan and report line.
         if (MindPlacePlans.handles(tool)) return MindPlaceTools.run(app, tool, args)
         // Mind: set_reminder, list_reminders and cancel_reminder (T53b) use exact alarms; own plans and report lines.

@@ -22,6 +22,8 @@ import 'mind_state_tools.dart';
 import 'mind_usage_tools.dart';
 // Mind: clipboard_read and clipboard_write (T56c).
 import 'mind_clipboard_tools.dart';
+// Mind: find_file (T56d).
+import 'mind_file_tools.dart';
 // Mind: the share tool (T54a).
 import 'mind_share_tools.dart';
 // Mind: the reminder and note tools (T53d).
@@ -74,6 +76,8 @@ const mindAndroidToolNames = {
   ...mindUsageToolNames,
   // Mind: clipboard_read and clipboard_write (T56c).
   ...mindClipboardToolNames,
+  // Mind: find_file (T56d).
+  ...mindFileToolNames,
   // Mind: open_url (T51).
   ...mindUrlToolNames,
   // Mind: share (T54a).
@@ -202,6 +206,13 @@ MindAndroidArgs mindParseAndroidArgs(String tool, Map<String, dynamic>? raw) {
       return clipboardError == null
           ? MindAndroidArgs.ok(clipboardArgs.args)
           : MindAndroidArgs.bad(clipboardError);
+    // Mind: the file tool (T56d) checks its own arguments.
+    case mindFindFileTool:
+      final fileArgs = mindParseFileArgs(tool, args);
+      final fileError = fileArgs.error;
+      return fileError == null
+          ? MindAndroidArgs.ok(fileArgs.args)
+          : MindAndroidArgs.bad(fileError);
     // Mind: the link tool (T51) checks its own arguments.
     case mindOpenUrlTool:
       final urlArgs = mindParseUrlArgs(tool, args);
@@ -638,6 +649,8 @@ const mindAndroidToolDefinitions = [
   ...mindUsageToolDefinitions,
   // Mind: clipboard_read and clipboard_write (T56c).
   ...mindClipboardToolDefinitions,
+  // Mind: find_file (T56d).
+  ...mindFileToolDefinitions,
   // Mind: open_url (T51).
   ...mindUrlToolDefinitions,
   // Mind: share (T54a).

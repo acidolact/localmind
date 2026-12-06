@@ -16,6 +16,8 @@ import 'mind_state_tools.dart';
 import 'mind_usage_tools.dart';
 // Mind: clipboard_read and clipboard_write (T56c).
 import 'mind_clipboard_tools.dart';
+// Mind: find_file (T56d).
+import 'mind_file_tools.dart';
 import 'models/mcp_integration.dart';
 import 'tools/tool_definition.dart';
 import 'tools/tool_event.dart';
@@ -54,10 +56,13 @@ List<ToolDefinition> mindSelectTools(
         ? all
         // Mind: the note tools (T53d) are private too.
         : mindWithoutNoteTools(
-            mindWithoutClipboardRead(
-              // Mind: the usage tool (T56a2) is private too.
-              mindWithoutUsageTools(
-                mindWithoutStateTools(mindWithoutMessageTools(all)),
+            // Mind: the file tools (T56d) are private too.
+            mindWithoutFileTools(
+              mindWithoutClipboardRead(
+                // Mind: the usage tool (T56a2) is private too.
+                mindWithoutUsageTools(
+                  mindWithoutStateTools(mindWithoutMessageTools(all)),
+                ),
               ),
             ),
           );
@@ -130,6 +135,10 @@ bool mindKeepsToolCall(
   // Mind: and for reading the clipboard (T56c).
   if (mindIsClipboardReadTool(call.tool) &&
       !mindMayOfferClipboardRead(serverType)) {
+    return false;
+  }
+  // Mind: and for the file search (T56d).
+  if (mindIsFileTool(call.tool) && !mindMayOfferFileTools(serverType)) {
     return false;
   }
   // Mind: and for the note tools (T53d).
