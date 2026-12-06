@@ -1,3 +1,6 @@
+// Mind (T52e): Markdown to plain speech text.
+import 'package:localmind/features/tts/utils/mind_tts_markdown.dart';
+
 /// Prepares text for text-to-speech by stripping markdown and normalizing
 /// characters that engines misread (e.g. `$1` → "dollar one").
 class TtsTextProcessor {
@@ -12,7 +15,8 @@ class TtsTextProcessor {
   }
 
   static String _stripMarkdown(String text) {
-    var s = text;
+    // Mind (T52e): tables, links, code blocks, HTML before the rules below.
+    var s = mindSpeechMarkdown(text);
     // Fenced code blocks
     s = s.replaceAll(RegExp(r'```[\s\S]*?```'), ' ');
     // Inline code
