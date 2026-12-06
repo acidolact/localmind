@@ -168,6 +168,72 @@ void main() {
     );
   });
 
+  test('set_reminder shows the time and the text', () {
+    final at = mindApprovalText(
+      en,
+      _call('set_reminder', {'text': '  Call  mom ', 'at': '2026-12-07T09:00'}),
+    );
+    expect(at.title, 'Set a reminder for 2026-12-07 09:00?');
+    expect(at.fields.map((f) => f.label).toList(), ['Text']);
+    expect(at.fields.single.value, 'Call mom');
+    final inMinutes = mindApprovalText(
+      ru,
+      _call('set_reminder', {'text': 'Чай', 'in_minutes': 15}),
+    );
+    expect(inMinutes.title, 'Напомнить через 15 мин?');
+    expect(inMinutes.fields.single.label, 'Текст');
+    expect(inMinutes.fields.single.value, 'Чай');
+    expect(
+      mindApprovalText(
+        ru,
+        _call('set_reminder', {'text': 'Чай', 'at': '2026-12-07T09:00'}),
+      ).title,
+      'Поставить напоминание на 2026-12-07 09:00?',
+    );
+  });
+
+  test('set_reminder with bad arguments gives the general question', () {
+    expect(
+      mindApprovalText(en, _call('set_reminder', {'text': 'Tea'})).title,
+      'Allow the tool set_reminder?',
+    );
+    expect(
+      mindApprovalText(en, _call('set_reminder', {'in_minutes': 5})).title,
+      'Allow the tool set_reminder?',
+    );
+  });
+
+  test('cancel_reminder, remember_note and delete_note questions', () {
+    expect(
+      mindApprovalText(en, _call('cancel_reminder', {'id': 3})).title,
+      'Cancel the reminder 3?',
+    );
+    expect(
+      mindApprovalText(ru, _call('cancel_reminder', {'id': 3})).title,
+      'Отменить напоминание 3?',
+    );
+    final note = mindApprovalText(en, _call('remember_note', {'text': 'Milk'}));
+    expect(note.title, 'Save this note?');
+    expect(note.fields.single.label, 'Text');
+    expect(note.fields.single.value, 'Milk');
+    expect(
+      mindApprovalText(ru, _call('remember_note', {'text': 'Молоко'})).title,
+      'Сохранить эту заметку?',
+    );
+    expect(
+      mindApprovalText(en, _call('delete_note', {'id': 4})).title,
+      'Delete the note 4?',
+    );
+    expect(
+      mindApprovalText(ru, _call('delete_note', {'id': 4})).title,
+      'Удалить заметку 4?',
+    );
+    expect(
+      mindApprovalText(en, _call('cancel_reminder', {'id': 0})).title,
+      'Allow the tool cancel_reminder?',
+    );
+  });
+
   test('flashlight, volume, app and do not disturb', () {
     expect(
       mindApprovalText(en, _call('flashlight', {'on': true})).title,

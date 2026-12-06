@@ -11,6 +11,9 @@ import 'package:localmind/features/chat/data/mind_media_tools.dart';
 import 'package:localmind/features/chat/data/mind_message_tools.dart';
 // Mind: name of the share tool (T54b).
 import 'package:localmind/features/chat/data/mind_share_tools.dart';
+// Mind: names of the reminder and note tools (T53e).
+import 'package:localmind/features/chat/data/mind_note_tools.dart';
+import 'package:localmind/features/chat/data/mind_reminder_tools.dart';
 import 'package:localmind/features/chat/data/mind_url_tools.dart';
 import 'package:localmind/features/chat/data/tools/adapters/tool_transport_adapter.dart';
 import 'package:localmind/l10n/app_localizations.dart';
@@ -227,6 +230,58 @@ MindApprovalText mindApprovalText(AppLocalizations l10n, ParsedToolCall call) {
           ),
           ..._field(l10n.mind_ask_f_title, args['title']),
         ],
+      );
+    // Mind: reminders and notes (T53e). list_reminders and list_notes only
+    // read, they get no question.
+    case mindSetReminderTool:
+      final reminderText = args['text'];
+      if (reminderText is! String || reminderText.trim().isEmpty) return other;
+      final reminderAt = args['at'];
+      final reminderMinutes = args['in_minutes'];
+      final String reminderTitle;
+      if (reminderAt is String && reminderAt.trim().isNotEmpty) {
+        reminderTitle = l10n.mind_ask_set_reminder(
+          reminderAt.trim().replaceFirst('T', ' '),
+        );
+      } else if (reminderMinutes is int) {
+        reminderTitle = l10n.mind_ask_set_reminder_in(reminderMinutes);
+      } else {
+        return other;
+      }
+      return MindApprovalText(
+        title: reminderTitle,
+        fields: [
+          MindApprovalField(
+            l10n.mind_ask_f_text,
+            _sharePreview(reminderText.trim()),
+          ),
+        ],
+      );
+    case mindCancelReminderTool:
+      final reminderId = args['id'];
+      if (reminderId is! int) return other;
+      return MindApprovalText(
+        title: l10n.mind_ask_cancel_reminder(reminderId),
+        fields: const [],
+      );
+    case mindRememberNoteTool:
+      final noteText = args['text'];
+      if (noteText is! String || noteText.trim().isEmpty) return other;
+      return MindApprovalText(
+        title: l10n.mind_ask_remember_note,
+        fields: [
+          MindApprovalField(
+            l10n.mind_ask_f_text,
+            _sharePreview(noteText.trim()),
+          ),
+        ],
+      );
+    case mindDeleteNoteTool:
+      final noteId = args['id'];
+      if (noteId is! int) return other;
+      return MindApprovalText(
+        title: l10n.mind_ask_delete_note(noteId),
+        fields: const [],
       );
     default:
       return other;

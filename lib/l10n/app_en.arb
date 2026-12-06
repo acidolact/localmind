@@ -4232,5 +4232,16 @@
   "mind_ask_media_previous": "Go back to the previous track?",
   "mind_tool_settings": "Settings",
   "mind_tool_share": "Share",
-  "mind_ask_share": "Share this text?"
+  "mind_ask_share": "Share this text?",
+  "mind_tool_reminder": "Reminder",
+  "mind_tool_note": "Note",
+  "mind_ask_set_reminder": "Set a reminder for {when}?",
+  "@mind_ask_set_reminder": {"placeholders": {"when": {"type": "String"}}},
+  "mind_ask_set_reminder_in": "Remind you in {minutes} min?",
+  "@mind_ask_set_reminder_in": {"placeholders": {"minutes": {"type": "int"}}},
+  "mind_ask_cancel_reminder": "Cancel the reminder {id}?",
+  "@mind_ask_cancel_reminder": {"placeholders": {"id": {"type": "int"}}},
+  "mind_ask_remember_note": "Save this note?",
+  "mind_ask_delete_note": "Delete the note {id}?",
+  "@mind_ask_delete_note": {"placeholders": {"id": {"type": "int"}}}
 }
