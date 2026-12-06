@@ -7,6 +7,9 @@ import 'chat_service.dart' show ToolCallData;
 import 'mind_android_tools.dart';
 // Mind: the message tools (T32d).
 import 'mind_message_tools.dart';
+// Mind: the reminder and note tools (T53d).
+import 'mind_note_tools.dart';
+import 'mind_reminder_tools.dart';
 // Mind: device_state (T56a).
 import 'mind_state_tools.dart';
 import 'models/mcp_integration.dart';
@@ -45,7 +48,10 @@ List<ToolDefinition> mindSelectTools(
     // Mind: the state tool (T56a) is private too: same servers as the message tools.
     return mindMayOfferMessageTools(serverType)
         ? all
-        : mindWithoutStateTools(mindWithoutMessageTools(all));
+        // Mind: the note tools (T53d) are private too.
+        : mindWithoutNoteTools(
+            mindWithoutStateTools(mindWithoutMessageTools(all)),
+          );
   }
   return _withoutDisallowedMcpTools(all, integrations);
 }
@@ -106,6 +112,10 @@ bool mindKeepsToolCall(
   }
   // Mind: the same for the state tool (T56a).
   if (mindIsStateTool(call.tool) && !mindMayOfferMessageTools(serverType)) {
+    return false;
+  }
+  // Mind: and for the note tools (T53d).
+  if (mindIsNoteTool(call.tool) && !mindMayOfferMessageTools(serverType)) {
     return false;
   }
   if (serverType != ServerType.lmStudio || call.output != null) return true;
@@ -198,6 +208,9 @@ bool mindRunsWithoutAsking({
         mindReadsMessageTexts(toolName) ||
         // Mind: device_state (T56a) only reads and needs no permission.
         mindIsStateTool(toolName) ||
+        // Mind: list_reminders and list_notes (T53d) only read.
+        toolName == mindListRemindersTool ||
+        toolName == mindListNotesTool ||
         mindParseAndroidArgs(toolName, arguments).error != null;
   }
   // Mind (T36): an MCP tool runs without asking when the person allowed its
