@@ -5,6 +5,10 @@ import dev.ustno.mind.tools.ClipboardPlan
 import dev.ustno.mind.tools.DisplayPlan
 import dev.ustno.mind.tools.MindClipboardPlans
 import dev.ustno.mind.tools.MindDisplayPlans
+import dev.ustno.mind.tools.FilePlan
+import dev.ustno.mind.tools.MindFilePlans
+import dev.ustno.mind.tools.MindUsagePlans
+import dev.ustno.mind.tools.UsagePlan
 import dev.ustno.mind.tools.DevicePlan
 import dev.ustno.mind.tools.MediaPlan
 import dev.ustno.mind.tools.MindAppPlans
@@ -33,6 +37,7 @@ enum class DeviceTool {
     OpenUrl, Flashlight, Volume, LaunchApp, DoNotDisturb, Media, OpenSettings, WhereAmI, Places, Share,
     SetReminder, ListReminders, CancelReminder, RememberNote, ListNotes, DeleteNote,
     SetBrightness, SetTheme, ClipboardRead, ClipboardWrite,
+    AppUsage, FindFile,
 }
 
 /**
@@ -62,6 +67,8 @@ object PanelDeviceText {
         MindDisplayPlans.SET_THEME -> DeviceTool.SetTheme
         MindClipboardPlans.CLIPBOARD_READ -> DeviceTool.ClipboardRead
         MindClipboardPlans.CLIPBOARD_WRITE -> DeviceTool.ClipboardWrite
+        MindUsagePlans.APP_USAGE -> DeviceTool.AppUsage
+        MindFilePlans.FIND_FILE -> DeviceTool.FindFile
         else -> null
     }
 
@@ -171,6 +178,14 @@ object PanelDeviceText {
     fun clipboardWriteText(call: QuickAskCall): String? =
         (MindClipboardPlans.plan(call.name, call.args) as? ClipboardPlan.Write)?.text
 
+    /** The plan of a valid `app_usage` call (`week` false means today); null otherwise (T56f2). */
+    fun usage(call: QuickAskCall): UsagePlan.Read? =
+        MindUsagePlans.plan(call.name, call.args) as? UsagePlan.Read
+
+    /** The search text of a valid `find_file` call (at most 100 characters); null otherwise. Shown to the person, never logged (T56f2). */
+    fun fileQuery(call: QuickAskCall): String? =
+        (MindFilePlans.plan(call.name, call.args) as? FilePlan.Find)?.query
+
     /**
      * The second line of a request: for `open_url` every address on its own line, for `share`, `set_reminder` and
      * `remember_note` the text that goes out or is saved (T54d, T53f); null for any other call or arguments that are
@@ -182,6 +197,7 @@ object PanelDeviceText {
         DeviceTool.SetReminder -> reminderText(call)
         DeviceTool.RememberNote -> noteText(call)
         DeviceTool.ClipboardWrite -> clipboardWriteText(call)?.let { shown(it) }
+        DeviceTool.FindFile -> fileQuery(call)
         else -> null
     }
 }

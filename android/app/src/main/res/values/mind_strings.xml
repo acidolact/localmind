@@ -143,6 +143,10 @@
     <string name="mind_panel_approve_theme_light">Switch Mind to the light theme? The theme of the phone stays the same.</string>
     <string name="mind_panel_approve_clipboard_read">Read the text on the clipboard and send it to the model? A cloud model will see it.</string>
     <string name="mind_panel_approve_clipboard_write">Copy this text to the clipboard?</string>
+    <string name="mind_panel_tool_usage_today">Checking which apps were used today</string>
+    <string name="mind_panel_tool_usage_week">Checking which apps were used this week</string>
+    <string name="mind_panel_tool_file_find">Looking for a file</string>
+    <string name="mind_panel_approve_file_find">Look for files with this name in the folder you chose? Only file names are read.</string>
     <string name="mind_panel_tool_dnd_off">Turning Do Not Disturb off</string>
     <string name="mind_panel_tool_dnd_priority">Turning Do Not Disturb on (priority only)</string>
     <string name="mind_panel_tool_dnd_alarms">Turning Do Not Disturb on (alarms only)</string>

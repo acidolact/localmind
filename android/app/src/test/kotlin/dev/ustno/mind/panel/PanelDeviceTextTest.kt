@@ -273,4 +273,37 @@ class PanelDeviceTextTest {
         assertNull(PanelDeviceText.detail(call("set_brightness", mapOf("level" to 40))))
         assertNull(PanelDeviceText.detail(call("set_theme", mapOf("mode" to "dark"))))
     }
+
+    @Test fun kindsOfUsageAndFileTools() {
+        assertEquals(DeviceTool.AppUsage, PanelDeviceText.kind("app_usage"))
+        assertEquals(DeviceTool.FindFile, PanelDeviceText.kind("find_file"))
+    }
+
+    @Test fun usagePeriodAndLimit() {
+        assertEquals(
+            dev.ustno.mind.tools.UsagePlan.Read(false, 5),
+            PanelDeviceText.usage(call("app_usage")),
+        )
+        assertEquals(
+            dev.ustno.mind.tools.UsagePlan.Read(true, 3),
+            PanelDeviceText.usage(call("app_usage", mapOf("period" to "week", "limit" to 3))),
+        )
+        assertNull(PanelDeviceText.usage(call("app_usage", mapOf("period" to "month"))))
+        assertNull(PanelDeviceText.usage(call("app_usage", mapOf("limit" to 11))))
+        assertNull(PanelDeviceText.usage(call("find_file", mapOf("period" to "week"))))
+    }
+
+    @Test fun fileQueryIsCleanedAndNeeded() {
+        assertEquals("tax report", PanelDeviceText.fileQuery(call("find_file", mapOf("name" to "  tax report "))))
+        assertNull(PanelDeviceText.fileQuery(call("find_file")))
+        assertNull(PanelDeviceText.fileQuery(call("find_file", mapOf("name" to "   "))))
+        assertNull(PanelDeviceText.fileQuery(call("app_usage", mapOf("name" to "tax"))))
+        assertEquals("x".repeat(100), PanelDeviceText.fileQuery(call("find_file", mapOf("name" to "x".repeat(150)))))
+    }
+
+    @Test fun fileDetailIsTheQueryAndUsageHasNone() {
+        assertEquals("tax", PanelDeviceText.detail(call("find_file", mapOf("name" to "tax"))))
+        assertNull(PanelDeviceText.detail(call("find_file")))
+        assertNull(PanelDeviceText.detail(call("app_usage", mapOf("period" to "week"))))
+    }
 }
