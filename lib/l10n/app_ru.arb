@@ -1459,5 +1459,11 @@
   "mind_ask_theme_light": "Включить светлую тему Mind?",
   "mind_ask_theme_dark": "Включить тёмную тему Mind?",
   "mind_ask_clipboard_read": "Прочитать текст из буфера обмена?",
-  "mind_ask_clipboard_write": "Скопировать этот текст в буфер обмена?"
+  "mind_ask_clipboard_write": "Скопировать этот текст в буфер обмена?",
+  "mind_tool_usage": "Время в приложениях",
+  "mind_tool_file": "Поиск файла",
+  "mind_ask_usage_today": "Посмотреть, какие приложения были открыты дольше всего сегодня?",
+  "mind_ask_usage_week": "Посмотреть, какие приложения были открыты дольше всего за неделю?",
+  "mind_ask_find_file": "Найти файл по имени?",
+  "mind_ask_f_file_name": "Имя файла"
 }
