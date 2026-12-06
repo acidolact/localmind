@@ -14,13 +14,21 @@ import dev.ustno.mind.tools.MindUrlPlans
 import dev.ustno.mind.tools.SettingsPlan
 import dev.ustno.mind.tools.ToolPlan
 import dev.ustno.mind.tools.UrlPlan
+import dev.ustno.mind.tools.MindNotePlans
+import dev.ustno.mind.tools.MindReminderPlans
+import dev.ustno.mind.tools.NotePlan
+import dev.ustno.mind.tools.ReminderPlan
 import java.net.URLDecoder
+import java.time.ZoneId
 
 /**
  * The device tools the panel words itself for (T51d, T34a2, T34d, T34h): links, flashlight, volume, apps, DND, music,
  * settings screens, where am I, places on the map (T34i).
  */
-enum class DeviceTool { OpenUrl, Flashlight, Volume, LaunchApp, DoNotDisturb, Media, OpenSettings, WhereAmI, Places, Share }
+enum class DeviceTool {
+    OpenUrl, Flashlight, Volume, LaunchApp, DoNotDisturb, Media, OpenSettings, WhereAmI, Places, Share,
+    SetReminder, ListReminders, CancelReminder, RememberNote, ListNotes, DeleteNote,
+}
 
 /**
  * Pure helpers for the wording of the steps and requests of `open_url`, `flashlight` and `set_volume`, no Android
@@ -39,6 +47,12 @@ object PanelDeviceText {
         WHERE_AM_I -> DeviceTool.WhereAmI
         MindPlacePlans.NEARBY_PLACES -> DeviceTool.Places
         MindSharePlans.SHARE -> DeviceTool.Share
+        MindReminderPlans.SET_REMINDER -> DeviceTool.SetReminder
+        MindReminderPlans.LIST_REMINDERS -> DeviceTool.ListReminders
+        MindReminderPlans.CANCEL_REMINDER -> DeviceTool.CancelReminder
+        MindNotePlans.REMEMBER_NOTE -> DeviceTool.RememberNote
+        MindNotePlans.LIST_NOTES -> DeviceTool.ListNotes
+        MindNotePlans.DELETE_NOTE -> DeviceTool.DeleteNote
         else -> null
     }
 
@@ -98,13 +112,50 @@ object PanelDeviceText {
         return text.substring(0, text.offsetByCodePoints(0, SHOWN_TEXT)) + "…"
     }
 
+    /** The plan of a reminder tool call, read by the same code that runs the tool (T53f). [nowMillis] and [zone] are parameters so a test is fixed. */
+    fun reminderPlan(
+        call: QuickAskCall,
+        nowMillis: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): ReminderPlan = MindReminderPlans.plan(call.name, call.args, nowMillis, zone)
+
+    /** The plan of a note tool call (T53f). */
+    fun notePlan(call: QuickAskCall): NotePlan = MindNotePlans.plan(call.name, call.args)
+
+    /** The cleaned text of a valid `set_reminder` call; null otherwise. Shown to the person, never logged. */
+    fun reminderText(
+        call: QuickAskCall,
+        nowMillis: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): String? = (reminderPlan(call, nowMillis, zone) as? ReminderPlan.Create)?.text
+
+    /** The local time (`2026-12-07 09:00`) of a valid `set_reminder` call; null otherwise. */
+    fun reminderWhen(
+        call: QuickAskCall,
+        nowMillis: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): String? = (reminderPlan(call, nowMillis, zone) as? ReminderPlan.Create)
+        ?.let { MindReminderPlans.whenText(it.atMillis, zone) }
+
+    /** The id of a valid `cancel_reminder` call; null otherwise. */
+    fun reminderCancelId(call: QuickAskCall): Long? = (reminderPlan(call) as? ReminderPlan.Cancel)?.id
+
+    /** The cleaned text of a valid `remember_note` call; null otherwise. Shown to the person, never logged. */
+    fun noteText(call: QuickAskCall): String? = (notePlan(call) as? NotePlan.Save)?.text
+
+    /** The id of a valid `delete_note` call; null otherwise. */
+    fun noteDeleteId(call: QuickAskCall): Long? = (notePlan(call) as? NotePlan.Delete)?.id
+
     /**
-     * The second line of a request: for `open_url` every address on its own line, for `share` the text that goes out
-     * (T54d); null for any other call or arguments that are not valid.
+     * The second line of a request: for `open_url` every address on its own line, for `share`, `set_reminder` and
+     * `remember_note` the text that goes out or is saved (T54d, T53f); null for any other call or arguments that are
+     * not valid.
      */
     fun detail(call: QuickAskCall): String? = when (kind(call.name)) {
         DeviceTool.OpenUrl -> urls(call)?.joinToString("\n")
         DeviceTool.Share -> shareText(call)?.let { shown(it) }
+        DeviceTool.SetReminder -> reminderText(call)
+        DeviceTool.RememberNote -> noteText(call)
         else -> null
     }
 }

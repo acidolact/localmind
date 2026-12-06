@@ -661,6 +661,21 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         }
         // Mind: share (T54d).
         DeviceTool.Share -> PanelDeviceText.shareText(call)?.let { context.getString(R.string.mind_panel_tool_share) }
+        // Mind: reminders and notes (T53f).
+        DeviceTool.SetReminder -> PanelDeviceText.reminderText(call)?.let {
+            context.getString(R.string.mind_panel_tool_reminder_set)
+        }
+        DeviceTool.ListReminders -> context.getString(R.string.mind_panel_tool_reminder_list)
+        DeviceTool.CancelReminder -> PanelDeviceText.reminderCancelId(call)?.let {
+            context.getString(R.string.mind_panel_tool_reminder_cancel, it)
+        }
+        DeviceTool.RememberNote -> PanelDeviceText.noteText(call)?.let {
+            context.getString(R.string.mind_panel_tool_note_save)
+        }
+        DeviceTool.ListNotes -> context.getString(R.string.mind_panel_tool_note_list)
+        DeviceTool.DeleteNote -> PanelDeviceText.noteDeleteId(call)?.let {
+            context.getString(R.string.mind_panel_tool_note_delete, it)
+        }
         null -> null
     }
 
@@ -691,6 +706,20 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         }
         // Mind: share (T54d).
         DeviceTool.Share -> PanelDeviceText.shareText(call)?.let { context.getString(R.string.mind_panel_approve_share) }
+        // Mind: reminders and notes (T53f); the list tools ask nothing, so they give null.
+        DeviceTool.SetReminder -> PanelDeviceText.reminderWhen(call)?.let {
+            context.getString(R.string.mind_panel_approve_reminder_set, it)
+        }
+        DeviceTool.CancelReminder -> PanelDeviceText.reminderCancelId(call)?.let {
+            context.getString(R.string.mind_panel_approve_reminder_cancel, it)
+        }
+        DeviceTool.RememberNote -> PanelDeviceText.noteText(call)?.let {
+            context.getString(R.string.mind_panel_approve_note_save)
+        }
+        DeviceTool.DeleteNote -> PanelDeviceText.noteDeleteId(call)?.let {
+            context.getString(R.string.mind_panel_approve_note_delete, it)
+        }
+        DeviceTool.ListReminders, DeviceTool.ListNotes -> null
         null -> null
     }
 
