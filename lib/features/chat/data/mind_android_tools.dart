@@ -14,6 +14,8 @@ import 'mind_media_tools.dart';
 // Mind: nearby_places (T34g2).
 import 'mind_place_tools.dart';
 import 'mind_settings_tools.dart';
+// Mind: the share tool (T54a).
+import 'mind_share_tools.dart';
 // Mind: the link tool open_url (T51).
 import 'mind_url_tools.dart';
 import 'tools/tool_definition.dart';
@@ -57,6 +59,8 @@ const mindAndroidToolNames = {
   ...mindSettingsToolNames,
   // Mind: open_url (T51).
   ...mindUrlToolNames,
+  // Mind: share (T54a).
+  ...mindShareToolNames,
 };
 
 bool mindIsAndroidToolName(String name) => mindAndroidToolNames.contains(name);
@@ -161,6 +165,13 @@ MindAndroidArgs mindParseAndroidArgs(String tool, Map<String, dynamic>? raw) {
       return urlError == null
           ? MindAndroidArgs.ok(urlArgs.args)
           : MindAndroidArgs.bad(urlError);
+    // Mind: the share tool (T54a) checks its own arguments.
+    case mindShareTool:
+      final shareArgs = mindParseShareArgs(tool, args);
+      final shareError = shareArgs.error;
+      return shareError == null
+          ? MindAndroidArgs.ok(shareArgs.args)
+          : MindAndroidArgs.bad(shareError);
     case mindShowAlarmsTool:
     case mindNextAlarmTool:
       return const MindAndroidArgs.ok({});
@@ -554,4 +565,6 @@ const mindAndroidToolDefinitions = [
   ...mindSettingsToolDefinitions,
   // Mind: open_url (T51).
   ...mindUrlToolDefinitions,
+  // Mind: share (T54a).
+  ...mindShareToolDefinitions,
 ];
