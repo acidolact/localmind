@@ -21,8 +21,15 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- Mind: the assistant reads the newest incoming SMS when the person asks (T32h; asked when first needed). -->
     <uses-permission android:name="android.permission.READ_SMS" />
+    <!-- Mind: the assistant reads the network and Wi-Fi state for device_state (T56a; normal permissions, granted at install). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Mind: hands the downloaded update APK to the system installer (T16b). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Mind: reminders fire at an exact time (T53b); the person allows it in the system settings when first needed. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Mind: reminders are set again after the phone restarts (T53b). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:label="Mind"
@@ -193,6 +200,17 @@
                 android:name="android.service.notification.default_filter_types"
                 android:value="conversations|alerting" />
         </service>
+        <!-- Mind: reminders (T53b): the alarm shows the notification, the boot receiver sets the alarms again. -->
+        <receiver
+            android:name="dev.ustno.mind.tools.MindReminderReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="dev.ustno.mind.tools.MindReminderBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
         <!-- Mind: shares only <cache dir>/mind_update/ with the system installer (T16b). -->
         <provider
             android:name="dev.ustno.mind.update.MindUpdateFileProvider"

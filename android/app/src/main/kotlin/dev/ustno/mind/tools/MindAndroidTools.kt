@@ -102,12 +102,16 @@ object MindAndroidTools {
         if (MindMediaPlans.handles(tool)) return MindMediaTools.run(app, tool, args)
         // Mind: open_settings (T34f) opens the Wi-Fi or Bluetooth settings screen; own plan and report line.
         if (MindSettingsPlans.handles(tool)) return MindSettingsTools.run(app, tool, args)
+        // Mind: device_state (T56a) reads the battery, memory, network, Wi-Fi and Bluetooth; own plan and report line.
+        if (MindStatePlans.handles(tool)) return MindStateTools.run(app, tool, args)
         // Mind: open_url (T51c) opens each address with ACTION_VIEW; own plans and report lines.
         if (MindUrlPlans.handles(tool)) return MindUrlTools.run(app, tool, args)
         // Mind: share (T54c) opens the system share sheet; own plan and report line.
         if (MindSharePlans.handles(tool)) return MindShareTools.run(app, tool, args)
         // Mind: nearby_places (T34g2) opens a map search near the user; own plan and report line.
         if (MindPlacePlans.handles(tool)) return MindPlaceTools.run(app, tool, args)
+        // Mind: set_reminder, list_reminders and cancel_reminder (T53b) use exact alarms; own plans and report lines.
+        if (MindReminderPlans.handles(tool)) return MindReminderTools.run(app, tool, args)
         val reply = when (val plan = MindToolPlans.plan(tool, args)) {
             is ToolPlan.Invalid -> answer(false, plan.text, "bad_args")
             ToolPlan.NextAlarm -> nextAlarm(app)

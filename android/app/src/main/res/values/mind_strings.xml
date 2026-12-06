@@ -161,4 +161,6 @@
     <string name="mind_diag_asr_dictate">Debug: dictate with the app engine</string>
     <string name="mind_diag_asr_stop">Stop dictation</string>
     <string name="mind_notes_listener_label">Mind: messages for the assistant</string>
+    <string name="mind_reminder_channel">Reminders</string>
+    <string name="mind_reminder_title">Reminder</string>
 </resources>
