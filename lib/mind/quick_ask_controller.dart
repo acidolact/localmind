@@ -22,6 +22,9 @@ import '../features/chat/providers/chat_notifier.dart' show chatProvider;
 // Mind: the folder of the panel chats (T59a).
 import '../features/chat/providers/chat_origin_provider.dart'
     show pendingNewChatFolderIdProvider;
+// Mind: the fallback title of a panel chat (T59b).
+import '../features/chat/providers/chat_service_providers.dart'
+    show titleGenerationServiceProvider;
 import '../features/chat/providers/confirm_search_next_provider.dart'
     show confirmSearchNextProvider;
 import '../features/chat/providers/mind_screen_next_provider.dart'
@@ -176,6 +179,8 @@ class QuickAskController {
   String _model = '';
   bool _vision = false;
   String _text = '';
+  // Mind: the clean question of this request, for the fallback title (T59b).
+  String _question = '';
   List<Map<String, String>> _sources = const [];
   bool _sendStarted = false;
   bool _sendFinished = false;
@@ -416,6 +421,7 @@ class QuickAskController {
 
   Future<void> _run(int epoch, Map<Object?, Object?> args) async {
     final text = (args['text'] ?? '').toString().trim();
+    _question = text;
     final files = _files(args['files']);
     final screen = mindScreenFrom(args['screen']);
     if (text.isEmpty && files.isEmpty) {
@@ -633,9 +639,12 @@ class QuickAskController {
     _timer = null;
     final frame = _snapshot();
     if (frame['phase'] == 'done' && !_doneSettled) {
+      final doneEpoch = _epoch;
       _doneTimer ??= Timer(doneGrace, () {
         _doneTimer = null;
         _doneSettled = true;
+        // Mind: a panel chat must not stay "New Chat" (T59b).
+        unawaited(_retitle(doneEpoch));
         _schedule();
       });
       return;
@@ -646,6 +655,33 @@ class QuickAskController {
       _doneTimer = null;
     }
     _publish(frame);
+  }
+
+  /// Mind: the app titles a chat only after exactly one assistant message; a
+  /// tool round gives two and the chat stays "New Chat". Then the clean
+  /// question becomes the title (T59b).
+  Future<void> _retitle(int epoch) async {
+    try {
+      final id = _convId;
+      final question = _question.replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (epoch != _epoch || id == null || question.isEmpty) return;
+      final notifier = _container.read(chatProvider.notifier);
+      if (notifier.isTitleGenerationInFlight(id)) return;
+      final chat = _container
+          .read(conv.conversationsProvider)
+          .value
+          ?.where((c) => c.id == id)
+          .firstOrNull;
+      if (chat == null || chat.isTemporary || chat.title != 'New Chat') return;
+      final title = _container
+          .read(titleGenerationServiceProvider)
+          .truncateFirstMessageTitle(question, maxLength: 40);
+      await _container
+          .read(conv.conversationsProvider.notifier)
+          .renameConversation(id, title);
+    } catch (_) {
+      // A missing title must not break the panel.
+    }
   }
 
   void _publish(Map<String, Object?> frame) {
