@@ -19,6 +19,9 @@ import '../features/chat/data/tools/tool_event.dart'
 import '../features/chat/data/tools/web/web_tool_provider.dart'
     show WebToolProvider;
 import '../features/chat/providers/chat_notifier.dart' show chatProvider;
+// Mind: the folder of the panel chats (T59a).
+import '../features/chat/providers/chat_origin_provider.dart'
+    show pendingNewChatFolderIdProvider;
 import '../features/chat/providers/confirm_search_next_provider.dart'
     show confirmSearchNextProvider;
 import '../features/chat/providers/mind_screen_next_provider.dart'
@@ -42,6 +45,7 @@ import '../features/servers/providers/server_providers.dart'
     show activeServerIdProvider, availableModelsProvider, serversProvider;
 import '../features/tts/providers/tts_providers.dart'
     show TtsState, ttsProvider;
+import 'mind_quick_ask_folder.dart' show mindQuickAskFolderId;
 
 /// Sources of the completed `web.search` calls: `{title, url}`, http(s) only,
 /// each address once, in the order of the calls.
@@ -455,6 +459,12 @@ class QuickAskController {
       await notifier.startNewConversation();
       if (epoch != _epoch) return;
     }
+    // Mind: a new panel chat goes to the "Quick ask" folder (T59a, D23).
+    String? folderId;
+    if (!keep) {
+      folderId = await mindQuickAskFolderId(_container);
+      if (epoch != _epoch) return;
+    }
     _convId = keep ? _lastConvId : null;
     _base = _container.read(chatProvider).messages.length;
 
@@ -476,6 +486,10 @@ class QuickAskController {
     if (screen != null) {
       _container.read(mindScreenNextProvider.notifier).set(screen.text);
     }
+    // Mind: the chat created by this send takes the folder (T59a).
+    if (folderId != null) {
+      _container.read(pendingNewChatFolderIdProvider.notifier).set(folderId);
+    }
     _sendStarted = true;
     // The send takes both flags before its first await; clear what it left.
     final sent = notifier.sendMessage(
@@ -490,6 +504,10 @@ class QuickAskController {
     _schedule();
 
     await sent;
+    // Mind: an unused folder mark must not reach a later chat (T59a).
+    if (folderId != null && epoch == _epoch) {
+      _container.read(pendingNewChatFolderIdProvider.notifier).set(null);
+    }
     if (epoch != _epoch) return;
     _sendFinished = true;
     _onChat(epoch);
