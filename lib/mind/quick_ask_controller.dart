@@ -44,11 +44,15 @@ import '../features/conversations/providers/conversation_providers.dart'
 import '../features/models/data/models/model_info.dart' show ModelInfo;
 import '../features/on_device/providers/on_device_providers.dart'
     show onDeviceEngineProvider;
+// Mind: the server to ping before a question (T63b).
+import '../features/servers/data/models/server.dart' show Server;
 import '../features/servers/providers/server_providers.dart'
     show activeServerIdProvider, availableModelsProvider, serversProvider;
 import '../features/tts/providers/tts_providers.dart'
     show TtsState, ttsProvider;
 import 'mind_quick_ask_folder.dart' show mindQuickAskFolderId;
+// Mind: quick check that the server answers (T63b).
+import 'mind_server_ping.dart' show MindPingResult, mindPingServer;
 
 /// Sources of the completed `web.search` calls: `{title, url}`, http(s) only,
 /// each address once, in the order of the calls.
@@ -148,6 +152,8 @@ class QuickAskController {
     this.doneGrace = const Duration(milliseconds: 400),
     this.readyTimeout = const Duration(seconds: 15),
     this.speechGrace = const Duration(seconds: 3),
+    // Mind: for tests, the real ping is the default (T63b).
+    this.ping = mindPingServer,
   });
 
   final ProviderContainer _container;
@@ -163,6 +169,9 @@ class QuickAskController {
 
   /// How long a started speech may stay silent before it counts as failed.
   final Duration speechGrace;
+
+  // Mind: the check that the server answers, before a question (T63b).
+  final Future<MindPingResult> Function(Server server) ping;
 
   int _epoch = 0;
   ProviderSubscription<dynamic>? _sub;
@@ -190,6 +199,8 @@ class QuickAskController {
   /// The answer of this question is over (done, stopped, error, elsewhere).
   bool _ended = false;
   Map<String, Object?>? _failed;
+  // Mind: the server of the resolved target, for the ping (T63b).
+  Server? _pingServer;
 
   /// The panel started a speech and it has not ended.
   bool _speaking = false;
@@ -416,6 +427,7 @@ class QuickAskController {
     _panelOpen = true;
     _ended = false;
     _failed = null;
+    _pingServer = null;
     return _epoch;
   }
 
@@ -454,6 +466,18 @@ class QuickAskController {
     }
     _model = target.label;
     _vision = target.vision;
+
+    // Mind: a server that does not answer ends the question now, before a chat
+    // is made or anything is sent (T63b). Retry asks again and pings again.
+    final pingServer = _pingServer;
+    if (pingServer != null) {
+      final reached = await ping(pingServer);
+      if (epoch != _epoch) return;
+      if (reached == MindPingResult.unreachable) {
+        _fail('server_unreachable', 'The server does not answer');
+        return;
+      }
+    }
 
     final notifier = _container.read(chatProvider.notifier);
     final active = _container.read(conv.activeConversationIdProvider);
@@ -565,6 +589,7 @@ class QuickAskController {
           );
         }
       }
+      _pingServer = server; // Mind: T63b
       _container.read(activeServerIdProvider.notifier).setActiveServer(server);
       _container.read(selectedModelProvider.notifier).setModel(model);
       return _Target.ok(
@@ -584,6 +609,7 @@ class QuickAskController {
       );
     }
     final currentServer = current.server;
+    _pingServer = currentServer; // Mind: T63b
     return _Target.ok(
       current.modelLabel,
       current.selectedModel?.supportsVision ?? false,
