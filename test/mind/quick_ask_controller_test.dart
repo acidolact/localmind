@@ -40,6 +40,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 var _created = 0;
 var _folderMade = 0;
 final _folderIds = <String?>[];
+var _titleNew = false;
+final _renamed = <String>[];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -53,6 +55,8 @@ void main() {
     _created = 0;
     _folderMade = 0;
     _folderIds.clear();
+    _titleNew = false;
+    _renamed.clear();
   });
 
   Future<_Rig> open({
@@ -384,6 +388,66 @@ void main() {
     expect(_folderIds, ['folder-1', 'folder-1']);
     expect(_folderMade, 1);
     expect(rig.container.read(pendingNewChatFolderIdProvider), isNull);
+  });
+
+  test('a panel chat left as New Chat gets the question as its title', () async {
+    _titleNew = true;
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': '  How do I\nbake bread?  ',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    await answer('Like this.');
+
+    expect(_renamed, ['How do I bake bread?']);
+  });
+
+  test('two different questions give two different titles', () async {
+    _titleNew = true;
+    final rig = await open();
+    for (final item in [
+      ['r1', 'What is the capital of France and why is it so famous around the world'],
+      ['r2', 'How do I bake bread?'],
+    ]) {
+      unawaited(
+        rig.controller.ask({
+          'requestId': item[0],
+          'text': item[1],
+          'newConversation': true,
+        }),
+      );
+      await _pump();
+      await answer('Answer');
+    }
+
+    expect(_renamed, [
+      'What is the capital of France and why is...',
+      'How do I bake bread?',
+    ]);
+  });
+
+  test('the screen note stays out of the fallback title', () async {
+    _titleNew = true;
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Summarize this',
+        'newConversation': true,
+        'screen': {
+          'note': 'screen of the app Notes',
+          'text': "Text copied from the user's screen.\n--- page ---\nPAGE-TEXT",
+        },
+      }),
+    );
+    await _pump();
+    await answer('Done.');
+
+    expect(_renamed, ['Summarize this']);
   });
 
   test('the question waits for the resume of the last chat', () async {
@@ -875,14 +939,25 @@ class _Conversations extends conv.ConversationsNotifier {
   }) async {
     _created++;
     _folderIds.add(folderId);
-    return Conversation(
+    final made = Conversation(
       id: 'new-$_created',
-      title: title ?? 'New Chat',
+      title: _titleNew ? 'New Chat' : (title ?? 'New Chat'),
       createdAt: DateTime.utc(2026),
       updatedAt: DateTime.utc(2026),
       serverId: serverId,
       modelId: modelId,
     );
+    if (_titleNew) state = AsyncData([...?state.value, made]);
+    return made;
+  }
+
+  @override
+  Future<void> renameConversation(String id, String newTitle) async {
+    _renamed.add(newTitle);
+    state = AsyncData([
+      for (final c in state.value ?? <Conversation>[])
+        if (c.id == id) c.copyWith(title: newTitle) else c,
+    ]);
   }
 
   @override
