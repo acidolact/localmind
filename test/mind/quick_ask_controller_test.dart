@@ -34,6 +34,7 @@ import 'package:localmind/features/servers/data/models/server.dart';
 import 'package:localmind/features/servers/providers/server_providers.dart';
 import 'package:localmind/features/settings/data/models/app_settings.dart';
 import 'package:localmind/features/tts/providers/tts_providers.dart';
+import 'package:localmind/mind/mind_server_ping.dart';
 import 'package:localmind/mind/quick_ask_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -62,6 +63,7 @@ void main() {
   Future<_Rig> open({
     bool withServer = true,
     Duration throttle = Duration.zero,
+    Future<MindPingResult> Function(Server server)? ping,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -128,6 +130,7 @@ void main() {
       },
       throttle: throttle,
       doneGrace: const Duration(milliseconds: 20),
+      ping: ping ?? (_) async => MindPingResult.ok,
     );
     addTearDown(controller.dispose);
     return _Rig(
@@ -472,6 +475,114 @@ void main() {
     expect(chat.controllers, hasLength(1));
     await answer('Hi');
     expect(rig.states.last['phase'], 'done');
+  });
+
+  test('an unreachable server ends the question before anything is sent',
+      () async {
+    final pinged = <String>[];
+    final rig = await open(
+      ping: (server) async {
+        pinged.add(server.id);
+        return MindPingResult.unreachable;
+      },
+    );
+
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Hello secret',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+
+    expect(pinged, ['server']);
+    final last = rig.states.last;
+    expect(last['phase'], 'error');
+    final error = last['error'] as Map;
+    expect(error['code'], 'server_unreachable');
+    expect(error['message'].toString().contains('secret'), isFalse);
+    expect(chat.controllers, isEmpty);
+    expect(_created, 0);
+    expect(rig.states.any((s) => s['phase'] == 'streaming'), isFalse);
+  });
+
+  test('retry pings again and sends the same question when the server is back',
+      () async {
+    var up = false;
+    var pings = 0;
+    final rig = await open(
+      ping: (server) async {
+        pings++;
+        return up ? MindPingResult.ok : MindPingResult.unreachable;
+      },
+    );
+
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Hello',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    expect((rig.states.last['error'] as Map)['code'], 'server_unreachable');
+    expect(chat.controllers, isEmpty);
+
+    up = true;
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r2',
+        'text': 'Hello',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    expect(pings, 2);
+    expect(chat.controllers, hasLength(1));
+    await answer('Hi');
+    expect(rig.states.last['phase'], 'done');
+    expect(rig.states.last['requestId'], 'r2');
+  });
+
+  test('a server that is not checked (skipped) does not stop the question',
+      () async {
+    final rig = await open(ping: (server) async => MindPingResult.skipped);
+
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Hello',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    expect(chat.controllers, hasLength(1));
+    await answer('Hi');
+    expect(rig.states.last['phase'], 'done');
+  });
+
+  test('stop during the ping keeps the question from starting', () async {
+    final reply = Completer<MindPingResult>();
+    final rig = await open(ping: (server) => reply.future);
+
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Hello',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    expect(rig.states.last['phase'], 'waiting');
+
+    await rig.controller.stop();
+    reply.complete(MindPingResult.ok);
+    await _pump();
+
+    expect(rig.states.last['phase'], 'stopped');
+    expect(chat.controllers, isEmpty);
+    expect(_created, 0);
   });
 
   test('without a server the error is reported and nothing is sent', () async {
