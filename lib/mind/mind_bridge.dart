@@ -9,6 +9,8 @@ import '../features/chat/providers/model_selection_providers.dart'
     show selectedModelProvider;
 import '../features/servers/providers/server_providers.dart'
     show activeServerProvider;
+// Mind: server checks of the self-check (T62d).
+import 'mind_server_checks.dart' show mindServerChecksFor;
 import 'quick_ask_controller.dart' show QuickAskController;
 
 /// Channel between the Flutter engine and the Kotlin quick-ask panel.
@@ -79,6 +81,12 @@ class MindBridge {
       case 'searchInfo':
         return await _quickAsk?.searchInfo() ??
             <String, Object?>{'ready': false, 'byTools': false};
+      // Mind: server checks for the self-check (T62d); an empty list when
+      // Dart is not attached.
+      case 'serverChecks':
+        final checksContainer = _container;
+        if (checksContainer == null) return <Object?>[];
+        return await mindServerChecksFor(checksContainer);
       case 'stop':
         await _quickAsk?.stop();
         return null;
