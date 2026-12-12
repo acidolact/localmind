@@ -6,7 +6,10 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import dev.ustno.mind.assist.MindReport
+import dev.ustno.mind.panel.PanelHolder
+import dev.ustno.mind.panel.UndoAction
 import java.util.Locale
+import pro.momin.localmind.R
 
 /** What a device tool call (flashlight, volume) turns into. */
 sealed interface DevicePlan {
@@ -128,11 +131,40 @@ object MindDeviceTools {
                     characteristics.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
             } ?: return answer(false, NO_TORCH, "no_app")
             manager.setTorchMode(id, on)
+            // Mind (T64c): the summary line "Flashlight on · Undo"; undo sets the opposite state.
+            PanelHolder.summaryShown(
+                app.getString(if (on) R.string.mind_summary_torch_on else R.string.mind_summary_torch_off),
+                UndoAction { done -> done(undoTorch(app, id, MindToolSummaries.torchUndoTarget(on))) },
+            )
             answer(true, if (on) "The flashlight is on." else "The flashlight is off.", null)
         } catch (e: CameraAccessException) {
             answer(false, TORCH_FAILED, "failed")
         } catch (e: RuntimeException) {
             answer(false, TORCH_FAILED, "failed")
+        }
+    }
+
+    /** Mind (T64c): sets the torch of camera [id] to [on] again. False when the phone refuses. */
+    private fun undoTorch(app: Context, id: String, on: Boolean): Boolean {
+        val manager = app.getSystemService(CameraManager::class.java) ?: return false
+        return try {
+            manager.setTorchMode(id, on)
+            true
+        } catch (e: CameraAccessException) {
+            false
+        } catch (e: RuntimeException) {
+            false
+        }
+    }
+
+    /** Mind (T64c): puts the volume index [index] back on [stream]. False when the phone refuses. */
+    private fun undoVolume(app: Context, stream: Int, index: Int): Boolean {
+        val audio = app.getSystemService(AudioManager::class.java) ?: return false
+        return try {
+            audio.setStreamVolume(stream, index, AudioManager.FLAG_SHOW_UI)
+            true
+        } catch (e: RuntimeException) {
+            false
         }
     }
 
@@ -145,6 +177,8 @@ object MindDeviceTools {
         }
         return try {
             val max = audio.getStreamMaxVolume(stream)
+            // Mind (T64c): the volume before the change, for the undo.
+            val before = MindToolSummaries.volumeUndoIndex(audio.getStreamVolume(stream), max)
             val target = if (plan.level != null) {
                 MindDevicePlans.levelToIndex(plan.level, max)
             } else {
@@ -152,6 +186,11 @@ object MindDeviceTools {
             }
             audio.setStreamVolume(stream, target, AudioManager.FLAG_SHOW_UI)
             val percent = MindDevicePlans.indexToPercent(audio.getStreamVolume(stream), max)
+            // Mind (T64c): the summary line "Volume 50% · Undo"; undo puts the old index back.
+            PanelHolder.summaryShown(
+                app.getString(R.string.mind_summary_volume, percent),
+                UndoAction { done -> done(undoVolume(app, stream, before)) },
+            )
             answer(true, "The ${plan.stream} volume is now $percent%.", null)
         } catch (e: RuntimeException) {
             // Includes SecurityException: lowering the ring volume to 0 needs Do Not Disturb access.
