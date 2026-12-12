@@ -201,4 +201,7 @@
     <string name="mind_panel_undo_failed">Не удалось отменить</string>
     <string name="mind_summary_reminder">Напоминание на %1$s поставлено</string>
     <string name="mind_summary_note">Заметка сохранена</string>
+    <string name="mind_summary_torch_on">Фонарик включен</string>
+    <string name="mind_summary_torch_off">Фонарик выключен</string>
+    <string name="mind_summary_volume">Громкость %1$d%%</string>
 </resources>

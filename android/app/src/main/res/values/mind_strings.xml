@@ -201,4 +201,7 @@
     <string name="mind_panel_undo_failed">Could not undo</string>
     <string name="mind_summary_reminder">Reminder set for %1$s</string>
     <string name="mind_summary_note">Note saved</string>
+    <string name="mind_summary_torch_on">Flashlight on</string>
+    <string name="mind_summary_torch_off">Flashlight off</string>
+    <string name="mind_summary_volume">Volume %1$d%%</string>
 </resources>

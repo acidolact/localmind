@@ -27,6 +27,12 @@ object MindToolSummaries {
     fun withoutReminder(list: List<Reminder>, expected: Reminder): List<Reminder>? =
         if (expected in list) list.filter { it != expected } else null
 
+    /** Mind (T64c): the flashlight state that undoes a request to set it to [on]. */
+    fun torchUndoTarget(on: Boolean): Boolean = !on
+
+    /** Mind (T64c): the volume index to put back: [before] kept inside 0..[max]. */
+    fun volumeUndoIndex(before: Int, max: Int): Int = before.coerceIn(0, maxOf(max, 0))
+
     /** The list without [expected]; null when the list has no note equal to it (same id, time and text). */
     fun withoutNote(list: List<Note>, expected: Note): List<Note>? =
         if (expected in list) list.filter { it != expected } else null
