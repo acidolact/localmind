@@ -33,6 +33,7 @@ class MindDiagnosticsActivity : Activity() {
     private lateinit var checkButton: Button
     private lateinit var micButton: Button
     private lateinit var engineButton: Button
+    private lateinit var allButton: Button
     private lateinit var asrDebug: MindAsrDebug
     private val handler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
@@ -82,6 +83,11 @@ class MindDiagnosticsActivity : Activity() {
             setAllCaps(false)
             setOnClickListener { startEngineProbe() }
         }
+        allButton = Button(this).apply {
+            setText(R.string.mind_diag_all)
+            setAllCaps(false)
+            setOnClickListener { startAllChecks() }
+        }
         val asrDownload = Button(this).apply {
             setText(R.string.mind_diag_asr_download)
             setAllCaps(false)
@@ -104,6 +110,7 @@ class MindDiagnosticsActivity : Activity() {
             addView(checkButton, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(micButton, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(engineButton, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(allButton, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(asrDownload, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(asrDictate, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(asrText, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -207,6 +214,22 @@ class MindDiagnosticsActivity : Activity() {
             refresh()
         }
         if (!started) engineButton.isEnabled = true
+        refresh()
+    }
+
+    /** Button tap: runs all self-checks off the main thread and writes the summary into the report. */
+    private fun startAllChecks() {
+        allButton.isEnabled = false
+        allButton.setText(R.string.mind_diag_all_running)
+        val started = MindAllChecks.start(applicationContext) {
+            allButton.setText(R.string.mind_diag_all)
+            allButton.isEnabled = true
+            refresh()
+        }
+        if (!started) {
+            allButton.setText(R.string.mind_diag_all)
+            allButton.isEnabled = true
+        }
         refresh()
     }
 
