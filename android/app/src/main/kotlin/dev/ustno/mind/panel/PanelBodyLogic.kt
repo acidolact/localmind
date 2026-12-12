@@ -6,6 +6,7 @@ import dev.ustno.mind.asr.DictationError
 enum class BodyMessage {
     None, Recognizing, Waiting, Locked, NeedsMic, NeedsModel, ErrorLoad, ErrorRecognition, ErrorGeneric,
     ErrorNoModel, ErrorNotReady, ErrorNotSent, ErrorChat, ErrorInternal, ErrorMicBusy, ErrorMicSilenced,
+    ErrorServerDown, // Mind (T63c)
     NoticeLimit, NoticeNothingHeard,
     DownloadRunning, DownloadWaiting, DownloadInstalling, DownloadFailed, DownloadNoStorage
 }
@@ -116,6 +117,7 @@ object PanelBodyLogic {
         kind == BodyMessage.ErrorNotSent ||
         kind == BodyMessage.ErrorChat ||
         kind == BodyMessage.ErrorInternal ||
+        kind == BodyMessage.ErrorServerDown ||
         kind == BodyMessage.ErrorMicBusy ||
         kind == BodyMessage.ErrorMicSilenced ||
         kind == BodyMessage.DownloadFailed ||
@@ -131,6 +133,7 @@ object PanelBodyLogic {
         AskError.NOT_SENT -> BodyMessage.ErrorNotSent
         AskError.CHAT -> BodyMessage.ErrorChat
         AskError.INTERNAL -> BodyMessage.ErrorInternal
+        AskError.SERVER_UNREACHABLE -> BodyMessage.ErrorServerDown // Mind (T63c)
         else -> BodyMessage.ErrorGeneric
     }
 
@@ -164,4 +167,7 @@ object AskError {
     const val NOT_SENT = "not_sent"
     const val CHAT = "chat"
     const val INTERNAL = "internal"
+
+    /** Mind (T63c): the server did not answer the quick ping (`server_unreachable` in `quick_ask_controller.dart`). */
+    const val SERVER_UNREACHABLE = "server_unreachable"
 }

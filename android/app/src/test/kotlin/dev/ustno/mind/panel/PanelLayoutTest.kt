@@ -48,6 +48,14 @@ class PanelLayoutTest {
         assertTrue(PanelLayout.bottomFor(Phase.Error, AskError.NO_MODEL).mainEnabled)
     }
 
+    @Test fun serverDownErrorOffersRetryAndSettings() {
+        val down = PanelLayout.bottomFor(Phase.Error, AskError.SERVER_UNREACHABLE)
+        assertEquals(MainLabel.TryAgain, down.main)
+        assertTrue(down.mainEnabled)
+        assertEquals(SideButton.Settings, down.side)
+        assertEquals(SideButton.Text, PanelLayout.bottomFor(Phase.Error, AskError.CHAT).side)
+    }
+
     @Test fun everyPhaseHasButtons() {
         Phase.values().forEach { PanelLayout.bottomFor(it) }
     }

@@ -147,6 +147,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
                 SideButton.Text -> send(PanelEvent.EditText)
                 SideButton.AddMore -> send(PanelEvent.AppendMore)
                 SideButton.No, SideButton.CancelReply -> send(PanelEvent.Approve(false))
+                SideButton.Settings -> send(PanelEvent.OpenChat) // Mind (T63c): opens the app
                 SideButton.Hidden -> Unit
             }
         }
@@ -265,6 +266,7 @@ class PanelView(base: Context, private val send: (PanelEvent) -> Unit) : FrameLa
             SideButton.AddMore -> R.string.mind_panel_add_more
             SideButton.No -> R.string.mind_panel_no
             SideButton.CancelReply -> R.string.mind_panel_cancel_reply
+            SideButton.Settings -> R.string.mind_panel_open_settings // Mind (T63c)
             else -> R.string.mind_panel_text
         }
         side.setText(sideLabel)
