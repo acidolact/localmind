@@ -136,6 +136,9 @@ object PanelHolder {
             locked = keyguard?.isKeyguardLocked ?: false,
             micGranted = app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
             modelReady = MindAsr.files(app).isReady(),
+            // Mind (T64e): the switch of the settings screen; on when it was never saved.
+            autoClose = app.getSharedPreferences(PanelSummaryLogic.AUTO_CLOSE_PREFS, Context.MODE_PRIVATE)
+                .getBoolean(PanelSummaryLogic.AUTO_CLOSE_KEY, true),
         )
     }
 

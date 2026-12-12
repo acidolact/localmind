@@ -28,6 +28,7 @@ import '../../servers/providers/server_providers.dart';
 import '../data/models/app_settings.dart';
 import 'data_backup_actions.dart';
 import 'mind_map_app_setting.dart'; // Mind: map app choice (T33)
+import 'mind_autoclose_setting.dart'; // Mind: close the panel after an action (T64e)
 import 'mind_mcp_auto_setting.dart'; // Mind: MCP without asking (T36)
 import 'mind_readiness_setting.dart'; // Mind: readiness list (T48a)
 import 'mind_messages_setting.dart'; // Mind: message notifications (T32f)
@@ -291,6 +292,8 @@ class _SettingsViewsState extends ConsumerState<SettingsViews> {
               MindPhoneSkillsSetting(),
               // Mind: the map app of the assistant's map tool (T33).
               MindMapAppSetting(),
+              // Mind: close the quick-question panel after an action (T64e).
+              MindAutoCloseSetting(),
               // Mind: message notifications of the assistant (T32f).
               MindMessagesSetting(),
               // Mind: MCP tools without asking, for all or each server (T36).
