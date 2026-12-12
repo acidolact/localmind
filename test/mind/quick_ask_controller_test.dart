@@ -15,6 +15,7 @@ import 'package:localmind/features/chat/data/tools/tool_event.dart';
 import 'package:localmind/features/chat/data/tools/tool_registry.dart';
 import 'package:localmind/features/chat/providers/chat_mcp_providers.dart';
 import 'package:localmind/features/chat/providers/chat_notifier.dart';
+import 'package:localmind/features/chat/providers/chat_origin_provider.dart';
 import 'package:localmind/features/chat/providers/chat_params_providers.dart';
 import 'package:localmind/features/chat/providers/chat_service_providers.dart';
 import 'package:localmind/features/chat/data/mind_tool_policy.dart';
@@ -25,6 +26,7 @@ import 'package:localmind/features/chat/providers/web_search_next_provider.dart'
 import 'package:localmind/features/chat/providers/model_selection_providers.dart';
 import 'package:localmind/features/chat/providers/tooling_providers.dart';
 import 'package:localmind/features/conversations/data/models/conversation.dart';
+import 'package:localmind/features/conversations/data/models/conversation_folder.dart';
 import 'package:localmind/features/conversations/providers/conversation_providers.dart'
     as conv;
 import 'package:localmind/features/models/data/models/model_info.dart';
@@ -36,6 +38,8 @@ import 'package:localmind/mind/quick_ask_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 var _created = 0;
+var _folderMade = 0;
+final _folderIds = <String?>[];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -47,6 +51,8 @@ void main() {
     chat = _ChatService();
     tools = _Tools();
     _created = 0;
+    _folderMade = 0;
+    _folderIds.clear();
   });
 
   Future<_Rig> open({
@@ -103,6 +109,7 @@ void main() {
         // The real provider reads the secure storage plugin, which hangs here.
         webSearchReadyProvider.overrideWith((ref) async => false),
         conv.conversationsProvider.overrideWith(_Conversations.new),
+        conv.conversationFoldersProvider.overrideWith(_Folders.new),
         ttsProvider.overrideWith(_SpeechTts.new),
       ],
     );
@@ -314,6 +321,69 @@ void main() {
 
     expect(_created, 2);
     expect(rig.states.last['conversationId'], 'new-2');
+  });
+
+  test('a new panel chat goes to the quick ask folder', () async {
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'Hello',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    await answer('Hi');
+
+    expect(_folderIds, ['folder-1']);
+    expect(_folderMade, 1);
+    expect(rig.container.read(pendingNewChatFolderIdProvider), isNull);
+  });
+
+  test('a follow-up stays in the chat and makes no folder', () async {
+    final rig = await open();
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r1',
+        'text': 'First',
+        'newConversation': true,
+      }),
+    );
+    await _pump();
+    await answer('One');
+    unawaited(
+      rig.controller.ask({
+        'requestId': 'r2',
+        'text': 'Second',
+        'newConversation': false,
+      }),
+    );
+    await _pump();
+    await answer('Two');
+
+    expect(_created, 1);
+    expect(_folderIds, ['folder-1']);
+    expect(_folderMade, 1);
+    expect(rig.container.read(pendingNewChatFolderIdProvider), isNull);
+  });
+
+  test('two new panel chats share one folder', () async {
+    final rig = await open();
+    for (final id in ['r1', 'r2']) {
+      unawaited(
+        rig.controller.ask({
+          'requestId': id,
+          'text': 'Question',
+          'newConversation': true,
+        }),
+      );
+      await _pump();
+      await answer('Answer');
+    }
+
+    expect(_folderIds, ['folder-1', 'folder-1']);
+    expect(_folderMade, 1);
+    expect(rig.container.read(pendingNewChatFolderIdProvider), isNull);
   });
 
   test('the question waits for the resume of the last chat', () async {
@@ -804,6 +874,7 @@ class _Conversations extends conv.ConversationsNotifier {
     String? folderId,
   }) async {
     _created++;
+    _folderIds.add(folderId);
     return Conversation(
       id: 'new-$_created',
       title: title ?? 'New Chat',
@@ -827,6 +898,23 @@ class _Conversations extends conv.ConversationsNotifier {
 
   @override
   Future<void> incrementPromptsProcessed(String id) async {}
+}
+
+class _Folders extends conv.ConversationFoldersNotifier {
+  @override
+  Future<List<ConversationFolder>> build() async => [];
+
+  @override
+  Future<ConversationFolder> createFolder(String name) async {
+    _folderMade++;
+    final folder = ConversationFolder(
+      id: 'folder-$_folderMade',
+      name: name,
+      createdAt: DateTime.utc(2026),
+    );
+    state = AsyncData([...?state.value, folder]);
+    return folder;
+  }
 }
 
 class _ActiveServer extends ActiveServerNotifier {
