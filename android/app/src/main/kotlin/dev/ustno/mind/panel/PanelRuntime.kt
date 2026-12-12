@@ -115,6 +115,16 @@ class PanelRuntime(
             is PanelEffect.SpeakAnswer -> backend.speak()
             is PanelEffect.StopSpeaking -> backend.stopSpeaking()
             is PanelEffect.ChipChanged -> if (effect.id == Chip.SEARCH) backend.setSearch(effect.selected)
+            is RunUndo -> runUndo(effect) // Mind (T64a)
+        }
+    }
+
+    // Mind (T64a): an action that throws counts as a failed undo. The exception is not logged: it may hold content.
+    private fun runUndo(effect: RunUndo) {
+        try {
+            effect.action.undo { ok -> dispatch(UndoFinished(effect.id, ok)) }
+        } catch (e: RuntimeException) {
+            dispatch(UndoFinished(effect.id, false))
         }
     }
 

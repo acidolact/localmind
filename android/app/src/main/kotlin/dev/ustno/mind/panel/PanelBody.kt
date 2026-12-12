@@ -10,6 +10,7 @@ import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.ViewTreeObserver
@@ -156,6 +157,31 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         )
         addView(approveEdit, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
     }
+    // Mind (T64a): the summary line "text · Undo" of a command with no text answer.
+    private val summaryText = TextView(context).apply {
+        textSize = 16f
+        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+    private val summaryUndo = Button(context).apply {
+        setAllCaps(false)
+        textSize = 15f
+        minHeight = dp(48)
+        minimumHeight = dp(48)
+        setText(R.string.mind_panel_undo)
+        setOnClickListener { send(UndoPressed) }
+    }
+    private val summaryRow = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(12), dp(6), dp(12), dp(6))
+        addView(summaryText, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(summaryUndo, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+    }
+
+    // Mind (T64a): the question number whose close timer runs, or -1.
+    private var closeFor = -1
+    private val closeTimer = Runnable { send(SummaryExpired(closeFor)) }
+
     // Mind: the reply card of the open request (T32e); private, cleared when the card closes.
     private var cardCall: QuickAskCall? = null
     private var cardText = ""
@@ -219,6 +245,7 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         content.addView(toolLine, wide(dp(6)))
         content.addView(answer, wide(dp(10)))
         content.addView(sourcesBox, wide(dp(10)))
+        content.addView(summaryRow, wide(dp(10))) // Mind (T64a)
         content.addView(approvalCard, wide(dp(10)))
         content.addView(message, wide(dp(10)))
         content.addView(progressBar, wide(dp(4), dp(8)))
@@ -301,6 +328,29 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
             sourcesBox.removeAllViews()
             sourcesBox.addView(sourcesTitle)
             for (source in state.sources) sourcesBox.addView(sourceView(source, palette))
+        }
+
+        // Mind (T64a): the summary line; with no text answer and no touch the panel closes after a short wait.
+        val line = state.summary
+        val showSummary = PanelSummaryLogic.visible(state)
+        show(summaryRow, showSummary)
+        if (showSummary && line != null) {
+            summaryText.text = when (line.step) {
+                UndoStep.Done -> context.getString(R.string.mind_panel_undone)
+                UndoStep.Failed -> context.getString(R.string.mind_panel_undo_failed)
+                else -> line.text
+            }
+            show(summaryUndo, PanelSummaryLogic.undoShown(line))
+            summaryUndo.isEnabled = PanelSummaryLogic.undoEnabled(line)
+        }
+        if (PanelSummaryLogic.closeDue(state)) {
+            if (closeFor != state.questionId) {
+                closeFor = state.questionId
+                postDelayed(closeTimer, PanelSummaryLogic.CLOSE_MS)
+            }
+        } else {
+            removeCallbacks(closeTimer)
+            closeFor = -1
         }
 
         val request = state.approval
@@ -432,8 +482,16 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         }
     }
 
+    // Mind (T64a): a finger on the body keeps the panel open (the controller ignores it when there is no summary).
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) send(SummaryTouched)
+        return super.dispatchTouchEvent(ev)
+    }
+
     override fun onDetachedFromWindow() {
         removeCallbacks(tick)
+        removeCallbacks(closeTimer) // Mind (T64a)
+        closeFor = -1
         super.onDetachedFromWindow()
     }
 
@@ -475,6 +533,17 @@ class PanelBody(context: Context, private val send: (PanelEvent) -> Unit) : Scro
         approvalTitle.setTextColor(p.text)
         approvalDetail.setTextColor(p.text)
         approvalCard.background = GradientDrawable().apply {
+            setColor(p.card)
+            cornerRadius = dp(16).toFloat()
+        }
+        summaryText.setTextColor(p.text) // Mind (T64a)
+        summaryUndo.setTextColor(p.text)
+        summaryUndo.background = GradientDrawable().apply {
+            setColor(Color.TRANSPARENT)
+            setStroke(dp(1), p.sub)
+            cornerRadius = dp(24).toFloat()
+        }
+        summaryRow.background = GradientDrawable().apply {
             setColor(p.card)
             cornerRadius = dp(16).toFloat()
         }

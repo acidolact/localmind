@@ -194,4 +194,7 @@
     <string name="mind_notes_listener_label">Mind: messages for the assistant</string>
     <string name="mind_reminder_channel">Reminders</string>
     <string name="mind_reminder_title">Reminder</string>
+    <string name="mind_panel_undo">Undo</string>
+    <string name="mind_panel_undone">Undone</string>
+    <string name="mind_panel_undo_failed">Could not undo</string>
 </resources>
