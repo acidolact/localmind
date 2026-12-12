@@ -205,6 +205,15 @@ object PanelHolder {
         }
     }
 
+    // Mind (T64b): a phone tool ran and has a summary line. Nothing happens without a panel runtime; the
+    // controller ignores it when no question is being answered. [text] is private: never log it.
+    fun summaryShown(text: String, undo: UndoAction?) {
+        onMain {
+            val runtime = current
+            if (runtime != null) runtime.dispatch(SummaryShown(runtime.state.questionId, text, undo))
+        }
+    }
+
     /** Any other event: buttons, text edits. */
     fun send(context: Context, event: PanelEvent) {
         val app = context.applicationContext

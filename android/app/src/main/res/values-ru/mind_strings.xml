@@ -199,4 +199,6 @@
     <string name="mind_panel_undo">Отменить</string>
     <string name="mind_panel_undone">Отменено</string>
     <string name="mind_panel_undo_failed">Не удалось отменить</string>
+    <string name="mind_summary_reminder">Напоминание на %1$s поставлено</string>
+    <string name="mind_summary_note">Заметка сохранена</string>
 </resources>

@@ -2,7 +2,10 @@ package dev.ustno.mind.tools
 
 import android.content.Context
 import dev.ustno.mind.assist.MindReport
+import dev.ustno.mind.panel.PanelHolder
+import dev.ustno.mind.panel.UndoAction
 import java.time.ZoneId
+import pro.momin.localmind.R
 
 /**
  * Runs the tools `remember_note`, `list_notes` and `delete_note` for [MindAndroidTools] (T53c). The notes live in
@@ -30,7 +33,20 @@ object MindNoteTools {
         val added = MindNoteStore.add(MindNotePrefs.load(app), System.currentTimeMillis(), text)
             ?: return answer(false, MindNotePlans.fullText(), "failed")
         MindNotePrefs.save(app, added)
-        return answer(true, MindNotePlans.savedText(added.last()), null)
+        // Mind (T64b): the summary line "Note saved · Undo"; the text of the note is not in it.
+        val note = added.last()
+        PanelHolder.summaryShown(
+            app.getString(R.string.mind_summary_note),
+            UndoAction { done -> done(undoNote(app, note)) },
+        )
+        return answer(true, MindNotePlans.savedText(note), null)
+    }
+
+    /** Mind (T64b): takes back the note just saved. False when it is gone or changed. */
+    private fun undoNote(app: Context, note: Note): Boolean {
+        val rest = MindToolSummaries.withoutNote(MindNotePrefs.load(app), note) ?: return false
+        MindNotePrefs.save(app, rest)
+        return true
     }
 
     private fun delete(app: Context, id: Long): Map<String, Any?> {

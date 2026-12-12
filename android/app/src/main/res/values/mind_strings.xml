@@ -199,4 +199,6 @@
     <string name="mind_panel_undo">Undo</string>
     <string name="mind_panel_undone">Undone</string>
     <string name="mind_panel_undo_failed">Could not undo</string>
+    <string name="mind_summary_reminder">Reminder set for %1$s</string>
+    <string name="mind_summary_note">Note saved</string>
 </resources>
