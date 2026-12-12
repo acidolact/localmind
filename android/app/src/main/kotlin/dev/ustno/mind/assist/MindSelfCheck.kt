@@ -11,10 +11,13 @@ class MindCheck(val id: String, val run: () -> MindCheckResult)
 
 private const val MAX_REASON = 80
 
-/** The registry. Later tasks add their checks to this list. */
-fun mindSelfChecks(): List<MindCheck> = listOf(
+/**
+ * The registry. Later tasks add their checks to this list. Checks that need a Context are built by the caller
+ * and passed as [extra] (for example `mindIntentChecks(context)`).
+ */
+fun mindSelfChecks(extra: List<MindCheck> = emptyList()): List<MindCheck> = listOf(
     MindCheck("self_check") { MindCheckResult("self_check", MindCheckStatus.OK) }
-)
+) + extra
 
 /**
  * Runs every check one after another. An exception inside a check becomes a failure of that tool
