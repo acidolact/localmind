@@ -206,4 +206,6 @@
     <string name="mind_summary_torch_on">Фонарик включен</string>
     <string name="mind_summary_torch_off">Фонарик выключен</string>
     <string name="mind_summary_volume">Громкость %1$d%%</string>
+    <string name="mind_summary_alarm">Будильник на %1$s поставлен</string>
+    <string name="mind_summary_timer">Таймер на %1$s запущен</string>
 </resources>

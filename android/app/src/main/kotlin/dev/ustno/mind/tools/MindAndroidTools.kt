@@ -10,9 +10,12 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.CalendarContract
 import dev.ustno.mind.assist.MindReport
+import dev.ustno.mind.panel.PanelHolder
+import dev.ustno.mind.panel.UndoAction
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import java.time.ZoneId
+import pro.momin.localmind.R
 
 /**
  * How an activity is started for a phone tool. While the assistant panel is on screen `MindSession` binds itself
@@ -129,7 +132,45 @@ object MindAndroidTools {
             is ToolPlan.ReadCalendar -> readCalendar(app, plan)
         }
         MindReport.add("tool $tool ok=${reply["ok"]} code=${reply["code"]}")
+        // Mind (T64d): the summary line after set_alarm and set_timer.
+        if (reply["ok"] == true) showSummary(app, tool, args)
         return reply
+    }
+
+    /**
+     * Mind (T64d): the summary line of a set alarm or timer. The alarm gets "Undo" only when a clock app can take
+     * ACTION_DISMISS_ALARM and the alarm does not repeat; the timer has no undo (a timer is dismissed only by a link
+     * that the clock app does not give back).
+     */
+    private fun showSummary(app: Context, tool: String, args: Map<*, *>?) {
+        if (tool != MindToolPlans.SET_ALARM && tool != MindToolPlans.SET_TIMER) return
+        val plan = MindToolPlans.plan(tool, args) as? ToolPlan.Launch ?: return
+        val spec = plan.intents.firstOrNull() ?: return
+        val time = MindToolSummaries.alarmTime(spec)
+        if (time != null) {
+            val dismiss = MindToolSummaries.dismissAlarmIntent(spec)
+            val undo = if (dismiss != null && app.packageManager.resolveActivity(toIntent(dismiss), 0) != null) {
+                UndoAction { done -> done(dismissAlarm(app, dismiss)) }
+            } else {
+                null
+            }
+            PanelHolder.summaryShown(app.getString(R.string.mind_summary_alarm, time), undo)
+            return
+        }
+        val seconds = MindToolSummaries.timerSeconds(spec) ?: return
+        val length = MindToolPlans.duration(
+            seconds,
+            app.getString(R.string.mind_unit_hour),
+            app.getString(R.string.mind_unit_minute),
+            app.getString(R.string.mind_unit_second),
+        )
+        PanelHolder.summaryShown(app.getString(R.string.mind_summary_timer, length), null)
+    }
+
+    /** Mind (T64d): sends [dismiss] to the clock app. True when the app took it; the dismissal itself is not checked. */
+    private fun dismissAlarm(app: Context, dismiss: IntentSpec): Boolean {
+        val plan = ToolPlan.Launch(intents = listOf(dismiss), okText = "", noAppText = "", leavesPanel = false)
+        return launch(app, plan)["ok"] == true
     }
 
     private fun answer(ok: Boolean, text: String, code: String?): Map<String, Any?> =

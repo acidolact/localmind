@@ -206,4 +206,6 @@
     <string name="mind_summary_torch_on">Flashlight on</string>
     <string name="mind_summary_torch_off">Flashlight off</string>
     <string name="mind_summary_volume">Volume %1$d%%</string>
+    <string name="mind_summary_alarm">Alarm set for %1$s</string>
+    <string name="mind_summary_timer">Timer set for %1$s</string>
 </resources>
