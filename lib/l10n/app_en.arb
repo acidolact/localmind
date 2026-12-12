@@ -4126,6 +4126,8 @@
   "mind_map_app_yandex": "Yandex Maps",
   "mind_map_app_2gis": "2GIS",
   "mind_map_app_other": "Other (any map app)",
+  "mind_autoclose_title": "Close the panel after an action",
+  "mind_autoclose_hint": "After a command with no text answer (an alarm, a note) the panel closes by itself in a few seconds. Turn off to keep it open.",
   "mind_onboarding_title": "Mind as an assistant",
   "mind_onboarding_hint": "A long press on the Home button opens the quick question. For that Mind must be the default assistant. You can do it later in settings.",
   "mind_onboarding_set": "Set as assistant",

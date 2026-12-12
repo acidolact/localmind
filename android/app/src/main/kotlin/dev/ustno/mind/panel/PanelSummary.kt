@@ -22,6 +22,8 @@ data class SummaryLine(
     val undo: UndoAction?,
     val step: UndoStep = UndoStep.Ready,
     val held: Boolean = false,
+    // Mind (T64e): the "Close the panel after an action" switch when the line was shown; off: no auto close.
+    val autoClose: Boolean = true,
 )
 
 /** Backend: the command of question [id] ran; [text] is its summary, [undo] its undo or null. */
@@ -47,6 +49,10 @@ object PanelSummaryLogic {
     /** How long the summary hangs before the panel closes. */
     const val CLOSE_MS = 2500L
 
+    /** Mind (T64e): where the settings screen keeps the switch: the Flutter preferences file and its key. */
+    const val AUTO_CLOSE_PREFS = "FlutterSharedPreferences"
+    const val AUTO_CLOSE_KEY = "flutter.mindPanelAutoClose"
+
     /** The line is drawn while a question is answered or has just been answered. */
     fun visible(state: PanelState): Boolean =
         state.summary != null && (state.phase == Phase.Sending || state.phase == Phase.Answer)
@@ -64,6 +70,8 @@ object PanelSummaryLogic {
      */
     fun closeDue(state: PanelState): Boolean {
         val line = state.summary ?: return false
-        return state.phase == Phase.Answer && !line.held && state.answer.isBlank() && !state.speaking && !state.inChat
+        // Mind (T64e): the switch off means the panel never closes by itself.
+        return line.autoClose && state.phase == Phase.Answer && !line.held && state.answer.isBlank() &&
+            !state.speaking && !state.inChat
     }
 }

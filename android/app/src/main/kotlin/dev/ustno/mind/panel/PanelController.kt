@@ -517,7 +517,7 @@ class PanelController(
     private fun summaryShown(event: SummaryShown): List<PanelEffect> {
         val live = state.phase == Phase.Sending || state.phase == Phase.Answer
         if (!live || event.id != state.questionId || event.text.isBlank()) return emptyList()
-        state = state.copy(summary = SummaryLine(event.text.trim(), event.undo))
+        state = state.copy(summary = SummaryLine(event.text.trim(), event.undo, autoClose = env.autoClose))
         return emptyList()
     }
 
@@ -533,7 +533,13 @@ class PanelController(
     private fun undoFinished(event: UndoFinished): List<PanelEffect> {
         val line = state.summary
         if (line == null || line.step != UndoStep.Running || event.id != state.questionId) return emptyList()
-        state = state.copy(summary = line.copy(step = if (event.ok) UndoStep.Done else UndoStep.Failed))
+        // Mind (T64e): after a good undo the panel may close by itself again; after a failure it stays open.
+        state = state.copy(
+            summary = line.copy(
+                step = if (event.ok) UndoStep.Done else UndoStep.Failed,
+                held = if (event.ok && line.autoClose) false else line.held,
+            ),
+        )
         return emptyList()
     }
 

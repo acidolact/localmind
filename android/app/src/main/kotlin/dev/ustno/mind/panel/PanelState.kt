@@ -33,7 +33,13 @@ data class Chip(
 data class Attachment(val id: String, val label: String)
 
 /** What the system says right now. [canRecord] is true only when the panel may listen. */
-data class Env(val locked: Boolean, val micGranted: Boolean, val modelReady: Boolean) {
+// Mind (T64e): autoClose is the "Close the panel after an action" switch of the settings.
+data class Env(
+    val locked: Boolean,
+    val micGranted: Boolean,
+    val modelReady: Boolean,
+    val autoClose: Boolean = true,
+) {
     fun canRecord(): Boolean = !locked && micGranted && modelReady
 }
 
