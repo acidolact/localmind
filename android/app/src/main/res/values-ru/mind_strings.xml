@@ -194,4 +194,7 @@
     <string name="mind_notes_listener_label">Mind: сообщения для ассистента</string>
     <string name="mind_reminder_channel">Напоминания</string>
     <string name="mind_reminder_title">Напоминание</string>
+    <string name="mind_panel_undo">Отменить</string>
+    <string name="mind_panel_undone">Отменено</string>
+    <string name="mind_panel_undo_failed">Не удалось отменить</string>
 </resources>

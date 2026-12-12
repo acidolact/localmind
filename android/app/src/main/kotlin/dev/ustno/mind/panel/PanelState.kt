@@ -99,4 +99,6 @@ data class PanelState(
     val shotConsent: Boolean = false,
     // Mind (T13c-b4): the "Screenshot" label shows the question "Allow?" and waits for a second touch. The view draws it.
     val shotAsk: Boolean = false,
+    // Mind (T64a): the line after a command with no text answer ("Alarm set · Undo"). Null when there is none.
+    val summary: SummaryLine? = null,
 )

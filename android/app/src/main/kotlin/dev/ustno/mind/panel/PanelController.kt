@@ -59,6 +59,12 @@ class PanelController(
         is PanelEvent.ToggleChip -> toggleChip(event.id)
         is PanelEvent.SearchInfoChanged -> searchInfoChanged(event.ready, event.on)
         is ScreenInfoChanged -> screenInfoChanged(event.info)
+        // Mind (T64a): the summary line after a command with no text answer.
+        is SummaryShown -> summaryShown(event)
+        is UndoPressed -> undoPressed()
+        is UndoFinished -> undoFinished(event)
+        is SummaryTouched -> summaryTouched()
+        is SummaryExpired -> summaryExpired(event.id)
     }
 
     private fun fresh(phase: Phase, closing: Boolean = false): PanelState = PanelState(
@@ -179,6 +185,7 @@ class PanelController(
             inChat = false,
             errorCode = "",
             retry = false,
+            summary = null, // Mind (T64a)
         )
         // Mind: the question left: a short buzz (T43b).
         return listOf(PanelEffect.Ask(question), PanelEffect.Buzz(BuzzKind.SEND))
@@ -502,6 +509,45 @@ class PanelController(
         if (state.phase != Phase.Sending || state.approval == null) return emptyList()
         state = state.copy(approval = null)
         return listOf(PanelEffect.Approve(ok))
+    }
+
+    // Mind (T64a): the summary line. Its text is private and never logged.
+
+    /** The summary of the current question arrives while it is answered or just answered. */
+    private fun summaryShown(event: SummaryShown): List<PanelEffect> {
+        val live = state.phase == Phase.Sending || state.phase == Phase.Answer
+        if (!live || event.id != state.questionId || event.text.isBlank()) return emptyList()
+        state = state.copy(summary = SummaryLine(event.text.trim(), event.undo))
+        return emptyList()
+    }
+
+    /** "Undo": runs the action once; the button is held from then on, so the panel does not close. */
+    private fun undoPressed(): List<PanelEffect> {
+        val line = state.summary ?: return emptyList()
+        val action = line.undo
+        if (action == null || line.step != UndoStep.Ready) return emptyList()
+        state = state.copy(summary = line.copy(step = UndoStep.Running, held = true))
+        return listOf(RunUndo(state.questionId, action))
+    }
+
+    private fun undoFinished(event: UndoFinished): List<PanelEffect> {
+        val line = state.summary
+        if (line == null || line.step != UndoStep.Running || event.id != state.questionId) return emptyList()
+        state = state.copy(summary = line.copy(step = if (event.ok) UndoStep.Done else UndoStep.Failed))
+        return emptyList()
+    }
+
+    /** A touch of the panel: it stays open. */
+    private fun summaryTouched(): List<PanelEffect> {
+        val line = state.summary ?: return emptyList()
+        if (!line.held) state = state.copy(summary = line.copy(held = true))
+        return emptyList()
+    }
+
+    /** The wait is over: close the panel only when [PanelSummaryLogic.closeDue] still says so. */
+    private fun summaryExpired(id: Int): List<PanelEffect> {
+        if (id != state.questionId || !PanelSummaryLogic.closeDue(state)) return emptyList()
+        return cancel(openChat = false)
     }
 
     private fun downloadChanged(download: DownloadUi, percent: Int): List<PanelEffect> {
