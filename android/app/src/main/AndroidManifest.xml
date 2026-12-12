@@ -278,6 +278,10 @@
         <intent>
             <action android:name="android.intent.action.SHOW_ALARMS" />
         </intent>
+        <!-- Mind: the undo of set_alarm checks that a clock app takes DISMISS_ALARM (T64d). -->
+        <intent>
+            <action android:name="android.intent.action.DISMISS_ALARM" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="yandexmaps" />
