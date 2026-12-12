@@ -75,6 +75,16 @@ class PanelBodyLogicTest {
         assertTrue(PanelBodyLogic.isError(BodyMessage.ErrorInternal))
     }
 
+    @Test fun serverUnreachableHasOwnMessage() {
+        assertEquals("server_unreachable", AskError.SERVER_UNREACHABLE)
+        assertEquals(BodyMessage.ErrorServerDown, PanelBodyLogic.errorMessage(AskError.SERVER_UNREACHABLE))
+        assertEquals(
+            BodyMessage.ErrorServerDown,
+            PanelBodyLogic.planFor(Phase.Error, AskError.SERVER_UNREACHABLE, false).message,
+        )
+        assertTrue(PanelBodyLogic.isError(BodyMessage.ErrorServerDown))
+    }
+
     @Test fun micReasonCodesHaveOwnMessages() {
         assertEquals(BodyMessage.ErrorMicBusy, PanelBodyLogic.errorMessage(DictationError.MIC_BUSY))
         assertEquals(BodyMessage.ErrorMicSilenced, PanelBodyLogic.errorMessage(DictationError.MIC_SILENCED))

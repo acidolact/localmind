@@ -400,6 +400,21 @@ class PanelControllerTest {
         assertEquals(Phase.Idle, c.state.phase)
     }
 
+    @Test fun serverUnreachableRetryAsksSameQuestionAndOpenChatOpensApp() {
+        val c = editing("вопрос")
+        c.handle(PanelEvent.Send)
+        c.handle(PanelEvent.AnswerFailed(1, AskError.SERVER_UNREACHABLE))
+        assertEquals(Phase.Error, c.state.phase)
+        assertEquals(AskError.SERVER_UNREACHABLE, c.state.errorCode)
+        assertEquals(listOf(PanelEffect.OpenInChat, PanelEffect.Hide), c.handle(PanelEvent.OpenChat))
+        val again = editing("вопрос")
+        again.handle(PanelEvent.Send)
+        again.handle(PanelEvent.AnswerFailed(1, AskError.SERVER_UNREACHABLE))
+        val question = (again.handle(PanelEvent.MainUp(0)).first() as PanelEffect.Ask).question
+        assertEquals("вопрос", question.text)
+        assertEquals(Phase.Sending, again.state.phase)
+    }
+
     @Test fun tapWhileSendingStopsAnswerAndKeepsPartText() {
         val c = editing("вопрос")
         c.handle(PanelEvent.Send)

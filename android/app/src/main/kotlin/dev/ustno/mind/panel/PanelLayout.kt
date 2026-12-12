@@ -5,7 +5,7 @@ enum class MainLabel { Send, AskAgain, TryAgain, Stop, Recognizing, AllowMic, Do
 
 /** What the button right of the main one does. */
 // Mind: [No] and [CancelReply] answer a request of the card (T43a).
-enum class SideButton { Hidden, Text, AddMore, No, CancelReply }
+enum class SideButton { Hidden, Text, AddMore, No, CancelReply, Settings }
 
 /** The request the person must answer: none, a plain yes or no, or the reply to a message ("Send" / "Cancel"). */
 enum class ApprovalKind { None, Yes, Reply }
@@ -91,7 +91,9 @@ object PanelLayout {
         Phase.Answer -> Bottom(MainLabel.AskAgain, true, false, SideButton.Text)
         Phase.Error -> Bottom(
             if (errorCode == AskError.NO_MODEL) MainLabel.OpenMind else MainLabel.TryAgain,
-            true, false, SideButton.Text,
+            true, false,
+            // Mind (T63c): the server is down: "Open settings" instead of "Text".
+            if (errorCode == AskError.SERVER_UNREACHABLE) SideButton.Settings else SideButton.Text,
         )
     }
 }
