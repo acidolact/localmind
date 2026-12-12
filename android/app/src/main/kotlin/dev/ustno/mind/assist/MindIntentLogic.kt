@@ -9,7 +9,7 @@ import dev.ustno.mind.tools.MindToolPlans
 /**
  * Pure part of the self-check group "intents and permissions" (T62b): the intents to look for and the turning of
  * yes/no answers into a [MindCheckResult]. No Android classes, so unit tests can read it.
- * The values are the ones the tools use (tools/*Plans.kt); the data is a harmless sample, never user data.
+ * The values are the ones the tools use (the Plans files in tools/); the data is a harmless sample, never user data.
  */
 object MindIntentProbes {
     val ALARM = IntentSpec(MindToolPlans.ACTION_SET_ALARM)
