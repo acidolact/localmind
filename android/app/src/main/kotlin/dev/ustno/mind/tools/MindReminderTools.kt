@@ -16,6 +16,8 @@ import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import dev.ustno.mind.assist.MindReport
 import dev.ustno.mind.panel.MindContactsActivity
+import dev.ustno.mind.panel.PanelHolder
+import dev.ustno.mind.panel.UndoAction
 import java.time.ZoneId
 import pro.momin.localmind.MainActivity
 import pro.momin.localmind.R
@@ -79,7 +81,20 @@ object MindReminderTools {
         val reminder = added.last()
         if (!schedule(app, manager, reminder)) return answer(false, REFUSED, "failed")
         MindReminderPrefs.save(app, added)
+        // Mind (T64b): the summary line "Reminder set for 18:00 · Undo"; the text of the reminder is not in it.
+        PanelHolder.summaryShown(
+            app.getString(R.string.mind_summary_reminder, MindToolSummaries.timeLabel(reminder.atMillis, now, zone)),
+            UndoAction { done -> done(undoReminder(app, reminder)) },
+        )
         return answer(true, MindReminderPlans.createdText(reminder, zone), null)
+    }
+
+    /** Mind (T64b): takes back the reminder just set: the alarm is cancelled and it leaves the list. False when it is gone. */
+    private fun undoReminder(app: Context, reminder: Reminder): Boolean {
+        val rest = MindToolSummaries.withoutReminder(MindReminderPrefs.load(app), reminder) ?: return false
+        app.getSystemService(AlarmManager::class.java)?.cancel(alarmIntent(app, reminder.id))
+        MindReminderPrefs.save(app, rest)
+        return true
     }
 
     private fun cancel(app: Context, id: Long): Map<String, Any?> {
